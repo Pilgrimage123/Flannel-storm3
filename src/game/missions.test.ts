@@ -364,4 +364,13 @@ describe("campaign missions", () => {
     expect(isCampaignComplete([1, 2, 3, 4, 5])).toBe(true);
     expect(getCompletedMissionCount([1, 2, 3, 4, 5, 5])).toBe(5);
   });
+
+  it("deploys North Korean Ninjas in M3, M4, M5, and Endless Patrol while keeping M1 and M2 clear", () => {
+    expect(isHostileAllowed(getMissionDef(1), "ninja", false)).toBe(false);
+    expect(isHostileAllowed(getMissionDef(2), "ninja", false)).toBe(false);
+    expect(isHostileAllowed(getMissionDef(3), "ninja", false)).toBe(true);
+    expect(isHostileAllowed(getMissionDef(4), "ninja", false)).toBe(true);
+    expect(isHostileAllowed(getMissionDef(5), "ninja", false)).toBe(true);
+    expect(isHostileAllowed(getMissionDef(1), "ninja", true)).toBe(true);
+  });
 });

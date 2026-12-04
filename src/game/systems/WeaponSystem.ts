@@ -1,7 +1,8 @@
 import * as Phaser from "phaser";
 import { synth } from "../audio";
 import type { ExplosionStyle } from "../fx/explosionProfiles";
-import type { Flame, Shell, WeaponId, WState } from "../types";
+import { COVERT_BREN_BASE_INTERVAL_SEC, COVERT_BREN_DAMAGE_MUL, isCovertWeapon } from "../rules";
+import type { BData, Flame, Shell, WeaponId, WState } from "../types";
 
 export interface WeaponContext {
   player: Phaser.Physics.Arcade.Sprite;
@@ -34,10 +35,15 @@ export interface WeaponContext {
   sparks?(x: number, y: number, count?: number, colors?: readonly number[]): void;
   shakeCam(duration: number, intensity: number): void;
   findNearestEnemy(x: number, y: number, bossOk: boolean): Phaser.Physics.Arcade.Sprite | null;
+  findCovertTarget?(x: number, y: number): Phaser.Physics.Arcade.Sprite | null;
   findClusterTarget?(): { x: number; y: number } | null;
   getRandomLivingEnemy(): Phaser.Physics.Arcade.Sprite | null;
   delayedCall(delay: number, callback: () => void): void;
-  onBrenFire?(aimAngle: number, isAmbush: boolean): { muzzleX: number; muzzleY: number } | void;
+  onBrenFire?(
+    aimAngle: number,
+    isAmbush: boolean,
+    isCovert?: boolean,
+  ): { muzzleX: number; muzzleY: number } | void;
 }
 
 export class WeaponSystem {
@@ -73,18 +79,26 @@ export class WeaponSystem {
   }
 
   tickWeapons(dt: number) {
-    if (this.ctx.isStealth()) return;
+    const stealth = this.ctx.isStealth();
     const dashing = this.ctx.getDashT() > 0;
     const rate = this.ctx.rateMul();
     for (const w of this.weapons) {
+      // Only Covert Weapons (CZ BREN 2, FPV Drone Swarm) fire during Flannel Stealth.
+      if (stealth && !isCovertWeapon(w.id)) continue;
       // Allow heavy support weapons (artillery, drones, MLRS) to keep firing during the flaming Moto Ambush Charge!
       if (dashing && (w.id === "bren" || w.id === "moto")) continue;
       w.timer -= dt * rate;
       if (w.timer > 0) continue;
       if (w.id === "bren") {
-        // Snappy rapid-fire cadence for instant engagement
-        w.timer = 0.21 / (1 + (w.level - 1) * 0.17);
-        this.fireBren(w.level);
+        if (stealth) {
+          // Deliberate silenced marksman cadence in Flannel Stealth
+          w.timer = COVERT_BREN_BASE_INTERVAL_SEC / (1 + (w.level - 1) * 0.14);
+          this.fireCovertBren(w.level);
+        } else {
+          // Snappy rapid-fire cadence for instant engagement
+          w.timer = 0.21 / (1 + (w.level - 1) * 0.17);
+          this.fireBren(w.level);
+        }
       } else if (w.id === "artillery") {
         // Fast, thunderous cluster-seeking artillery support
         w.timer = 2.1 / (1 + (w.level - 1) * 0.16);
@@ -92,7 +106,7 @@ export class WeaponSystem {
       } else if (w.id === "drone") {
         w.timer = 1.35 / (1 + (w.level - 1) * 0.15);
         const n = w.level >= 5 ? 4 : 1 + Math.floor(w.level / 2);
-        for (let i = 0; i < n; i++) this.launchDrone(w.level, false);
+        for (let i = 0; i < n; i++) this.launchDrone(w.level, false, stealth);
       } else if (w.id === "moto") {
         w.timer = 4.6 / (1 + (w.level - 1) * 0.13);
         this.ghostBike(w.level);
@@ -145,6 +159,31 @@ export class WeaponSystem {
         this.flames.splice(i, 1);
       }
     }
+  }
+
+  private fireCovertBren(level: number) {
+    const target =
+      this.ctx.findCovertTarget?.(this.ctx.player.x, this.ctx.player.y) ??
+      this.ctx.findNearestEnemy(this.ctx.player.x, this.ctx.player.y, true);
+    if (!target) return;
+
+    const baseAng = Math.atan2(target.y - this.ctx.player.y, target.x - this.ctx.player.x);
+    const dmg = (16 + (level - 1) * 6.5) * this.ctx.dmgMul() * COVERT_BREN_DAMAGE_MUL;
+    const pierce = level >= 4 ? 2 : 1;
+    const fired = this.ctx.onBrenFire?.(baseAng, false, true);
+    const sx = fired ? fired.muzzleX : this.ctx.player.x;
+    const sy = fired ? fired.muzzleY : this.ctx.player.y;
+
+    const shot = this.ctx.shoot(sx, sy, baseAng, 760, dmg, pierce, false, "bullet", 0.88, 0);
+    if (shot) {
+      shot.setTint(0x5ce1e6);
+      const bd = shot.getData("bd") as BData | undefined;
+      if (bd) {
+        bd.bypassRiotShield = true;
+        bd.covertCrit = true;
+      }
+    }
+    synth.suppressedShoot();
   }
 
   private fireBren(level: number) {
@@ -331,9 +370,17 @@ export class WeaponSystem {
     this.shells.push({ sprite, life: 0.42, x, y, r, dmg });
   }
 
-  private launchDrone(level: number, turbo: boolean) {
-    const ang = Math.random() * Math.PI * 2;
-    const dmg = (24 + (level - 1) * 8.5) * this.ctx.dmgMul() * (turbo ? 1.35 : 1);
+  private launchDrone(level: number, turbo: boolean, covert = false) {
+    let ang = Math.random() * Math.PI * 2;
+    if (covert) {
+      const target = this.ctx.findCovertTarget?.(this.ctx.player.x, this.ctx.player.y);
+      if (target) {
+        ang =
+          Math.atan2(target.y - this.ctx.player.y, target.x - this.ctx.player.x) +
+          (Math.random() - 0.5) * 0.55;
+      }
+    }
+    const dmg = (20 + (level - 1) * 7.0) * this.ctx.dmgMul() * (turbo ? 1.35 : 1);
     const aoe = (36 + level * 7) * this.ctx.areaMul();
     this.ctx.shoot(
       this.ctx.player.x,
@@ -355,7 +402,7 @@ export class WeaponSystem {
     const aoe = 58 + level * 5;
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
-      this.ctx.shoot(x, y, ang, 350, (28 + level * 8) * mul, 1, true, "drone", 4.0, aoe);
+      this.ctx.shoot(x, y, ang, 350, (23 + level * 6.5) * mul, 1, true, "drone", 4.0, aoe);
     }
   }
 

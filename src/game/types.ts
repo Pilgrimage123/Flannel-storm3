@@ -1,7 +1,7 @@
 import type * as Phaser from "phaser";
 import type { MechAttackKind, MechPhase } from "./mechBoss";
 import type { MissionId } from "./missions";
-import type { VolokovAttackKind, VolokovPhase } from "./volokovBoss";
+import type { VolokovAttackKind, VolokovPhase, VolokovStage } from "./volokovBoss";
 
 export type WeaponId = "bren" | "artillery" | "drone" | "moto" | "mlrs";
 export type PassiveId = "lumberjack" | "pilsner" | "nafo";
@@ -18,6 +18,8 @@ export type UpgradeOffer = {
   rank: number;
   maxRank: number;
   rarity?: UpgradeRarity;
+  covert?: boolean;
+  stealth?: string;
 };
 
 export type BossInfo = {
@@ -27,6 +29,8 @@ export type BossInfo = {
   maxHp: number;
   isFinale: boolean;
   extraCount?: number;
+  staggered?: boolean;
+  stage?: VolokovStage;
 };
 
 export type Stats = {
@@ -118,6 +122,7 @@ export type Kind =
   | "riot"
   | "kamikaze"
   | "dog"
+  | "ninja"
   | "bear"
   | "general"
   | "prigozhin"
@@ -165,6 +170,7 @@ export type EData = {
   novaWindup?: number;
   novaWindupMax?: number;
   volokovPhase?: VolokovPhase;
+  volokovStage?: VolokovStage;
   volokovAttackCd?: number;
   volokovAttackIdx?: number;
   volokovLastAttack?: VolokovAttackKind;
@@ -175,6 +181,10 @@ export type EData = {
   volokovDashShotCd?: number;
   volokovDashVx?: number;
   volokovDashVy?: number;
+  volokovDashAng?: number;
+  volokovTubeAim?: number;
+  volokovStaggerT?: number;
+  volokovStaggerCd?: number;
   summonCd?: number;
   phraseCd?: number;
   enraged?: boolean;
@@ -191,6 +201,11 @@ export type EData = {
   missionTarget?: boolean;
   missionTargetName?: string;
   missionTargetIdx?: number;
+  ninjaDashCd?: number;
+  ninjaDashT?: number;
+  ninjaDashVx?: number;
+  ninjaDashVy?: number;
+  ninjaVanishT?: number;
 };
 
 export type BData = {
@@ -205,6 +220,9 @@ export type BData = {
   hit: number[];
   aoe: number;
   tick: number;
+  bypassRiotShield?: boolean;
+  covertCrit?: boolean;
+  stealthPiercing?: boolean;
 };
 
 export type WState = { id: WeaponId; level: number; timer: number };

@@ -37,7 +37,7 @@ One of the 5 named geographic regions of the steppe battlefield.
 ### Combat & Ambush
 
 **Flannel Stealth**:
-General Pavel's toggled stealth mode that drops a Washing Machine Decoy, evades regular hits, and builds Article 5 overcharge stacks until the stealth battery runs out or he ambushes.
+General Pavel's toggled stealth mode that drops a Washing Machine Decoy, evades regular hits, allows Covert Weapons to fire precision pick-off attacks without drawing aggro, and builds Article 5 overcharge stacks until the stealth battery runs out or he ambushes.
 
 **Washing Machine Decoy**:
 The bait appliance left behind during Flannel Stealth (upgraded to a Golden Oligarch Toilet at higher ranks) that lures non-command invaders and detonates on ambush exit.
@@ -65,6 +65,10 @@ A temporary combat frenzy triggered by picking up Pilsner kegs or Field Rations,
 
 ### Arsenal & Allies
 
+**Covert Weapon**:
+An arsenal weapon (`CZ BREN 2`, `FPV Drone Swarm`) capable of firing precision pick-off attacks during Flannel Stealth without breaking camouflage or pulling enemy aggro off the Washing Machine Decoy.
+_Avoid_: stealth weapon, silent weapon, suppressed weapon
+
 **CZ BREN 2**:
 General Pavel's primary 5.56x45mm Czech modular assault rifle, featuring a 3-prong flash hider in loud mode and a quick-detach suppressor in Flannel Stealth.
 
@@ -86,6 +90,10 @@ _Avoid_: NAFO Shiba companion, allied dog
 Hostile German Shepherd enemy equipped with a stealth-sniffer radar that ignores the Washing Machine Decoy and can harm Pavel during Flannel Stealth.
 _Avoid_: dog
 
+**North Korean Ninja**:
+Fast, fragile anti-stealth assassin deployed in later campaign missions and Endless Patrol that ignores the Washing Machine Decoy, uses shadow-dashes and shuriken bursts, and can detect and harm Pavel during Flannel Stealth.
+_Avoid_: ninja, assassin, DPRK ninja
+
 **Enemy General**:
 Rotund, medal-packed officer who ignores the Washing Machine Decoy, rallies panicked troops back into formation, and commands nearby soldiers to charge faster.
 
@@ -100,4 +108,8 @@ _Avoid_: Prigožin
 Colossal Kremlin battle mech Mission Target exclusive to Mission 5 (`04:00`), armed with tactical mini-nukes, 20m table stomps, SARMAT rocket salvos, rotary Vulcan sweeps, and Red-Line Nova.
 
 **General Volokov & Katyusha**:
-Chain-smoking cartoon wolf Mission Target exclusive to Mission 4 (`03:30`), riding a 6x6 Katyusha rocket truck that launches rocket barrages and blinding, damaging cigarette smoke clouds.
+Chain-smoking cartoon wolf Mission Target exclusive to Mission 4 (`03:30`) featuring a two-stage encounter: first piloting a 6x6 Katyusha rocket truck with rolling barrages, drift charges, and blinding cigarette smoke, then ejecting on foot for a frantic wolf-chase climax.
+_Avoid_: Volkov
+
+**Decoy Drift Crash**:
+Volokov's signature counterplay where baiting his Katyusha drift charge or wolf pounce into a Washing Machine Decoy (or Article 5 Ambush) crashes and staggers him, opening a brief high-damage weakpoint window.

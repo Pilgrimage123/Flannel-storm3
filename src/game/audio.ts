@@ -107,6 +107,14 @@ export class Synth {
     this.noise(0.05, 0.06, 2200);
   }
 
+  suppressedShoot() {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - this.lastShootTime < 40) return;
+    this.lastShootTime = now;
+    this.tone(175, 0.045, "triangle", 0.036, 78);
+    this.noise(0.045, 0.042, 1350, 380);
+  }
+
   tracer() {
     this.tone(480, 0.04, "sawtooth", 0.04, 180);
     this.noise(0.03, 0.04, 2800);
@@ -465,6 +473,56 @@ export class Synth {
     if (this.muted) return;
     this.noise(0.36, 0.22, 650, 180);
     this.tone(240, 0.28, "triangle", 0.14, 130);
+  }
+
+  /** Classic cartoon double-honk horn ("BEEP BEEP!") telegraphing Volokov's Katyusha drift charge */
+  truckHorn() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(420, 0.12, "sawtooth", 0.14, 410);
+    this.tone(525, 0.12, "square", 0.1, 515);
+    const id = window.setTimeout(() => {
+      this.tone(420, 0.18, "sawtooth", 0.15, 395);
+      this.tone(525, 0.18, "square", 0.11, 495);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 150);
+    this.timers.push(id);
+  }
+
+  /** Enraged "Ну, погоди!" wolf snarl & whistle for Stage 2 dismount and Wolf Pounce */
+  wolfGrowl() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(185, 0.26, "sawtooth", 0.16, 92);
+    this.noise(0.24, 0.18, 950, 260);
+    const id = window.setTimeout(() => {
+      this.tone(760, 0.16, "sine", 0.1, 1180);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 110);
+    this.timers.push(id);
+  }
+
+  /** Cartoon Decoy Drift Crash impact + dizzy descending warble when Volokov is staggered */
+  volokovCrash() {
+    if (this.muted || typeof window === "undefined") return;
+    this.boom(true);
+    this.noise(0.32, 0.24, 1200, 180);
+    const notes = [880, 740, 620, 520];
+    notes.forEach((f, i) => {
+      const id = window.setTimeout(
+        () => {
+          this.tone(f, 0.11, "triangle", 0.11, f * 0.85);
+          this.timers = this.timers.filter((t) => t !== id);
+        },
+        90 + i * 75,
+      );
+      this.timers.push(id);
+    });
+  }
+
+  /** Crisp wind-blast dispersal when Article 5 Ambush clears cigarette smoke clouds */
+  smokeClear() {
+    if (this.muted) return;
+    this.noise(0.26, 0.16, 2200, 680);
+    this.tone(360, 0.16, "sine", 0.08, 720);
   }
 
   stop() {

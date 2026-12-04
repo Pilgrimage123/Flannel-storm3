@@ -21,6 +21,7 @@ import {
   computePanickedDamageMultiplier,
   computePressure,
   computeStampedeImpact,
+  findCovertPriorityTarget,
   findRallyingGeneral,
   GENERAL_COMMAND_RADIUS,
   isRiotFrontBlock,
@@ -66,24 +67,40 @@ import {
   type MiniNukeZone,
 } from "../mechBoss";
 import {
+  canTriggerVolokovStagger,
   computeBlindingSmokeClouds,
+  computeCigarTossTargets,
   computeKatyushaBarrageTargets,
   computeKatyushaBlastDamage,
   computeKatyushaDirectFanAngles,
+  computeShoulderTubeAngles,
   computeSmokeCloudBlindIntensity,
   computeSmokeTickDamage,
   getVolokovAttackQuote,
   getVolokovAttackTuning,
   isPointInSmokeCloud,
+  isSmokeCloudInAmbushBlast,
   resolveVolokovPhase,
+  resolveVolokovStage,
   selectNextVolokovAttack,
+  SMOKE_AMBUSH_CLEAR_RADIUS,
   SMOKE_BLIND_LINGER_SEC,
+  SMOKE_CLOUD_DURATION,
+  SMOKE_CLOUD_RADIUS,
   SMOKE_TICK_INTERVAL_SEC,
+  VOLOKOV_DISMOUNT_DISPLAY_HEIGHT,
+  VOLOKOV_DISMOUNT_HITBOX_RATIO,
   VOLOKOV_DISPLAY_HEIGHT,
   VOLOKOV_HITBOX_RATIO,
+  VOLOKOV_STAGGER_BATTERY_REFUND,
+  VOLOKOV_STAGGER_COOLDOWN_SEC,
+  VOLOKOV_STAGGER_DAMAGE_MUL,
+  VOLOKOV_STAGGER_DURATION_SEC,
+  VOLOKOV_WRECK_DURATION_SEC,
   type KatyushaStrikeZone,
   type SmokeCloudZone,
   type VolokovAttackKind,
+  type VolokovTruckWreck,
 } from "../volokovBoss";
 import type { BData, BossInfo, EData, Kind } from "../types";
 
@@ -98,6 +115,7 @@ export interface EnemyContext {
   getMissionId(): MissionId;
   isEnemyBogged?(x: number, y: number): boolean;
   exitStealthFromBossPuncture?(bossX: number, bossY: number): void;
+  onVolokovDecoyCrash?(volokovX: number, volokovY: number, batteryRefundRatio: number): void;
   onIgniteFlame?(x: number, y: number): void;
   cam: Phaser.Cameras.Scene2D.Camera;
   shakeCam(duration: number, intensity: number): void;
@@ -151,6 +169,7 @@ const KIND_TEX: Record<Kind, string> = {
   riot: "riot",
   kamikaze: "kamikaze",
   dog: "k9",
+  ninja: "ninja",
   bear: "bear",
   general: "general",
   prigozhin: "prigozhin",
@@ -202,6 +221,7 @@ export class EnemySystem {
   private miniNukes: MiniNukeZone[] = [];
   private katyushaZones: KatyushaStrikeZone[] = [];
   private smokeClouds: SmokeCloudZone[] = [];
+  private volokovWreck: VolokovTruckWreck | null = null;
   private smokeBlindLingerT = 0;
   private volokovZoneId = 1;
   private finaleVictoryTriggered = false;
@@ -248,6 +268,7 @@ export class EnemySystem {
     this.miniNukes.length = 0;
     this.katyushaZones.length = 0;
     this.smokeClouds.length = 0;
+    this.volokovWreck = null;
     this.smokeBlindLingerT = 0;
     this.volokovZoneId = 1;
     this.finaleVictoryTriggered = false;
@@ -371,10 +392,13 @@ export class EnemySystem {
     if (this.volokovSprite?.active) {
       const e = this.ed(this.volokovSprite);
       const phase = e.volokovPhase ?? resolveVolokovPhase(e.hp, e.max);
+      const stage = e.volokovStage ?? resolveVolokovStage(e.hp, e.max);
+      const staggered = (e.volokovStaggerT ?? 0) > 0;
       return {
-        name:
-          phase === "critical"
-            ? "[КАТЮША] GEN. VOLOKOV (НУ, ПОГОДИ! REDLINE)"
+        name: staggered
+          ? "[STAGGERED +50% DMG!] GEN. VOLOKOV"
+          : phase === "dismounted"
+            ? "[ON FOOT] GEN. VOLOKOV (НУ, ПОГОДИ! WOLF CHASE)"
             : phase === "overdrive"
               ? "[!] GEN. VOLOKOV & KATYUSHA (CHAIN-SMOKING)"
               : "GEN. VOLOKOV & KATYUSHA (НУ, ПОГОДИ!)",
@@ -382,6 +406,8 @@ export class EnemySystem {
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
         isFinale: true,
+        staggered,
+        stage,
       };
     }
 
@@ -550,6 +576,10 @@ export class EnemySystem {
       }
     }
     return best;
+  }
+
+  covertTarget(x: number, y: number): Phaser.Physics.Arcade.Sprite | null {
+    return findCovertPriorityTarget(x, y, this.activeEnemies, (s) => this.ed(s).kind);
   }
 
   /**
@@ -1048,6 +1078,9 @@ export class EnemySystem {
       this.volokovSprite = s;
       const e = this.ed(s);
       e.volokovPhase = "normal";
+      e.volokovStage = "truck";
+      e.volokovStaggerT = 0;
+      e.volokovStaggerCd = 0;
       e.volokovAttackCd = 1.25;
       e.volokovAttackIdx = 0;
       e.volokovActiveAttack = null;
@@ -1124,6 +1157,8 @@ export class EnemySystem {
     delete e.volokovDashShotCd;
     delete e.volokovDashVx;
     delete e.volokovDashVy;
+    delete e.volokovDashAng;
+    delete e.volokovTubeAim;
 
     const quote = getVolokovAttackQuote(attack, e.volokovAttackIdx + e.id);
     if (this.ctx.comic) {
@@ -1136,9 +1171,9 @@ export class EnemySystem {
 
     if (attack === "katyusha_barrage") {
       synth.katyushaBarrage();
-      this.ctx.floater(s.x, s.y - 114, "[★ КАТЮША] ROCKET BARRAGE!", "#ff4d4d");
+      this.ctx.floater(s.x, s.y - 114, "[★ КАТЮША] ROLLING CARPET!", "#ff4d4d");
       this.ctx.banner?.(
-        "[★ КАТЮША] VOLOKOV LAUNCHES ROCKET BARRAGE — CLEAR THE RED-STAR ZONES!",
+        "[★ КАТЮША] VOLOKOV LAUNCHES ROLLING KATYUSHA CARPET — DODGE LATERALLY!",
         "#ff4d4d",
       );
       const specs = computeKatyushaBarrageTargets(
@@ -1162,13 +1197,14 @@ export class EnemySystem {
           duration: sp.delay,
           launchX: s.x + e.face * 18,
           launchY: s.y - 36,
+          kind: "rocket",
         });
       }
     } else if (attack === "blinding_smoke") {
       synth.smokePuff();
-      this.ctx.floater(s.x, s.y - 114, "[SMOKE] BLINDING TOBACCO CLOUD!", "#cbd5e1");
+      this.ctx.floater(s.x, s.y - 114, "[SMOKE] BELOMORKANAL FOG WALL!", "#cbd5e1");
       this.ctx.banner?.(
-        "[SMOKE] GEN. VOLOKOV PUFFS BLINDING & DAMAGING CIGARETTE SMOKE!",
+        "[SMOKE] GEN. VOLOKOV EXHALES TOBACCO FOG — ARTICLE 5 AMBUSH CLEARS SMOKE!",
         "#cbd5e1",
       );
       const specs = computeBlindingSmokeClouds(
@@ -1194,10 +1230,15 @@ export class EnemySystem {
         });
       }
     } else if (attack === "wolf_dash_salvo") {
-      synth.katyushaBarrage();
-      this.ctx.floater(s.x, s.y - 114, ">> 6x6 KATYUSHA DRIFT CHARGE!", "#ffd60a");
+      synth.truckHorn();
+      this.ctx.floater(s.x, s.y - 114, ">> BEEP BEEP! KATYUSHA DRIFT!", "#ffd60a");
+      this.ctx.banner?.(
+        "[!] KATYUSHA DRIFT CHARGE! BAIT INTO WASHING MACHINE DECOY TO STAGGER!",
+        "#ffd60a",
+      );
       const dashAng = Math.atan2(ty - s.y, tx - s.x);
-      const dashSpd = phase === "critical" ? 245 : phase === "overdrive" ? 220 : 195;
+      const dashSpd = phase === "overdrive" ? 225 : 200;
+      e.volokovDashAng = dashAng;
       e.volokovDashVx = Math.cos(dashAng) * dashSpd;
       e.volokovDashVy = Math.sin(dashAng) * dashSpd;
     } else if (attack === "nu_pogodi_hurricane") {
@@ -1205,7 +1246,7 @@ export class EnemySystem {
       synth.smokePuff();
       this.ctx.floater(s.x, s.y - 114, "[!!] НУ, ПОГОДИ! HURRICANE!", "#ff0054");
       this.ctx.banner?.(
-        "[!!] НУ, ПОГОДИ! 360° KATYUSHA HURRICANE & BLINDING SMOKE RING!",
+        "[!!] НУ, ПОГОДИ! 360° KATYUSHA HURRICANE & TOBACCO SMOKE RING!",
         "#ff0054",
       );
       const specs = computeBlindingSmokeClouds(
@@ -1213,7 +1254,7 @@ export class EnemySystem {
         s.y - 20,
         tx,
         ty,
-        "critical",
+        "overdrive",
         (e.volokovAttackIdx ?? 0) * 19,
       );
       for (let i = 0; i < specs.length; i++) {
@@ -1230,7 +1271,168 @@ export class EnemySystem {
           tickTimer: 0.1,
         });
       }
+    } else if (attack === "cigar_toss") {
+      synth.smokePuff();
+      this.ctx.floater(s.x, s.y - 92, "[CIGAR] BELOMORKANAL TOSS!", "#fb923c");
+      const specs = computeCigarTossTargets(
+        tx,
+        ty,
+        pvx,
+        pvy,
+        s.x,
+        s.y,
+        (e.volokovAttackIdx ?? 0) * 7 + e.id,
+      );
+      for (let i = 0; i < specs.length; i++) {
+        const sp = specs[i]!;
+        this.katyushaZones.push({
+          id: this.volokovZoneId++,
+          x: sp.x,
+          y: sp.y,
+          radius: sp.radius,
+          elapsed: 0,
+          duration: sp.delay,
+          launchX: s.x + e.face * 16,
+          launchY: s.y - 24,
+          kind: "cigar",
+        });
+      }
+    } else if (attack === "shoulder_tube") {
+      synth.katyushaBarrage();
+      this.ctx.floater(s.x, s.y - 92, "[★] SHOULDER KATYUSHA TUBE!", "#ff4d4d");
+      e.volokovTubeAim = Math.atan2(ty - (s.y - 16), tx - s.x);
+    } else if (attack === "wolf_pounce") {
+      synth.wolfGrowl();
+      this.ctx.floater(s.x, s.y - 92, ">> НУ, ПОГОДИ! WOLF POUNCE!", "#ffd60a");
+      const dashAng = Math.atan2(ty - s.y, tx - s.x);
+      const dashSpd = 285;
+      e.volokovDashAng = dashAng;
+      e.volokovDashVx = Math.cos(dashAng) * dashSpd;
+      e.volokovDashVy = Math.sin(dashAng) * dashSpd;
     }
+  }
+
+  /**
+   * Triggers General Volokov's Decoy Drift Crash dizzy stagger (+50% damage window for 2.5s).
+   */
+  triggerVolokovStagger(fromDecoyCrash = false): boolean {
+    if (!this.volokovSprite?.active) return false;
+    const s = this.volokovSprite;
+    const e = this.ed(s);
+    if ((e.volokovStaggerT ?? 0) > 0 || (e.volokovStaggerCd ?? 0) > 0) return false;
+    e.volokovStaggerT = VOLOKOV_STAGGER_DURATION_SEC;
+    e.volokovStaggerCd = VOLOKOV_STAGGER_COOLDOWN_SEC;
+    e.volokovActiveAttack = null;
+    delete e.volokovWindup;
+    delete e.volokovWindupMax;
+    delete e.volokovDashLeft;
+    delete e.volokovDashShotCd;
+    delete e.volokovDashVx;
+    delete e.volokovDashVy;
+    delete e.volokovDashAng;
+    delete e.volokovTubeAim;
+    e.volokovAttackCd = 1.1;
+
+    synth.volokovCrash();
+    this.ctx.shakeCam(320, 0.022);
+    this.ctx.shockwave?.(s.x, s.y, 2.4, "ring_flannel");
+    this.ctx.sparks?.(s.x, s.y - 24, 18, [0xfacc15, 0x00f5d4, 0xff5400, 0xffffff], 80, 260);
+    this.ctx.floater(
+      s.x,
+      s.y - 110,
+      fromDecoyCrash ? "[★ DECOY DRIFT CRASH!] +50% DMG!" : "[★ AMBUSH STAGGER!] +50% DMG!",
+      "#00f5d4",
+    );
+    this.ctx.comic?.(s.x, s.y - 144, "ОЙ! MY HEAD! *DIZZY STARS*", "#00f5d4");
+    this.ctx.banner?.(
+      "[★ DECOY DRIFT CRASH] VOLOKOV STAGGERED FOR 2.5s — +50% WEAKPOINT DAMAGE!",
+      "#00f5d4",
+    );
+    return true;
+  }
+
+  /**
+   * Called by GameScene on Article 5 Ambush detonation:
+   * 1) Disperses cigarette smoke clouds within blast radius & instantly wipes lingering haze.
+   * 2) Staggers Volokov if he is winding up a Drift Charge or Wolf Pounce within blast range.
+   */
+  onArticle5Ambush(
+    blastX: number,
+    blastY: number,
+    blastRadius: number,
+  ): { clearedSmoke: number; staggeredVolokov: boolean } {
+    const clearR = Math.max(SMOKE_AMBUSH_CLEAR_RADIUS, blastRadius * 1.25);
+    const clouds = this.smokeClouds;
+    let clearedSmoke = 0;
+    for (let i = clouds.length - 1; i >= 0; i--) {
+      const c = clouds[i]!;
+      if (isSmokeCloudInAmbushBlast(c.x, c.y, c.radius, blastX, blastY, clearR)) {
+        this.ctx.puff?.(c.x, c.y, "smoke", 0.35, c.y + 4);
+        const last = clouds.pop()!;
+        if (i < clouds.length) clouds[i] = last;
+        clearedSmoke++;
+      }
+    }
+    const hadLinger = this.smokeBlindLingerT > 0;
+    if (clearedSmoke > 0 || hadLinger) {
+      this.smokeBlindLingerT = 0;
+      synth.smokeClear();
+      if (clearedSmoke > 0) {
+        this.ctx.floater(
+          blastX,
+          blastY - 64,
+          `[WIND] ${clearedSmoke} SMOKE CLOUD${clearedSmoke > 1 ? "S" : ""} CLEARED!`,
+          "#38bdf8",
+        );
+      }
+    }
+
+    let staggeredVolokov = false;
+    if (this.volokovSprite?.active) {
+      const s = this.volokovSprite;
+      const e = this.ed(s);
+      const dist = Math.hypot(s.x - blastX, s.y - blastY);
+      if (
+        dist <= blastRadius + 95 &&
+        canTriggerVolokovStagger(
+          e.volokovActiveAttack,
+          e.volokovStaggerT ?? 0,
+          e.volokovStaggerCd ?? 0,
+        )
+      ) {
+        staggeredVolokov = this.triggerVolokovStagger(false);
+      }
+    }
+    return { clearedSmoke, staggeredVolokov };
+  }
+
+  getVolokovState(): {
+    active: boolean;
+    stage: "truck" | "dismounted" | null;
+    phase: string | null;
+    staggered: boolean;
+    staggerLeft: number;
+    activeAttack: VolokovAttackKind | null;
+  } {
+    if (!this.volokovSprite?.active) {
+      return {
+        active: false,
+        stage: null,
+        phase: null,
+        staggered: false,
+        staggerLeft: 0,
+        activeAttack: null,
+      };
+    }
+    const e = this.ed(this.volokovSprite);
+    return {
+      active: true,
+      stage: e.volokovStage ?? resolveVolokovStage(e.hp, e.max),
+      phase: e.volokovPhase ?? resolveVolokovPhase(e.hp, e.max),
+      staggered: (e.volokovStaggerT ?? 0) > 0,
+      staggerLeft: Number((e.volokovStaggerT ?? 0).toFixed(2)),
+      activeAttack: e.volokovActiveAttack ?? null,
+    };
   }
 
   /**
@@ -1288,9 +1490,11 @@ export class EnemySystem {
                                 ? 13 * pressure
                                 : kind === "dog"
                                   ? 18 * pressure
-                                  : kind === "tiktok"
-                                    ? 19 * pressure
-                                    : 14 * pressure;
+                                  : kind === "ninja"
+                                    ? 16 * pressure
+                                    : kind === "tiktok"
+                                      ? 19 * pressure
+                                      : 14 * pressure;
     const height =
       kind === "volokov"
         ? VOLOKOV_DISPLAY_HEIGHT
@@ -1320,9 +1524,11 @@ export class EnemySystem {
                                 ? 58
                                 : kind === "dog"
                                   ? 66
-                                  : kind === "tiktok"
-                                    ? 70
-                                    : 68;
+                                  : kind === "ninja"
+                                    ? 64
+                                    : kind === "tiktok"
+                                      ? 70
+                                      : 68;
     const baseTex = KIND_TEX[kind];
     const initDir = kind === "boss" ? "l" : "r";
     const initTex = s.scene.textures.exists(`${baseTex}_${initDir}_0`)
@@ -1379,9 +1585,11 @@ export class EnemySystem {
                                 ? 158
                                 : kind === "dog"
                                   ? 126
-                                  : kind === "tiktok"
-                                    ? 68
-                                    : 78;
+                                  : kind === "ninja"
+                                    ? 148
+                                    : kind === "tiktok"
+                                      ? 68
+                                      : 78;
     const touchBase =
       kind === "volokov"
         ? 30
@@ -1403,15 +1611,27 @@ export class EnemySystem {
                         ? 24
                         : kind === "dog"
                           ? 15
-                          : kind === "tiktok"
-                            ? 10
-                            : 11;
+                          : kind === "ninja"
+                            ? 14
+                            : kind === "tiktok"
+                              ? 10
+                              : 11;
     e.touch = touchBase * dmgScale;
     e.id = this.eid++;
     e.axis = Math.random() < 0.5 ? "h" : "v";
     e.face = Math.random() < 0.5 ? -1 : 1;
-    e.shoot = 0.45 + Math.random() * 0.6;
+    e.shoot = kind === "ninja" ? 1.1 + Math.random() * 0.8 : 0.45 + Math.random() * 0.6;
     e.hitCd = 0;
+    delete e.ninjaDashCd;
+    delete e.ninjaDashT;
+    delete e.ninjaDashVx;
+    delete e.ninjaDashVy;
+    delete e.ninjaVanishT;
+    if (kind === "ninja") {
+      e.ninjaDashCd = 1.6 + Math.random() * 1.2;
+      e.ninjaDashT = 0;
+      e.ninjaVanishT = 0;
+    }
     delete e.slamCd;
     delete e.slamWindup;
     delete e.slamTargetX;
@@ -1439,6 +1659,7 @@ export class EnemySystem {
     delete e.novaWindup;
     delete e.novaWindupMax;
     delete e.volokovPhase;
+    delete e.volokovStage;
     delete e.volokovAttackCd;
     delete e.volokovAttackIdx;
     delete e.volokovLastAttack;
@@ -1449,6 +1670,10 @@ export class EnemySystem {
     delete e.volokovDashShotCd;
     delete e.volokovDashVx;
     delete e.volokovDashVy;
+    delete e.volokovDashAng;
+    delete e.volokovTubeAim;
+    delete e.volokovStaggerT;
+    delete e.volokovStaggerCd;
     delete e.summonCd;
     delete e.phraseCd;
     delete e.enraged;
@@ -1467,6 +1692,9 @@ export class EnemySystem {
     delete e.missionTargetIdx;
     if (kind === "volokov") {
       e.volokovPhase = "normal";
+      e.volokovStage = "truck";
+      e.volokovStaggerT = 0;
+      e.volokovStaggerCd = 0;
       e.volokovAttackCd = 1.4;
       e.volokovAttackIdx = 0;
       e.volokovActiveAttack = null;
@@ -2083,16 +2311,55 @@ export class EnemySystem {
       ? (this.ed(this.volokovSprite).volokovPhase ?? "normal")
       : "normal";
 
-    // 1. Step descending Katyusha rocket target zones
+    // 0. Step burning truck wreck visual debris (non-blocking 2.5s effect on Stage 1 -> Stage 2)
+    if (this.volokovWreck) {
+      this.volokovWreck.elapsed += dt;
+      if (Math.random() < 0.35) {
+        this.ctx.puff?.(
+          this.volokovWreck.x + (Math.random() - 0.5) * 80,
+          this.volokovWreck.y - 16 + (Math.random() - 0.5) * 32,
+          "smoke",
+          0.6,
+          this.volokovWreck.y + 6,
+        );
+      }
+      if (this.volokovWreck.elapsed >= this.volokovWreck.duration) {
+        this.volokovWreck = null;
+      }
+    }
+
+    // 1. Step descending Katyusha rocket & Stage 2 cigar target zones
     const kZones = this.katyushaZones;
     for (let i = kZones.length - 1; i >= 0; i--) {
       const z = kZones[i]!;
       z.elapsed += dt;
       if (z.elapsed >= z.duration) {
-        this.ctx.explode(z.x, z.y, 1.38, "artillery");
-        synth.explodeSound("shrapnel", 1.25);
-        this.ctx.shakeCam(210, 0.015);
-        this.ctx.sparks?.(z.x, z.y, 12, [0xef4444, 0xfacc15, 0xff5400, 0xffffff], 80, 240);
+        const isCigar = z.kind === "cigar";
+        this.ctx.explode(z.x, z.y, isCigar ? 0.95 : 1.38, isCigar ? "shrapnel" : "artillery");
+        synth.explodeSound("shrapnel", isCigar ? 0.95 : 1.25);
+        this.ctx.shakeCam(isCigar ? 120 : 210, isCigar ? 0.01 : 0.015);
+        this.ctx.sparks?.(
+          z.x,
+          z.y,
+          isCigar ? 8 : 12,
+          isCigar ? [0xff5400, 0xfacc15, 0xcbd5e1] : [0xef4444, 0xfacc15, 0xff5400, 0xffffff],
+          80,
+          240,
+        );
+        if (isCigar) {
+          // Belomorkanal Cigar Toss erupts into a drifting tobacco smoke cloud on landing!
+          this.smokeClouds.push({
+            id: this.volokovZoneId++,
+            x: z.x,
+            y: z.y,
+            vx: (Math.random() - 0.5) * 36,
+            vy: (Math.random() - 0.5) * 36,
+            radius: Math.round(SMOKE_CLOUD_RADIUS * 0.85),
+            elapsed: 0,
+            duration: SMOKE_CLOUD_DURATION * 0.85,
+            tickTimer: 0.15,
+          });
+        }
         if (alive && !isStealth && dashT <= 0) {
           const dist = Math.hypot(px - z.x, py - z.y);
           if (dist <= z.radius) {
@@ -2101,10 +2368,16 @@ export class EnemySystem {
               z.radius,
               this.damageScale(),
               volokovPhase,
+              z.kind,
             );
             if (dmg > 0) {
               this.ctx.hurtPlayer(dmg, false, true);
-              this.ctx.floater(px, py - 46, "[★ КАТЮША] ROCKET BLAST!", "#ff4d4d");
+              this.ctx.floater(
+                px,
+                py - 46,
+                isCigar ? "[CIGAR] TOBACCO BLAST!" : "[★ КАТЮША] ROCKET BLAST!",
+                isCigar ? "#fb923c" : "#ff4d4d",
+              );
             }
           }
         }
@@ -2746,225 +3019,346 @@ export class EnemySystem {
       } else if (e.kind === "volokov") {
         // ============================================================================
         // GENERAL VOLOKOV & KATYUSHA BM-13 ("Ну, погоди!" / "Jen počkej, zajíci!") AI
+        // Stage 1 (100%->35% HP): 6x6 Katyusha Truck | Stage 2 (35%->0% HP): Dismounted Wolf
         // ============================================================================
         const phase = resolveVolokovPhase(e.hp, e.max);
+        const stage = resolveVolokovStage(e.hp, e.max);
         const prevPhase = e.volokovPhase ?? "normal";
+        const prevStage = e.volokovStage ?? "truck";
         e.volokovPhase = phase;
+        e.volokovStage = stage;
         e.enraged = phase !== "normal";
-        if (phase !== prevPhase) {
+
+        if ((e.volokovStaggerCd ?? 0) > 0) {
+          e.volokovStaggerCd = Math.max(0, (e.volokovStaggerCd ?? 0) - dt);
+        }
+
+        if (stage === "dismounted" && prevStage === "truck") {
+          // Stage 1 -> Stage 2 cartoon Katyusha truck wreck explosion & dismount!
+          this.volokovWreck = {
+            x: s.x,
+            y: s.y,
+            face: e.face < 0 ? -1 : 1,
+            elapsed: 0,
+            duration: VOLOKOV_WRECK_DURATION_SEC,
+          };
+          this.ctx.explode(s.x, s.y, 2.2, "ambush");
+          this.ctx.shockwave?.(s.x, s.y, 3.0, "ring_fire");
+          this.ctx.sparks?.(s.x, s.y - 16, 26, [0xff5400, 0xfacc15, 0xef4444, 0xffffff], 90, 300);
+          synth.wolfGrowl();
+          synth.explodeSound("shrapnel", 1.45);
+          this.ctx.shakeCam(480, 0.03);
+          this.ctx.dress(
+            s,
+            e.face < 0 ? "volokov_foot_l_0" : "volokov_foot_r_0",
+            VOLOKOV_DISMOUNT_DISPLAY_HEIGHT,
+            VOLOKOV_DISMOUNT_HITBOX_RATIO,
+          );
+          s.setTint(0xff5533);
+          e.volokovActiveAttack = null;
+          delete e.volokovWindup;
+          delete e.volokovWindupMax;
+          delete e.volokovDashLeft;
+          delete e.volokovDashShotCd;
+          delete e.volokovDashVx;
+          delete e.volokovDashVy;
+          delete e.volokovDashAng;
+          delete e.volokovTubeAim;
+          e.volokovAttackCd = 0.9;
+          this.ctx.floater(s.x, s.y - 98, "[!!] KATYUSHA WRECKED! WOLF ON FOOT!", "#ff0054");
+          this.ctx.comic?.(
+            s.x,
+            s.y - 134,
+            "MY KATYUSHA!! НУ, ПОГОДИ, ZAJÍCI — I'LL CATCH YOU ON FOOT!",
+            "#ff0054",
+          );
+          this.ctx.banner?.(
+            "[STAGE 2] KATYUSHA WRECKED! GEN. VOLOKOV DISMOUNTS FOR A FRANTIC WOLF CHASE!",
+            "#ff0054",
+          );
+        } else if (phase !== prevPhase && phase === "overdrive") {
           s.setTint(0xff5533);
           synth.katyushaBarrage();
           synth.smokePuff();
           this.ctx.shakeCam(380, 0.025);
-          if (phase === "overdrive") {
-            this.ctx.floater(s.x, s.y - 118, "[!!] CHAIN-SMOKING KATYUSHA OVERDRIVE!", "#ffd60a");
-            this.ctx.banner?.(
-              "[!] GEN. VOLOKOV CHAIN-SMOKING OVERDRIVE: DOUBLE ROCKETS & THICKER SMOKE!",
-              "#ffd60a",
-            );
-          } else if (phase === "critical") {
-            this.ctx.floater(s.x, s.y - 118, "[КАТЮША] НУ, ПОГОДИ! REDLINE FRENZY!", "#ff0054");
-            this.ctx.banner?.(
-              "[КАТЮША] VOLOKOV CRITICAL REDLINE — ALL KATYUSHA RAILS UNLEASHED!",
-              "#ff0054",
-            );
-          }
+          this.ctx.floater(s.x, s.y - 118, "[!!] CHAIN-SMOKING KATYUSHA OVERDRIVE!", "#ffd60a");
+          this.ctx.banner?.(
+            "[!] GEN. VOLOKOV OVERDRIVE: CROSSING KATYUSHA CARPETS & THICKER SMOKE!",
+            "#ffd60a",
+          );
         }
 
-        const desired = Math.atan2(dy, dx);
-        e.aim = this.turnToward(e.aim, desired, 2.0 * dt);
-        const phaseSpdMul = phase === "critical" ? 1.38 : phase === "overdrive" ? 1.2 : 1.0;
-        const baseMove = e.speed * phaseSpdMul * speedScale * (lure ? 1.15 : 1.0);
-        vx = Math.cos(e.aim) * baseMove;
-        vy = Math.sin(e.aim) * baseMove;
-        e.face = vx < 0 ? -1 : 1;
-
-        // Ambient cigarette smoke trail from Volokov's cigar/cigarette
-        if (Math.random() < 0.25) {
-          this.ctx.puff?.(s.x + e.face * 22, s.y - 54, "smoke", 0.55, s.y + 4);
-        }
-
-        if (e.phraseCd !== undefined) {
-          e.phraseCd -= dt;
-          if (e.phraseCd <= 0) {
-            e.phraseCd = 5.2 + Math.random() * 2.8;
-            const quote = getVolokovAttackQuote(
-              e.volokovLastAttack ?? "katyusha_barrage",
-              (e.volokovAttackIdx ?? 0) + Math.floor(timeSurvived),
-            );
-            this.ctx.floater(s.x, s.y - 104, quote, "#ffd60a");
+        // Handle Decoy Drift Crash dizzy stagger (Volokov halts & takes +50% damage)
+        if ((e.volokovStaggerT ?? 0) > 0) {
+          e.volokovStaggerT = Math.max(0, (e.volokovStaggerT ?? 0) - dt);
+          vx = 0;
+          vy = 0;
+          if (Math.random() < 0.25) {
+            this.ctx.sparks?.(s.x, s.y - 54, 1, [0xfacc15, 0x00f5d4], 30, 90);
           }
-        }
+        } else {
+          const desired = Math.atan2(dy, dx);
+          e.aim = this.turnToward(e.aim, desired, (stage === "dismounted" ? 3.2 : 2.0) * dt);
+          const phaseSpdMul = stage === "dismounted" ? 1.52 : phase === "overdrive" ? 1.2 : 1.0;
+          const baseMove = e.speed * phaseSpdMul * speedScale * (lure ? 1.15 : 1.0);
+          vx = Math.cos(e.aim) * baseMove;
+          vy = Math.sin(e.aim) * baseMove;
+          e.face = vx < 0 ? -1 : 1;
 
-        if (e.volokovActiveAttack === "katyusha_barrage" && e.volokovWindup !== undefined) {
-          e.volokovWindup -= dt;
-          vx *= 0.25;
-          vy *= 0.25;
-          if (Math.random() < 0.45) {
-            this.ctx.sparks?.(
-              s.x - e.face * 22,
-              s.y - 20,
-              2,
-              [0xff5400, 0xfacc15, 0xef4444],
-              60,
-              150,
+          // Ambient cigarette smoke trail from Volokov's cigar/cigarette
+          if (Math.random() < 0.25) {
+            this.ctx.puff?.(
+              s.x + e.face * (stage === "dismounted" ? 16 : 22),
+              s.y - (stage === "dismounted" ? 34 : 54),
+              "smoke",
+              0.55,
+              s.y + 4,
             );
           }
-          if (e.volokovWindup <= 0) {
-            delete e.volokovWindup;
-            delete e.volokovWindupMax;
-            e.volokovActiveAttack = null;
-            // Launch a direct multi-rail fan of screaming Katyusha rockets from the truck rack!
-            const aimAng = Math.atan2(ty - (s.y - 28), tx - (s.x + e.face * 24));
-            const fanAngles = computeKatyushaDirectFanAngles(
-              aimAng,
-              phase,
-              e.volokovAttackIdx ?? 0,
-            );
-            const rDmg = 16 * this.damageScale();
-            for (let fi = 0; fi < fanAngles.length; fi++) {
-              const ang = fanAngles[fi]!;
-              const isCenter = fi === Math.floor(fanAngles.length / 2);
-              const proj = this.ctx.shoot(
-                s.x + e.face * 24,
-                s.y - 28,
-                ang,
-                255 + (fi % 2) * 20,
-                rDmg,
-                1,
-                isCenter,
-                "rocket",
-                2.5,
-                40,
-                false,
+
+          if (e.phraseCd !== undefined) {
+            e.phraseCd -= dt;
+            if (e.phraseCd <= 0) {
+              e.phraseCd = 5.2 + Math.random() * 2.8;
+              const quote = getVolokovAttackQuote(
+                e.volokovLastAttack ??
+                  (stage === "dismounted" ? "wolf_pounce" : "katyusha_barrage"),
+                (e.volokovAttackIdx ?? 0) + Math.floor(timeSurvived),
               );
-              proj?.setTint(isCenter ? 0xff0054 : 0xff5400);
-            }
-            synth.explodeSound("shrapnel", 1.25);
-            this.ctx.shakeCam(220, 0.016);
-          }
-        } else if (e.volokovActiveAttack === "blinding_smoke" && e.volokovWindup !== undefined) {
-          e.volokovWindup -= dt;
-          vx *= 0.35;
-          vy *= 0.35;
-          if (e.volokovWindup <= 0) {
-            delete e.volokovWindup;
-            delete e.volokovWindupMax;
-            e.volokovActiveAttack = null;
-            // Fire 3 hidden toxic-ash rockets through the smoke cloud!
-            const aimAng = Math.atan2(ty - s.y, tx - s.x);
-            const rDmg = 14 * this.damageScale();
-            for (const off of [-0.24, 0, 0.24]) {
-              const proj = this.ctx.shoot(
-                s.x + e.face * 22,
-                s.y - 26,
-                aimAng + off,
-                235,
-                rDmg,
-                1,
-                off === 0,
-                "rocket",
-                2.4,
-                34,
-                false,
-              );
-              proj?.setTint(0xcbd5e1);
+              this.ctx.floater(s.x, s.y - (stage === "dismounted" ? 84 : 104), quote, "#ffd60a");
             }
           }
-        } else if (e.volokovActiveAttack === "wolf_dash_salvo") {
-          if (e.volokovWindup !== undefined && e.volokovWindup > 0) {
+
+          if (e.volokovActiveAttack === "katyusha_barrage" && e.volokovWindup !== undefined) {
             e.volokovWindup -= dt;
-            vx *= 0.2;
-            vy *= 0.2;
+            vx *= 0.25;
+            vy *= 0.25;
+            if (Math.random() < 0.45) {
+              this.ctx.sparks?.(
+                s.x - e.face * 22,
+                s.y - 20,
+                2,
+                [0xff5400, 0xfacc15, 0xef4444],
+                60,
+                150,
+              );
+            }
             if (e.volokovWindup <= 0) {
               delete e.volokovWindup;
               delete e.volokovWindupMax;
-              e.volokovDashLeft = phase === "critical" ? 1.25 : 1.05;
-              e.volokovDashShotCd = 0.14;
-              synth.katyushaBarrage();
-              this.ctx.shakeCam(180, 0.014);
-            }
-          } else if (e.volokovDashLeft !== undefined && e.volokovDashLeft > 0) {
-            e.volokovDashLeft -= dt;
-            vx = (e.volokovDashVx ?? vx) * speedScale;
-            vy = (e.volokovDashVy ?? vy) * speedScale;
-            e.face = vx < 0 ? -1 : 1;
-            if (Math.random() < 0.45) {
-              this.ctx.puff?.(s.x - e.face * 36, s.y + 28, "tire", 0.4, s.y - 2);
-            }
-            e.volokovDashShotCd = (e.volokovDashShotCd ?? 0.18) - dt;
-            if (e.volokovDashShotCd <= 0) {
-              e.volokovDashShotCd = phase === "critical" ? 0.16 : 0.22;
-              const aimAng = Math.atan2(ty - (s.y - 26), tx - s.x);
-              const proj = this.ctx.shoot(
-                s.x + e.face * 18,
-                s.y - 26,
-                aimAng + (Math.random() - 0.5) * 0.22,
-                260,
-                15 * this.damageScale(),
-                1,
-                false,
-                "rocket",
-                2.3,
-                36,
-                false,
+              e.volokovActiveAttack = null;
+              // Launch a direct multi-rail fan of screaming Katyusha rockets from the truck rack!
+              const aimAng = Math.atan2(ty - (s.y - 28), tx - (s.x + e.face * 24));
+              const fanAngles = computeKatyushaDirectFanAngles(
+                aimAng,
+                phase,
+                e.volokovAttackIdx ?? 0,
               );
-              proj?.setTint(0xff2e42);
+              const rDmg = 16 * this.damageScale();
+              for (let fi = 0; fi < fanAngles.length; fi++) {
+                const ang = fanAngles[fi]!;
+                const isCenter = fi === Math.floor(fanAngles.length / 2);
+                const proj = this.ctx.shoot(
+                  s.x + e.face * 24,
+                  s.y - 28,
+                  ang,
+                  255 + (fi % 2) * 20,
+                  rDmg,
+                  1,
+                  isCenter,
+                  "rocket",
+                  2.5,
+                  40,
+                  false,
+                );
+                proj?.setTint(isCenter ? 0xff0054 : 0xff5400);
+              }
+              synth.explodeSound("shrapnel", 1.25);
+              this.ctx.shakeCam(220, 0.016);
             }
-            if (e.volokovDashLeft <= 0) {
-              delete e.volokovDashLeft;
-              delete e.volokovDashShotCd;
+          } else if (e.volokovActiveAttack === "blinding_smoke" && e.volokovWindup !== undefined) {
+            // Pure area-denial tobacco fog wall (no sneaky rockets through the smoke)
+            e.volokovWindup -= dt;
+            vx *= 0.35;
+            vy *= 0.35;
+            if (Math.random() < 0.5) {
+              this.ctx.puff?.(s.x + e.face * 26, s.y - 44, "smoke", 0.65, s.y + 6);
+            }
+            if (e.volokovWindup <= 0) {
+              delete e.volokovWindup;
+              delete e.volokovWindupMax;
               e.volokovActiveAttack = null;
             }
-          } else {
-            e.volokovActiveAttack = null;
-          }
-        } else if (
-          e.volokovActiveAttack === "nu_pogodi_hurricane" &&
-          e.volokovWindup !== undefined
-        ) {
-          e.volokovWindup -= dt;
-          vx *= 0.25;
-          vy *= 0.25;
-          if (e.volokovWindup <= 0) {
-            delete e.volokovWindup;
-            delete e.volokovWindupMax;
-            e.volokovActiveAttack = null;
-            // 360-degree 12-rocket Katyusha hurricane!
-            const countRockets = phase === "critical" ? 14 : 10;
-            const rDmg = 15 * this.damageScale();
-            for (let ri = 0; ri < countRockets; ri++) {
-              const ang = (ri / countRockets) * Math.PI * 2 + (e.volokovAttackIdx ?? 0) * 0.25;
-              const proj = this.ctx.shoot(
-                s.x + Math.cos(ang) * 24,
-                s.y - 18 + Math.sin(ang) * 24,
-                ang,
-                250,
-                rDmg,
-                1,
-                false,
-                "rocket",
-                2.7,
-                38,
-                false,
-              );
-              proj?.setTint(ri % 2 === 0 ? 0xff2e42 : 0xfacc15);
+          } else if (
+            e.volokovActiveAttack === "wolf_dash_salvo" ||
+            e.volokovActiveAttack === "wolf_pounce"
+          ) {
+            const isPounce = e.volokovActiveAttack === "wolf_pounce";
+            if (e.volokovWindup !== undefined && e.volokovWindup > 0) {
+              e.volokovWindup -= dt;
+              vx *= 0.16;
+              vy *= 0.16;
+              if (e.volokovDashAng !== undefined) {
+                e.face = Math.cos(e.volokovDashAng) < 0 ? -1 : 1;
+              }
+              if (e.volokovWindup <= 0) {
+                delete e.volokovWindup;
+                delete e.volokovWindupMax;
+                e.volokovDashLeft = isPounce ? 0.92 : phase === "overdrive" ? 1.2 : 1.05;
+                e.volokovDashShotCd = 0.16;
+                if (isPounce) {
+                  synth.wolfGrowl();
+                } else {
+                  synth.katyushaBarrage();
+                }
+                this.ctx.shakeCam(180, 0.014);
+              }
+            } else if (e.volokovDashLeft !== undefined && e.volokovDashLeft > 0) {
+              e.volokovDashLeft -= dt;
+              vx = (e.volokovDashVx ?? vx) * speedScale;
+              vy = (e.volokovDashVy ?? vy) * speedScale;
+              e.face = vx < 0 ? -1 : 1;
+              if (Math.random() < 0.45) {
+                this.ctx.puff?.(s.x - e.face * 32, s.y + 22, "tire", 0.4, s.y - 2);
+              }
+
+              // Signature Counterplay: Decoy Drift Crash!
+              // Slamming into Pavel's active Washing Machine Decoy auto-detonates & staggers Volokov!
+              if (
+                this.ctx.decoy.active &&
+                canTriggerVolokovStagger(
+                  e.volokovActiveAttack,
+                  e.volokovStaggerT ?? 0,
+                  e.volokovStaggerCd ?? 0,
+                )
+              ) {
+                const crashR = isPounce ? 74 : 102;
+                if (Math.hypot(s.x - decoyX, s.y - decoyY) <= crashR) {
+                  this.triggerVolokovStagger(true);
+                  this.ctx.onVolokovDecoyCrash?.(s.x, s.y, VOLOKOV_STAGGER_BATTERY_REFUND);
+                  vx = 0;
+                  vy = 0;
+                }
+              }
+
+              if (!isPounce && (e.volokovStaggerT ?? 0) <= 0) {
+                e.volokovDashShotCd = (e.volokovDashShotCd ?? 0.2) - dt;
+                if (e.volokovDashShotCd <= 0) {
+                  e.volokovDashShotCd = phase === "overdrive" ? 0.19 : 0.24;
+                  const aimAng = Math.atan2(ty - (s.y - 26), tx - s.x);
+                  const proj = this.ctx.shoot(
+                    s.x + e.face * 18,
+                    s.y - 26,
+                    aimAng + (Math.random() - 0.5) * 0.22,
+                    255,
+                    15 * this.damageScale(),
+                    1,
+                    false,
+                    "rocket",
+                    2.3,
+                    36,
+                    false,
+                  );
+                  proj?.setTint(0xff2e42);
+                }
+              }
+              if ((e.volokovDashLeft ?? 0) <= 0 && (e.volokovStaggerT ?? 0) <= 0) {
+                delete e.volokovDashLeft;
+                delete e.volokovDashShotCd;
+                delete e.volokovDashAng;
+                e.volokovActiveAttack = null;
+              }
+            } else {
+              e.volokovActiveAttack = null;
             }
-            synth.explodeSound("shrapnel", 1.35);
-            this.ctx.shockwave?.(s.x, s.y - 10, 2.8, "ring_fire");
-            this.ctx.shakeCam(260, 0.018);
-          }
-        } else {
-          e.volokovAttackCd = (e.volokovAttackCd ?? 1.3) - dt;
-          if (e.volokovAttackCd <= 0) {
-            const distToTarget = Math.sqrt(distSq);
-            const nextAttack = selectNextVolokovAttack(
-              e.volokovAttackIdx ?? 0,
-              e.volokovLastAttack ?? null,
-              phase,
-              distToTarget,
-            );
-            this.beginVolokovAttack(s, e, nextAttack, tx, ty);
+          } else if (
+            e.volokovActiveAttack === "nu_pogodi_hurricane" &&
+            e.volokovWindup !== undefined
+          ) {
+            e.volokovWindup -= dt;
+            vx *= 0.25;
+            vy *= 0.25;
+            if (e.volokovWindup <= 0) {
+              delete e.volokovWindup;
+              delete e.volokovWindupMax;
+              e.volokovActiveAttack = null;
+              // 360-degree Katyusha hurricane!
+              const countRockets = 12;
+              const rDmg = 15 * this.damageScale();
+              for (let ri = 0; ri < countRockets; ri++) {
+                const ang = (ri / countRockets) * Math.PI * 2 + (e.volokovAttackIdx ?? 0) * 0.25;
+                const proj = this.ctx.shoot(
+                  s.x + Math.cos(ang) * 24,
+                  s.y - 18 + Math.sin(ang) * 24,
+                  ang,
+                  250,
+                  rDmg,
+                  1,
+                  false,
+                  "rocket",
+                  2.7,
+                  38,
+                  false,
+                );
+                proj?.setTint(ri % 2 === 0 ? 0xff2e42 : 0xfacc15);
+              }
+              synth.explodeSound("shrapnel", 1.35);
+              this.ctx.shockwave?.(s.x, s.y - 10, 2.8, "ring_fire");
+              this.ctx.shakeCam(260, 0.018);
+            }
+          } else if (e.volokovActiveAttack === "cigar_toss" && e.volokovWindup !== undefined) {
+            e.volokovWindup -= dt;
+            vx *= 0.45;
+            vy *= 0.45;
+            if (e.volokovWindup <= 0) {
+              delete e.volokovWindup;
+              delete e.volokovWindupMax;
+              e.volokovActiveAttack = null;
+            }
+          } else if (e.volokovActiveAttack === "shoulder_tube" && e.volokovWindup !== undefined) {
+            e.volokovWindup -= dt;
+            vx *= 0.22;
+            vy *= 0.22;
+            if (e.volokovWindup <= 0) {
+              const aimAng = e.volokovTubeAim ?? Math.atan2(ty - (s.y - 16), tx - s.x);
+              delete e.volokovWindup;
+              delete e.volokovWindupMax;
+              delete e.volokovTubeAim;
+              e.volokovActiveAttack = null;
+              const angles = computeShoulderTubeAngles(aimAng);
+              const rDmg = 16 * this.damageScale();
+              for (let fi = 0; fi < angles.length; fi++) {
+                const ang = angles[fi]!;
+                const proj = this.ctx.shoot(
+                  s.x + e.face * 18,
+                  s.y - 18,
+                  ang,
+                  295,
+                  rDmg,
+                  1,
+                  fi === 1,
+                  "rocket",
+                  2.3,
+                  38,
+                  false,
+                );
+                proj?.setTint(fi === 1 ? 0xff0054 : 0xff5400);
+              }
+              synth.explodeSound("shrapnel", 1.15);
+              this.ctx.shakeCam(170, 0.014);
+            }
+          } else {
+            e.volokovAttackCd = (e.volokovAttackCd ?? 1.3) - dt;
+            if (e.volokovAttackCd <= 0) {
+              const distToTarget = Math.sqrt(distSq);
+              const nextAttack = selectNextVolokovAttack(
+                e.volokovAttackIdx ?? 0,
+                e.volokovLastAttack ?? null,
+                phase,
+                distToTarget,
+              );
+              this.beginVolokovAttack(s, e, nextAttack, tx, ty);
+            }
           }
         }
 
@@ -2972,7 +3366,7 @@ export class EnemySystem {
         if (e.summonCd !== undefined) {
           e.summonCd -= dt;
           if (e.summonCd <= 0) {
-            e.summonCd = phase === "critical" ? 8.0 : phase === "overdrive" ? 9.5 : 11.5;
+            e.summonCd = phase === "dismounted" ? 8.5 : phase === "overdrive" ? 9.5 : 11.5;
             this.ctx.floater(s.x, s.y - 96, "[!] WOLF PACK ESCORT DEPLOYED!", "#ffd60a");
             const sAng = Math.random() * Math.PI * 2;
             this.birth(
@@ -3092,6 +3486,72 @@ export class EnemySystem {
         vx = Math.cos(e.aim) * spd;
         vy = Math.sin(e.aim) * spd;
         e.face = vx < 0 ? -1 : 1;
+      } else if (e.kind === "ninja") {
+        // North Korean Ninja: agile anti-stealth assassin that ignores the Washing Machine Decoy,
+        // shadow-dashes toward Pavel, and hurls stealth-piercing glowing crimson shurikens!
+        const pDx = px - s.x;
+        const pDy = py - s.y;
+        const pDist = Math.hypot(pDx, pDy) || 1;
+        const desired = Math.atan2(pDy, pDx);
+        e.ninjaDashCd = Math.max(0, (e.ninjaDashCd ?? 1.8) - dt);
+        e.ninjaVanishT = Math.max(0, (e.ninjaVanishT ?? 0) - dt);
+
+        if ((e.ninjaDashT ?? 0) > 0) {
+          e.ninjaDashT = Math.max(0, (e.ninjaDashT ?? 0) - dt);
+          vx = e.ninjaDashVx ?? 0;
+          vy = e.ninjaDashVy ?? 0;
+          s.setAlpha(0.45);
+        } else {
+          if (s.alpha < 1 && (e.ninjaVanishT ?? 0) <= 0) s.setAlpha(1);
+          if (e.ninjaDashCd <= 0 && pDist < 380 && pDist > 72) {
+            const dashAng = desired + (Math.random() - 0.5) * 0.28;
+            const dashSpd = e.speed * speedScale * (isStealth ? 1.85 : 2.3);
+            e.ninjaDashVx = Math.cos(dashAng) * dashSpd;
+            e.ninjaDashVy = Math.sin(dashAng) * dashSpd;
+            e.ninjaDashT = 0.25;
+            e.ninjaVanishT = 0.3;
+            e.ninjaDashCd = 2.4 + Math.random() * 1.1;
+            this.ctx.puff?.(s.x, s.y, "tire", 0.32, s.y - 2);
+            vx = e.ninjaDashVx;
+            vy = e.ninjaDashVy;
+            s.setAlpha(0.45);
+          } else {
+            // Nimble weaving approach toward Pavel
+            const weave = Math.sin(timeSurvived * 6.5 + e.id) * 0.32;
+            const moveAng = desired + weave;
+            const spd = e.speed * speedScale * (isStealth ? 0.78 : 1);
+            vx = Math.cos(moveAng) * spd;
+            vy = Math.sin(moveAng) * spd;
+          }
+        }
+        e.aim = desired;
+        e.face = pDx < 0 ? -1 : 1;
+
+        e.shoot -= dt;
+        if (e.shoot <= 0 && pDist < 420 && pDist > 64) {
+          const shurikenDmg = 10 * this.damageScale();
+          const spread = pDist < 250 ? [-0.14, 0.14] : [0];
+          for (let si = 0; si < spread.length; si++) {
+            const sh = this.ctx.shoot(
+              s.x,
+              s.y,
+              desired + spread[si]!,
+              335,
+              shurikenDmg,
+              1,
+              false,
+              "shuriken",
+              1.6,
+              0,
+              false,
+            );
+            if (sh) {
+              const sbd = sh.getData("bd") as BData | undefined;
+              if (sbd) sbd.stealthPiercing = true;
+            }
+          }
+          e.shoot = 2.1 + Math.random() * 0.85;
+        }
       } else if (e.kind === "bear") {
         // Cossack Bear Cavalry Rider: rhythmic bounding gallop surge toward target (or honey-sweet washing machine decoy!)
         const desired = Math.atan2(dy, dx);
@@ -3253,13 +3713,19 @@ export class EnemySystem {
       // 2-Frame directional walk / tread / rotor animation + <50% HP battle-damage state switching
       // Directional sprites (_r_0 / _l_0) have upright stencils baked in, so setFlipX stays false!
       const baseTex = KIND_TEX[e.kind];
-      const frameTex = getEnemyTextureKey(baseTex, e.kind, e.hp, e.max, timeSurvived, e.id, e.face);
+      const frameTex =
+        e.kind === "volokov" && e.volokovStage === "dismounted"
+          ? `volokov_foot_${e.face < 0 ? "l" : "r"}_${Math.floor(timeSurvived * 8 + e.id) % 2}`
+          : getEnemyTextureKey(baseTex, e.kind, e.hp, e.max, timeSurvived, e.id, e.face);
       if (s.texture.key !== frameTex && s.scene.textures.exists(frameTex)) {
         s.setTexture(frameTex);
       }
 
       s.setFlipX(false);
-      if (e.kind === "kamikaze") {
+      if (e.kind === "volokov" && (e.volokovStaggerT ?? 0) > 0) {
+        // Cartoon dizzy wobble during Decoy Drift Crash stagger!
+        s.setRotation(Math.sin(timeSurvived * 18) * 0.14);
+      } else if (e.kind === "kamikaze") {
         // Keep 3/4 drone upright with subtle banking tilt instead of spinning upside-down
         s.setRotation(clamp(vx * 0.0014, -0.22, 0.22));
       } else if ((e.panicT ?? 0) > 0) {
@@ -3301,7 +3767,7 @@ export class EnemySystem {
       const loot = s.getData("loot") as Phaser.GameObjects.Sprite | undefined;
       const showPanic = (e.panicT ?? 0) > 0;
       const showLoot = !showPanic && lure && canEnemyChaseLoot(e.kind);
-      const showSniff = !showPanic && e.kind === "dog" && isStealth;
+      const showSniff = !showPanic && (e.kind === "dog" || e.kind === "ninja") && isStealth;
       if (showPanic || showLoot || showSniff) {
         const key = showPanic ? "panic" : showSniff ? "sniff" : "loot";
         let icon = loot;
@@ -3571,7 +4037,106 @@ export class EnemySystem {
       }
     }
 
-    // Render General Volokov's Katyusha Rocket Barrage Target Zones & Screaming Descending Rockets!
+    // Render Volokov's burning Katyusha truck wreck debris (non-blocking 2.5s Stage 1 -> Stage 2 effect)
+    if (this.volokovWreck) {
+      const w = this.volokovWreck;
+      const t = this.ctx.getTimeSurvived();
+      const fade = Math.max(0, 1 - w.elapsed / Math.max(0.1, w.duration));
+      shadowGfx.fillStyle(0x18181b, 0.55 * fade);
+      shadowGfx.fillEllipse(w.x, w.y + 18, 128, 42);
+      shadowGfx.lineStyle(3, 0xff5400, 0.8 * fade);
+      shadowGfx.strokeEllipse(w.x, w.y + 18, 128, 42);
+      // Flickering cartoon wreck fire
+      for (let f = 0; f < 4; f++) {
+        const fx = w.x + (f - 1.5) * 24;
+        const fy = w.y + Math.sin(t * 20 + f) * 5;
+        hudGfx.fillStyle(f % 2 === 0 ? 0xff5400 : 0xfacc15, 0.85 * fade);
+        hudGfx.fillCircle(fx, fy, 12 + Math.sin(t * 24 + f) * 4);
+      }
+    }
+
+    // Render Volokov's Drift Charge / Wolf Pounce warning lanes, Shoulder Tube aim preview & Dizzy Stars!
+    if (this.volokovSprite?.active) {
+      const vs = this.volokovSprite;
+      const ve = this.ed(vs);
+      const t = this.ctx.getTimeSurvived();
+      const pulse = 0.5 + 0.5 * Math.sin(t * 28);
+
+      // 1. Bright warning lane for Katyusha Drift Charge & Stage 2 Wolf Pounce
+      if (
+        (ve.volokovActiveAttack === "wolf_dash_salvo" ||
+          ve.volokovActiveAttack === "wolf_pounce") &&
+        ve.volokovWindup !== undefined &&
+        ve.volokovWindup > 0 &&
+        ve.volokovDashAng !== undefined
+      ) {
+        const isPounce = ve.volokovActiveAttack === "wolf_pounce";
+        const ang = ve.volokovDashAng;
+        const laneLen = isPounce ? 290 : 340;
+        const halfW = isPounce ? 34 : 52;
+        const cosA = Math.cos(ang);
+        const sinA = Math.sin(ang);
+        const px = -sinA * halfW;
+        const py = cosA * halfW;
+        const ex = vs.x + cosA * laneLen;
+        const ey = vs.y + sinA * laneLen;
+
+        shadowGfx.fillStyle(0xff2e42, 0.16 + pulse * 0.14);
+        shadowGfx.beginPath();
+        shadowGfx.moveTo(vs.x + px, vs.y + py);
+        shadowGfx.lineTo(ex + px, ey + py);
+        shadowGfx.lineTo(ex - px, ey - py);
+        shadowGfx.lineTo(vs.x - px, vs.y - py);
+        shadowGfx.closePath();
+        shadowGfx.fillPath();
+
+        shadowGfx.lineStyle(3, 0xfacc15, 0.78 + pulse * 0.22);
+        shadowGfx.lineBetween(vs.x + px, vs.y + py, ex + px, ey + py);
+        shadowGfx.lineBetween(vs.x - px, vs.y - py, ex - px, ey - py);
+        shadowGfx.lineStyle(2.5, 0xff2e42, 0.95);
+        shadowGfx.lineBetween(vs.x, vs.y, ex, ey);
+      }
+
+      // 2. Shoulder-Fired Katyusha Tube 3-line aim preview
+      if (
+        ve.volokovActiveAttack === "shoulder_tube" &&
+        ve.volokovWindup !== undefined &&
+        ve.volokovWindup > 0 &&
+        ve.volokovTubeAim !== undefined
+      ) {
+        const angles = computeShoulderTubeAngles(ve.volokovTubeAim);
+        for (let ai = 0; ai < angles.length; ai++) {
+          const ang = angles[ai]!;
+          shadowGfx.lineStyle(
+            ai === 1 ? 3 : 2,
+            ai === 1 ? 0xff0054 : 0xff5400,
+            0.72 + pulse * 0.25,
+          );
+          shadowGfx.lineBetween(
+            vs.x,
+            vs.y - 14,
+            vs.x + Math.cos(ang) * 320,
+            vs.y - 14 + Math.sin(ang) * 320,
+          );
+        }
+      }
+
+      // 3. Cartoon spinning dizzy stars above Volokov during Decoy Drift Crash stagger!
+      if ((ve.volokovStaggerT ?? 0) > 0) {
+        const starY = vs.y - (ve.volokovStage === "dismounted" ? 68 : 102);
+        for (let si = 0; si < 4; si++) {
+          const a = t * 6.5 + (si * Math.PI) / 2;
+          const sx = vs.x + Math.cos(a) * 34;
+          const sy = starY + Math.sin(a) * 11;
+          hudGfx.fillStyle(0x10140d, 0.9);
+          hudGfx.fillCircle(sx, sy, 6.5);
+          hudGfx.fillStyle(si % 2 === 0 ? 0xfacc15 : 0x00f5d4, 1);
+          hudGfx.fillCircle(sx, sy, 4.5);
+        }
+      }
+    }
+
+    // Render General Volokov's Rolling Katyusha Carpet & Belomorkanal Cigar Toss Target Zones!
     if (this.katyushaZones.length > 0) {
       const t = this.ctx.getTimeSurvived();
       for (let i = 0; i < this.katyushaZones.length; i++) {
@@ -3579,35 +4144,51 @@ export class EnemySystem {
         if (z.x < minX - 120 || z.x > maxX + 120 || z.y < minY - 120 || z.y > maxY + 120) continue;
         const prog = Math.max(0, Math.min(1, z.elapsed / Math.max(0.05, z.duration)));
         const pulse = 0.5 + 0.5 * Math.sin(t * 26 + i);
+        const isCigar = z.kind === "cigar";
 
-        // Outer dark border + vivid crimson & gold Katyusha target reticle
+        // Outer dark border + vivid crimson/orange target reticle
         shadowGfx.lineStyle(5, 0x10140d, 0.72);
         shadowGfx.strokeCircle(z.x, z.y, z.radius);
-        shadowGfx.lineStyle(3, 0xff2e42, 0.95);
+        shadowGfx.lineStyle(3, isCigar ? 0xfb923c : 0xff2e42, 0.95);
         shadowGfx.strokeCircle(z.x, z.y, z.radius);
-        shadowGfx.fillStyle(prog > 0.75 ? 0xff5400 : 0xdc2626, 0.14 + prog * 0.28);
+        shadowGfx.fillStyle(
+          isCigar ? 0xf97316 : prog > 0.75 ? 0xff5400 : 0xdc2626,
+          0.14 + prog * 0.28,
+        );
         shadowGfx.fillCircle(z.x, z.y, z.radius * prog);
 
-        // Inner Soviet Red Star & crosshair ticks
+        // Inner crosshair ticks
         shadowGfx.lineStyle(2, 0xfacc15, 0.8 + pulse * 0.2);
         shadowGfx.strokeCircle(z.x, z.y, Math.max(12, z.radius * (1 - prog * 0.7)));
         shadowGfx.lineBetween(z.x - 18, z.y, z.x + 18, z.y);
         shadowGfx.lineBetween(z.x, z.y - 18, z.x, z.y + 18);
 
-        // Screaming Red-Tipped Katyusha Rocket descending from the sky onto the target zone!
-        const dropY = z.y - (1 - prog) * 310;
-        const dropX = z.x - (1 - prog) * 48;
-        hudGfx.lineStyle(4, 0xfef08a, 0.85);
-        hudGfx.lineBetween(dropX - 10, dropY - 34, dropX, dropY);
-        hudGfx.lineStyle(2, 0xff5400, 0.95);
-        hudGfx.lineBetween(dropX - 16, dropY - 48, dropX - 4, dropY - 12);
-        // Olive rocket body + red nose warhead
-        hudGfx.fillStyle(0x6f773d, 1);
-        hudGfx.fillEllipse(dropX - 2, dropY - 7, 8, 16);
-        hudGfx.fillStyle(0xdc2626, 1);
-        hudGfx.fillCircle(dropX, dropY, 6);
-        hudGfx.fillStyle(0xfacc15, 1);
-        hudGfx.fillCircle(dropX - 2, dropY - 8, 2.5);
+        if (isCigar) {
+          // Tumbling oversized Belomorkanal cigar arcing down onto the target zone!
+          const arcY = z.y - Math.sin(prog * Math.PI) * 140 - (1 - prog) * 40;
+          const arcX = z.launchX + (z.x - z.launchX) * prog;
+          hudGfx.fillStyle(0xf1f5f9, 1);
+          hudGfx.fillEllipse(arcX, arcY, 16, 7);
+          hudGfx.fillStyle(0xff5400, 1);
+          hudGfx.fillCircle(arcX + 7, arcY, 4.5);
+          hudGfx.fillStyle(0xfacc15, 1);
+          hudGfx.fillCircle(arcX + 7, arcY, 2.2);
+        } else {
+          // Screaming Red-Tipped Katyusha Rocket descending from the sky onto the target zone!
+          const dropY = z.y - (1 - prog) * 310;
+          const dropX = z.x - (1 - prog) * 48;
+          hudGfx.lineStyle(4, 0xfef08a, 0.85);
+          hudGfx.lineBetween(dropX - 10, dropY - 34, dropX, dropY);
+          hudGfx.lineStyle(2, 0xff5400, 0.95);
+          hudGfx.lineBetween(dropX - 16, dropY - 48, dropX - 4, dropY - 12);
+          // Olive rocket body + red nose warhead
+          hudGfx.fillStyle(0x6f773d, 1);
+          hudGfx.fillEllipse(dropX - 2, dropY - 7, 8, 16);
+          hudGfx.fillStyle(0xdc2626, 1);
+          hudGfx.fillCircle(dropX, dropY, 6);
+          hudGfx.fillStyle(0xfacc15, 1);
+          hudGfx.fillCircle(dropX - 2, dropY - 8, 2.5);
+        }
       }
     }
 
@@ -3808,13 +4389,18 @@ export class EnemySystem {
 
     if (e.hitCd > 0) return;
 
-    if (e.kind === "dog") {
+    if (e.kind === "dog" || e.kind === "ninja") {
       if (dashT > 0) return;
       if (isStealth && !canEnemyHarmInStealth(e.kind)) return;
       e.hitCd = 0.85;
-      const dogDmg = isStealth ? Math.max(1, e.touch * 0.75) : e.touch;
-      this.ctx.hurtPlayer(dogDmg, true, true);
-      this.ctx.floater(this.ctx.player.x, this.ctx.player.y - 30, "CHOMP", "#ffd6a0");
+      const hunterDmg = isStealth ? Math.max(1, e.touch * 0.75) : e.touch;
+      this.ctx.hurtPlayer(hunterDmg, true, true);
+      this.ctx.floater(
+        this.ctx.player.x,
+        this.ctx.player.y - 30,
+        e.kind === "ninja" ? "SLASH!" : "CHOMP",
+        e.kind === "ninja" ? "#ff4d6d" : "#ffd6a0",
+      );
       return;
     }
 
@@ -3836,14 +4422,26 @@ export class EnemySystem {
     this.killEnemy(enemy, false);
   }
 
-  damageEnemy(enemy: Phaser.Physics.Arcade.Sprite, amount: number, kx = 0, ky = 0) {
+  damageEnemy(
+    enemy: Phaser.Physics.Arcade.Sprite,
+    amount: number,
+    kx = 0,
+    ky = 0,
+    covertCrit = false,
+  ) {
     if (!enemy.active) return;
     const e = this.ed(enemy);
     const isPanicked = (e.panicT ?? 0) > 0;
-    const vulnMul = computePanickedDamageMultiplier(isPanicked);
+    const isVolokovStaggered = e.kind === "volokov" && (e.volokovStaggerT ?? 0) > 0;
+    const vulnMul =
+      computePanickedDamageMultiplier(isPanicked) *
+      (isVolokovStaggered ? VOLOKOV_STAGGER_DAMAGE_MUL : 1);
 
-    // Critical Hit tuning: 15% base, surging to 38% during Article 5 Ambush Overdrive or Moto Dash!
-    const crit = computeCritProfile(this.ctx.isAmbushActive() || this.ctx.getDashT() > 0);
+    // Critical Hit tuning: 15% base, 35% on suppressed Covert BREN shots, surging to 38% during Ambush or Moto Dash!
+    const crit = computeCritProfile(
+      this.ctx.isAmbushActive() || this.ctx.getDashT() > 0,
+      covertCrit,
+    );
     const isCrit = Math.random() < crit.chance;
     const finalDmg = (isCrit ? amount * crit.multiplier : amount) * vulnMul;
 
@@ -4197,7 +4795,7 @@ export class EnemySystem {
     }
     if (e.kind === "riot") {
       const isPanicked = (e.panicT ?? 0) > 0;
-      if (!isPanicked && isRiotFrontBlock(b.vx, b.vy, e.aim)) {
+      if (!isPanicked && !b.bypassRiotShield && isRiotFrontBlock(b.vx, b.vy, e.aim)) {
         this.ctx.floater(
           enemy.x + Math.cos(e.aim) * 18,
           enemy.y + Math.sin(e.aim) * 18,
@@ -4211,7 +4809,7 @@ export class EnemySystem {
       }
       dmg *= 2.15;
     }
-    this.damageEnemy(enemy, dmg, b.vx, b.vy);
+    this.damageEnemy(enemy, dmg, b.vx, b.vy, Boolean(b.covertCrit));
     if (b.aoe > 0) {
       const pStyle = selectExplosionStyleForProjectile(bullet.texture.key);
       this.ctx.explode(enemy.x, enemy.y, Math.max(0.85, b.aoe / 42), pStyle);

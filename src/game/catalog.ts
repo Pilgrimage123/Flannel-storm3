@@ -6,6 +6,8 @@ export type WeaponDef = {
   blurb: string;
   loud: string;
   ambush: string;
+  covert?: boolean;
+  stealth?: string;
 };
 
 export type PassiveDef = {
@@ -23,6 +25,9 @@ export const WEAPONS: WeaponDef[] = [
     loud: "Rapid-fire 5.56mm bursts at the nearest invader. High ranks fan into a piercing wall of lead.",
     ambush:
       "3.6s of piercing depleted-uranium overdrive with 38% crit rate & explosive MK.V tracers.",
+    covert: true,
+    stealth:
+      "Suppressed marksman rounds (slow cadence, 2× damage, 35% crit, ignores Riot Shields) prioritizing K-9s, NK Ninjas & Generals.",
   },
   {
     id: "artillery",
@@ -35,8 +40,11 @@ export const WEAPONS: WeaponDef[] = [
     id: "drone",
     name: "FPV Drone Swarm",
     blurb: "Explosive hunter-killer quads",
-    loud: "Homing explosive quadcopters hunt high-HP targets and detonate in splash blasts.",
+    loud: "Homing explosive quadcopters hunt targets and detonate in splash blasts.",
     ambush: "Turbo kamikaze swarm dives the decoy pile with widened blast radius.",
+    covert: true,
+    stealth:
+      "Stays active in Flannel Stealth at full cadence, locking onto K-9s, NK Ninjas, Generals & Mission Targets.",
   },
   {
     id: "moto",
@@ -112,6 +120,8 @@ export function offerFor(id: UpgradeId, rank: number): UpgradeOffer {
       rank,
       maxRank: WEAPON_MAX,
       rarity,
+      covert: weapon.covert,
+      stealth: weapon.stealth,
     };
   }
   const passive = PASSIVES.find((p) => p.id === id);

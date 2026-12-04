@@ -26,13 +26,15 @@ export type EnemySpriteKey =
   | "mtlb"
   | "turtle"
   | "riot"
+  | "ninja"
   | "kamikaze"
   | "bear"
   | "general"
   | "boss"
   | "prigozhin"
   | "mech"
-  | "volokov";
+  | "volokov"
+  | "volokov_foot";
 
 export interface EnemyStencilMark {
   /** Logical X center in the base orientation ("r" for most, "l" for boss) */
@@ -2421,6 +2423,103 @@ export function buildBearGrid(frame: 0 | 1): EnemyGridBuild {
   };
 }
 
+// ============================================================================
+// 17. NORTH KOREAN NINJA (`ninja` — 54x68 logical -> 108x136 physical)
+// ============================================================================
+export function buildNinjaGrid(frame: 0 | 1): EnemyGridBuild {
+  const W = 54;
+  const H = 68;
+  const pen = new GridPen(W, H);
+  const bob = frame === 0 ? 0 : -2;
+
+  // 1. Katana Scabbard & Hilt strapped diagonally across back
+  pen.line(10, 12 + bob, 32, 40 + bob, "#1e293b", 2);
+  pen.line(11, 13 + bob, 31, 39 + bob, "#475569", 1);
+  // Crimson wrapped katana hilt + gold tsuba guard sticking above left shoulder
+  pen.line(7, 8 + bob, 13, 15 + bob, "#b91c1c", 2);
+  pen.rect(12, 13 + bob, 4, 3, "#facc15");
+
+  // 2. Flowing Crimson Headband Tails streaming behind in the wind
+  const tailY = frame === 0 ? 15 : 13;
+  pen.line(14, 15 + bob, 4, tailY + 3 + bob, "#dc2626", 2);
+  pen.line(13, 17 + bob, 6, tailY + 8 + bob, "#ef4444", 2);
+  pen.px(4, tailY + 3 + bob, "#fca5a5");
+
+  // 3. Agile Crouched Shinobi Legs & Tabi Boots
+  const legY = 47 + bob;
+  const lStep = frame === 0 ? -3 : 3;
+  const rStep = frame === 0 ? 3 : -3;
+  pen.box(15 + lStep, legY, 8, 12, "#111827", ENEMY_INK);
+  pen.box(13 + lStep, legY + 9, 10, 5, "#1f2937", ENEMY_INK);
+  pen.box(27 + rStep, legY, 8, 12, "#111827", ENEMY_INK);
+  pen.box(27 + rStep, legY + 9, 10, 5, "#1f2937", ENEMY_INK);
+  // Red shin wraps
+  pen.hSpan(16 + lStep, 21 + lStep, legY + 7, "#dc2626");
+  pen.hSpan(28 + rStep, 33 + rStep, legY + 7, "#dc2626");
+
+  // 4. Sleek Midnight-Black Shinobi Tunic, Red Sash & Star Lapel Badge
+  pen.box(16, 29 + bob, 20, 19, "#111827", ENEMY_INK);
+  pen.dither(18, 31 + bob, 16, 15, "#1e293b", "#0f172a");
+  // Crimson waist sash
+  pen.rect(16, 42 + bob, 20, 4, "#dc2626");
+  pen.hSpan(17, 34, 42 + bob, "#f87171");
+  // Blue-and-red chest trim + gold star lapel emblem
+  pen.hSpan(18, 33, 33 + bob, "#1d4ed8");
+  pen.rect(24, 34 + bob, 3, 3, "#ef4444");
+  pen.px(25, 35 + bob, "#fde047");
+
+  // 5. Big-Head Caricature Shinobi Cowl & Crimson Star Headband
+  const hx = 27;
+  const hy = 16 + bob;
+  pen.ellipse(hx, hy, 12, 11, "#0f172a", ENEMY_INK);
+  pen.ellipse(hx - 2, hy - 3, 8, 6, "#1e293b");
+  // Red headband across brow with white circle & red star emblem
+  pen.rect(hx - 11, hy - 5, 22, 4, "#dc2626");
+  pen.hSpan(hx - 10, hx + 10, hy - 5, "#ef4444");
+  pen.rect(hx + 1, hy - 5, 5, 4, "#f8fafc");
+  pen.px(hx + 3, hy - 4, "#dc2626");
+  pen.px(hx + 3, hy - 3, "#dc2626");
+  pen.px(hx + 2, hy - 3, "#dc2626");
+  pen.px(hx + 4, hy - 3, "#dc2626");
+
+  // Narrow eye slit with intense glowing stealth-hunter crimson eyes!
+  pen.rect(hx - 6, hy - 1, 16, 5, "#fed7aa");
+  pen.hSpan(hx - 5, hx + 9, hy - 1, "#fdba74");
+  // Fierce angled brows
+  pen.line(hx - 4, hy - 1, hx + 1, hy + 1, "#0f172a", 1);
+  pen.line(hx + 9, hy - 1, hx + 4, hy + 1, "#0f172a", 1);
+  // Glowing red pupils
+  pen.rect(hx - 2, hy + 1, 3, 2, "#ef4444");
+  pen.px(hx - 1, hy + 1, "#fef08a");
+  pen.rect(hx + 5, hy + 1, 3, 2, "#ef4444");
+  pen.px(hx + 6, hy + 1, "#fef08a");
+
+  // 6. Forward Arm Holding a Gleaming Crimson-Edged Shuriken
+  const sx = 39 + (frame === 0 ? 0 : 2);
+  const sy = 33 + bob + (frame === 0 ? 0 : -2);
+  pen.box(33, 33 + bob, 7, 5, "#111827", ENEMY_INK);
+  // 4-point throwing star
+  pen.line(sx - 4, sy, sx + 4, sy, "#e2e8f0", 2);
+  pen.line(sx, sy - 4, sx, sy + 4, "#e2e8f0", 2);
+  pen.px(sx - 4, sy, "#ff2e42");
+  pen.px(sx + 4, sy, "#ff2e42");
+  pen.px(sx, sy - 4, "#ff2e42");
+  pen.px(sx, sy + 4, "#ff2e42");
+  pen.px(sx, sy, "#111827");
+
+  pen.addOutline(ENEMY_INK);
+
+  return {
+    key: "ninja",
+    width: W,
+    height: H,
+    baseFacing: "r",
+    pixels: pen.pixels,
+    stencils: [],
+    headBounds: { x0: 14, y0: 4, x1: 40, y1: 28 },
+  };
+}
+
 export function buildEnemyRawGrid(key: EnemySpriteKey, frame: 0 | 1): EnemyGridBuild {
   switch (key) {
     case "conscript":
@@ -2439,6 +2538,8 @@ export function buildEnemyRawGrid(key: EnemySpriteKey, frame: 0 | 1): EnemyGridB
       return buildTurtleGrid(frame);
     case "riot":
       return buildRiotGrid(frame);
+    case "ninja":
+      return buildNinjaGrid(frame);
     case "kamikaze":
       return buildKamikazeGrid(frame);
     case "bear":
@@ -2453,6 +2554,8 @@ export function buildEnemyRawGrid(key: EnemySpriteKey, frame: 0 | 1): EnemyGridB
       return buildMechGrid(frame);
     case "volokov":
       return buildVolokovGrid(frame);
+    case "volokov_foot":
+      return buildVolokovFootGrid(frame);
   }
 }
 
@@ -2784,6 +2887,165 @@ function buildVolokovGrid(frame: 0 | 1): EnemyGridBuild {
       },
     ],
     headBounds: { x0: 27, y0: 1, x1: 63, y1: 23 },
+  };
+}
+
+/**
+ * 16. DISMOUNTED GENERAL VOLOKOV (Stage 2 "Ну, погоди!" Wolf Chase on Foot)
+ * 68x68 logical grid -> 136x136 physical canvas.
+ * Enraged cartoon grey wolf in tattered Soviet General uniform, billowing crimson cape,
+ * askew furazhka cap, oversized glowing Belomorkanal cigar, and shoulder-fired Katyusha tube!
+ */
+function buildVolokovFootGrid(frame: 0 | 1): EnemyGridBuild {
+  const W = 68;
+  const H = 68;
+  const pen = new GridPen(W, H);
+  const bounce = frame === 0 ? 0 : -2;
+  const stride = frame === 0 ? 1 : -1;
+
+  // 1. Ground shadow
+  pen.ellipse(34, 63, 18, 4, "rgba(16,20,13,0.45)", null);
+
+  // 2. Billowing torn crimson General's Cape behind running wolf
+  pen.poly(
+    [
+      [27, 25 + bounce],
+      [11, 22 - bounce],
+      [4, 34 + bounce],
+      [8, 45 - bounce],
+      [19, 43 + bounce],
+      [28, 38 + bounce],
+    ],
+    "#dc2626",
+    ENEMY_INK,
+  );
+  pen.poly(
+    [
+      [26, 27 + bounce],
+      [13, 25 - bounce],
+      [8, 35 + bounce],
+      [18, 39 + bounce],
+    ],
+    "#ef4444",
+    null,
+  );
+
+  // 3. Bushy grey wolf tail
+  pen.line(23, 41 + bounce, 11, 44 - bounce, "#9ca3af", 4);
+  pen.line(22, 41 + bounce, 12, 43 - bounce, "#cbd5e1", 2);
+
+  // 4. Running Wolf Legs (olive breeches w/ red general stripe + black jackboots)
+  // Back leg
+  pen.box(24 - stride * 5, 44 + bounce, 8, 10, "#5c6b32", ENEMY_INK);
+  pen.line(27 - stride * 5, 45 + bounce, 27 - stride * 5, 52 + bounce, "#dc2626", 1);
+  pen.box(22 - stride * 6, 53 + bounce, 9, 9, "#111827", ENEMY_INK);
+  pen.rect(23 - stride * 6, 54 + bounce, 2, 6, "#475569");
+  // Front leg
+  pen.box(34 + stride * 5, 44 + bounce, 8, 10, "#5c6b32", ENEMY_INK);
+  pen.line(37 + stride * 5, 45 + bounce, 37 + stride * 5, 52 + bounce, "#dc2626", 1);
+  pen.box(35 + stride * 6, 53 + bounce, 10, 9, "#111827", ENEMY_INK);
+  pen.rect(36 + stride * 6, 54 + bounce, 2, 6, "#475569");
+
+  // 5. Olive General's Tunic (scorched from truck wreck) + Epaulettes & Medals
+  pen.box(23, 24 + bounce, 22, 22, "#55682c", ENEMY_INK);
+  pen.rect(25, 26 + bounce, 18, 18, "#677c38");
+  // Sooty blast smudge on chest
+  pen.ellipse(30, 38 + bounce, 4, 3, "#1f2937", null);
+  // Gold shoulder boards & red collar
+  pen.box(23, 23 + bounce, 10, 4, "#facc15", ENEMY_INK);
+  pen.px(28, 25 + bounce, "#dc2626");
+  pen.box(35, 23 + bounce, 10, 4, "#dc2626", ENEMY_INK);
+  pen.px(40, 25 + bounce, "#facc15");
+  // Medals
+  pen.rect(33, 30 + bounce, 9, 3, "#dc2626");
+  pen.px(35, 31 + bounce, "#38bdf8");
+  pen.px(39, 31 + bounce, "#facc15");
+  pen.px(34, 34 + bounce, "#facc15");
+  pen.px(38, 34 + bounce, "#fde047");
+  // Officer belt + gold star buckle
+  pen.rect(24, 41 + bounce, 20, 3, "#18181b");
+  pen.rect(32, 41 + bounce, 4, 3, "#facc15");
+
+  // 6. Portable Shoulder-Fired Katyusha Rocket Tube hoisted on Volokov's shoulder!
+  pen.box(14, 24 + bounce, 38, 8, "#3f4f28", ENEMY_INK);
+  pen.rect(16, 26 + bounce, 34, 4, "#526635");
+  // Steel guide rail stripes
+  pen.line(17, 25 + bounce, 49, 25 + bounce, "#94a3b8", 1);
+  // Red-nosed Katyusha rocket protruding out the front
+  pen.box(51, 25 + bounce, 9, 6, "#ef4444", ENEMY_INK);
+  pen.box(58, 26 + bounce, 5, 4, "#facc15", ENEMY_INK);
+  // Rear exhaust vent
+  pen.box(11, 25 + bounce, 4, 6, "#1f2937", ENEMY_INK);
+  if (frame === 1) {
+    pen.ellipse(9, 28 + bounce, 3, 2, "#ff5400", null);
+  }
+
+  // Wolf paw gripping the rocket tube + front clawing arm
+  pen.box(35, 28 + bounce, 7, 6, "#9ca3af", ENEMY_INK);
+  pen.box(44, 34 + bounce, 9, 6, "#55682c", ENEMY_INK);
+  pen.box(51, 33 + bounce, 7, 6, "#cbd5e1", ENEMY_INK);
+
+  // 7. Enraged Cartoon Wolf Head + Askew Furazhka Cap + Oversized Glowing Cigar!
+  // Shaggy black wolf mane tufts
+  pen.poly(
+    [
+      [21, 14 + bounce],
+      [29, 9 + bounce],
+      [31, 22 + bounce],
+      [19, 22 + bounce],
+    ],
+    "#111827",
+    ENEMY_INK,
+  );
+  // Grey wolf head & snarling snout
+  pen.ellipse(34, 15 + bounce, 9, 7, "#9ca3af", ENEMY_INK);
+  pen.ellipse(44, 15 + bounce, 9, 5, "#cbd5e1", ENEMY_INK);
+  // Black button nose at snout tip
+  pen.ellipse(52, 13 + bounce, 3, 2, "#111827", ENEMY_INK);
+  // Enraged yellow eyes & angry V-brows
+  pen.box(36, 10 + bounce, 4, 4, "#fef08a", ENEMY_INK);
+  pen.px(38, 12 + bounce, "#dc2626");
+  pen.line(34, 9 + bounce, 41, 11 + bounce, "#111827", 2);
+  // Bared fangs
+  pen.rect(41, 18 + bounce, 9, 2, "#f8fafc");
+  pen.px(43, 19 + bounce, ENEMY_INK);
+  pen.px(47, 19 + bounce, ENEMY_INK);
+
+  // Askew Soviet General's Furazhka Peaked Cap (tilted in rage!)
+  pen.poly(
+    [
+      [22, 9 + bounce],
+      [42, 4 + bounce],
+      [45, 9 + bounce],
+      [25, 13 + bounce],
+    ],
+    "#55682c",
+    ENEMY_INK,
+  );
+  pen.line(25, 11 + bounce, 44, 8 + bounce, "#dc2626", 2); // crimson band
+  pen.box(33, 6 + bounce, 4, 4, "#dc2626", ENEMY_INK); // red star cockade
+  pen.px(34, 7 + bounce, "#facc15");
+  pen.line(37, 9 + bounce, 49, 8 + bounce, "#111827", 2); // glossy black visor
+
+  // Oversized glowing Belomorkanal cigar clenched in jaw!
+  pen.box(47, 17 + bounce, 12, 4, "#f1f5f9", ENEMY_INK);
+  pen.rect(48, 18 + bounce, 5, 2, "#cbd5e1");
+  // Glowing red-orange cigar ember tip
+  const emberColor = frame === 0 ? "#ff5400" : "#facc15";
+  pen.box(58, 17 + bounce, 4, 4, emberColor, ENEMY_INK);
+  pen.px(60, 18 + bounce, "#ffffff");
+  // Rising cigar smoke curl
+  pen.px(61, 14 + bounce, "#cbd5e1");
+  pen.px(63, 12 + bounce + (frame === 0 ? 0 : -1), "#e2e8f0");
+
+  return {
+    key: "volokov_foot",
+    width: W,
+    height: H,
+    baseFacing: "r",
+    pixels: pen.pixels,
+    stencils: [],
+    headBounds: { x0: 20, y0: 3, x1: 58, y1: 22 },
   };
 }
 

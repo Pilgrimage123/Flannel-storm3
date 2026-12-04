@@ -10,6 +10,7 @@ export type RegularHostileKind =
   | "bukhanka"
   | "riot"
   | "dog"
+  | "ninja"
   | "kamikaze"
   | "bear"
   | "general"
@@ -24,6 +25,7 @@ export const ALL_REGULAR_HOSTILES: readonly RegularHostileKind[] = [
   "bukhanka",
   "riot",
   "dog",
+  "ninja",
   "kamikaze",
   "bear",
   "general",
@@ -234,18 +236,19 @@ export const MISSIONS: readonly MissionDef[] = [
       "bukhanka",
       "riot",
       "dog",
+      "ninja",
       "kamikaze",
       "bear",
       "general",
     ],
-    newlyDeployedUnits: ["BEAR CAVALRY", "FIELD GENERALS"],
+    newlyDeployedUnits: ["BEAR CAVALRY", "FIELD GENERALS", "NK NINJA"],
     openingUnits: [
       { kind: "conscript", count: 5 },
       { kind: "riot", count: 2 },
       { kind: "bear", count: 2 },
       { kind: "bukhanka", count: 1 },
     ],
-    waveWeights: { conscript: 1.3, bear: 1.45, riot: 1.3, general: 1.25 },
+    waveWeights: { conscript: 1.3, bear: 1.45, riot: 1.3, general: 1.25, ninja: 1.15 },
     preferredRushes: ["bear_cavalry", "riot_phalanx", "general_assault", "dog_pack"],
     vanguardSquads: [
       {
@@ -306,6 +309,7 @@ export const MISSIONS: readonly MissionDef[] = [
       "bukhanka",
       "riot",
       "dog",
+      "ninja",
       "kamikaze",
       "bear",
       "general",
@@ -319,7 +323,7 @@ export const MISSIONS: readonly MissionDef[] = [
       { kind: "scooter", count: 2 },
       { kind: "mtlb", count: 1 },
     ],
-    waveWeights: { mtlb: 1.55, bukhanka: 1.35, cart: 1.35, scooter: 1.2 },
+    waveWeights: { mtlb: 1.55, bukhanka: 1.35, cart: 1.35, scooter: 1.2, ninja: 1.1 },
     preferredRushes: [
       "mtlb_column",
       "cart_motorcade",
@@ -388,7 +392,7 @@ export const MISSIONS: readonly MissionDef[] = [
       { kind: "mtlb", count: 1 },
       { kind: "turtle", count: 1 },
     ],
-    waveWeights: { turtle: 1.4, mtlb: 1.3, kamikaze: 1.2, general: 1.15 },
+    waveWeights: { turtle: 1.4, mtlb: 1.3, kamikaze: 1.2, general: 1.15, ninja: 1.2 },
     preferredRushes: [
       "turtle_squadron",
       "mtlb_column",
@@ -444,21 +448,21 @@ export const MISSIONS: readonly MissionDef[] = [
 ];
 
 // Pre-allocated base wave weights indexed by ALL_REGULAR_HOSTILES order:
-// [conscript, tiktok, scooter, cart, bukhanka, riot, dog, kamikaze, bear, general, mtlb, turtle]
+// [conscript, tiktok, scooter, cart, bukhanka, riot, dog, ninja, kamikaze, bear, general, mtlb, turtle]
 const WAVE_WEIGHTS_0_25: readonly number[] = [
-  0.46, 0.21, 0.15, 0.1, 0.06, 0.04, 0.05, 0.05, 0.04, 0.0, 0.04, 0.04,
+  0.46, 0.21, 0.15, 0.1, 0.06, 0.04, 0.05, 0.03, 0.05, 0.04, 0.0, 0.04, 0.04,
 ];
 const WAVE_WEIGHTS_25_60: readonly number[] = [
-  0.24, 0.1, 0.16, 0.12, 0.14, 0.08, 0.07, 0.06, 0.07, 0.04, 0.05, 0.04,
+  0.24, 0.1, 0.16, 0.12, 0.14, 0.08, 0.07, 0.06, 0.06, 0.07, 0.04, 0.05, 0.04,
 ];
 const WAVE_WEIGHTS_60_120: readonly number[] = [
-  0.17, 0.04, 0.12, 0.05, 0.14, 0.11, 0.08, 0.1, 0.09, 0.07, 0.12, 0.06,
+  0.17, 0.04, 0.12, 0.05, 0.14, 0.11, 0.08, 0.08, 0.1, 0.09, 0.07, 0.12, 0.06,
 ];
 const WAVE_WEIGHTS_120_180: readonly number[] = [
-  0.08, 0.02, 0.11, 0.04, 0.15, 0.13, 0.07, 0.12, 0.1, 0.08, 0.15, 0.16,
+  0.08, 0.02, 0.11, 0.04, 0.15, 0.13, 0.07, 0.08, 0.12, 0.1, 0.08, 0.15, 0.16,
 ];
 const WAVE_WEIGHTS_180_PLUS: readonly number[] = [
-  0.06, 0.02, 0.09, 0.08, 0.13, 0.1, 0.06, 0.12, 0.1, 0.08, 0.14, 0.16,
+  0.06, 0.02, 0.09, 0.08, 0.13, 0.1, 0.06, 0.08, 0.12, 0.1, 0.08, 0.14, 0.16,
 ];
 
 const KIND_INDEX: Record<RegularHostileKind, number> = {
@@ -469,11 +473,12 @@ const KIND_INDEX: Record<RegularHostileKind, number> = {
   bukhanka: 4,
   riot: 5,
   dog: 6,
-  kamikaze: 7,
-  bear: 8,
-  general: 9,
-  mtlb: 10,
-  turtle: 11,
+  ninja: 7,
+  kamikaze: 8,
+  bear: 9,
+  general: 10,
+  mtlb: 11,
+  turtle: 12,
 };
 
 export const SQUAD_RUSH_REQUIREMENTS: Record<SquadRushKind, readonly RegularHostileKind[]> = {

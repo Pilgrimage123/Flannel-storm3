@@ -371,6 +371,29 @@ function buildBulletTracerTexture(): HTMLCanvasElement {
   return c;
 }
 
+function buildShurikenTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(28, 28);
+  const pen = new PixelPen(ctx, 2);
+  // Subtle crimson stealth-piercing glow
+  pen.rect(2, 2, 10, 10, "rgba(255, 46, 66, 0.28)");
+  // 1px dark ink outline around 4-point star
+  pen.rect(5, 0, 4, 14, INK);
+  pen.rect(0, 5, 14, 4, INK);
+  pen.rect(4, 4, 6, 6, INK);
+  // Steel blades
+  pen.rect(6, 1, 2, 12, "#e2e8f0");
+  pen.rect(1, 6, 12, 2, "#e2e8f0");
+  pen.rect(5, 5, 4, 4, "#cbd5e1");
+  // Razor crimson tips so shurikens pop cleanly against grass & stealth filter
+  pen.rect(6, 1, 2, 2, "#ff2e42");
+  pen.rect(6, 11, 2, 2, "#ff2e42");
+  pen.rect(1, 6, 2, 2, "#ff2e42");
+  pen.rect(11, 6, 2, 2, "#ff2e42");
+  // Center hub
+  pen.rect(6, 6, 2, 2, "#fde047");
+  return c;
+}
+
 function buildArtilleryShellTexture(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(44, 22);
   const pen = new PixelPen(ctx, 2);
@@ -637,6 +660,7 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerEnemy("mtlb", true);
   registerEnemy("turtle", true);
   registerEnemy("riot", true);
+  registerEnemy("ninja", false);
   registerEnemy("kamikaze", false);
   registerEnemy("bear", true);
   registerEnemy("general", true);
@@ -644,6 +668,7 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerEnemy("prigozhin", true);
   registerEnemy("mech", true);
   registerEnemy("volokov", true);
+  registerEnemy("volokov_foot", false);
 
   // Conscript K9 Recon Hound (Caricature Big-Head Shepherd builder)
   const k9f0 = buildK9DirectionalPair(0);
@@ -664,6 +689,7 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerCanvas(tex, "dogtag", buildDogtagTexture());
   registerCanvas(tex, "keg", buildPilsnerKegTexture());
   registerCanvas(tex, "bullet", buildBulletTracerTexture());
+  registerCanvas(tex, "shuriken", buildShurikenTexture());
   registerCanvas(tex, "shell", buildArtilleryShellTexture());
   registerCanvas(tex, "rocket", buildMlrsRocketTexture());
   registerCanvas(tex, "drone", buildFpvDroneTexture());

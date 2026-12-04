@@ -186,6 +186,7 @@ export class GameScene extends Phaser.Scene {
   private aimAngle = 0;
   private weaponRecoilT = 0;
   private muzzleFlashT = 0;
+  private covertAimHoldT = 0;
   private muzzleFrame: 0 | 1 = 0;
   private afterimageAcc = 0;
   private stealthMoteAcc = 0;
@@ -245,6 +246,7 @@ export class GameScene extends Phaser.Scene {
     this.aimAngle = 0;
     this.weaponRecoilT = 0;
     this.muzzleFlashT = 0;
+    this.covertAimHoldT = 0;
     this.muzzleFrame = 0;
     this.afterimageAcc = 0;
     this.afterimageCursor = 0;
@@ -447,6 +449,16 @@ export class GameScene extends Phaser.Scene {
         isEnemyBogged: (x, y) => isInsideMudBog(x, y, this.terrainBlueprint.mudHazards),
         exitStealthFromBossPuncture: (bossX, bossY) =>
           this.exitStealthFromBossPuncture(bossX, bossY),
+        onVolokovDecoyCrash: (_vx, _vy, batteryRefundRatio) => {
+          this.battery = Math.min(
+            this.maxBattery,
+            this.battery + Math.round(this.maxBattery * batteryRefundRatio),
+          );
+          this.iFrame = Math.max(this.iFrame, 0.55);
+          if (this.stealth) {
+            this.exitStealth();
+          }
+        },
         onIgniteFlame: (x, y) => {
           const mlrsLv = Math.max(1, this.weaponSystem.wlevel("mlrs"));
           this.weaponSystem.spawnFlamePatch(x, y, 48, (26 + mlrsLv * 6) * this.dmgMul(), 2.2, 1.05);
@@ -593,6 +605,7 @@ export class GameScene extends Phaser.Scene {
       sparks: (x, y, cnt, cols) => this.fxSystem.sparks(x, y, cnt, cols),
       shakeCam: (dur, int) => this.shakeCam(dur, int),
       findNearestEnemy: (x, y, bossOk) => this.enemySystem.nearest(x, y, bossOk),
+      findCovertTarget: (x, y) => this.enemySystem.covertTarget(x, y),
       findClusterTarget: () => this.enemySystem.findClusterTarget(this.player.x, this.player.y),
       getRandomLivingEnemy: () => {
         const list = this.enemySystem.living();
@@ -601,7 +614,8 @@ export class GameScene extends Phaser.Scene {
       delayedCall: (delay, cb) => {
         this.time.delayedCall(delay, cb);
       },
-      onBrenFire: (aimAngle, isAmbush) => this.onHeroBrenFire(aimAngle, isAmbush),
+      onBrenFire: (aimAngle, isAmbush, isCovert) =>
+        this.onHeroBrenFire(aimAngle, isAmbush, isCovert),
     });
 
     this.lootSystem = new LootSystem(
@@ -709,8 +723,8 @@ export class GameScene extends Phaser.Scene {
         b as Phaser.Physics.Arcade.Sprite,
       );
       if (!shot || !shot.active) return;
-      if (this.stealth || this.dashT > 0 || this.iFrame > 0) return;
       const bd = shot.getData("bd") as BData | undefined;
+      if ((this.stealth && !bd?.stealthPiercing) || this.dashT > 0 || this.iFrame > 0) return;
       this.hurtPlayer(bd?.dmg ?? 8);
       if (bd && bd.aoe > 0) {
         const pStyle = selectExplosionStyleForProjectile(shot.texture.key);
@@ -1022,6 +1036,12 @@ export class GameScene extends Phaser.Scene {
         this.pushStats();
         return ok;
       },
+      triggerVolokovStagger: (fromDecoyCrash = true) => {
+        const ok = this.enemySystem.triggerVolokovStagger(fromDecoyCrash);
+        this.pushStats();
+        return ok;
+      },
+      getVolokovState: () => this.enemySystem.getVolokovState(),
       spawnSmokeCloudAt: (x: number, y: number, radius = 128) => {
         this.enemySystem.spawnSmokeCloudAt(x, y, radius);
         this.pushStats();
@@ -1410,7 +1430,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private trySproutSunflower(x: number, y: number, deadKind: Kind, force = false): boolean {
-    if (!force && !shouldTriggerKillBloom(deadKind, this.kills, this.ambushT > 0)) {
+    if (!force && !shouldTriggerKillBloom(deadKind, this.kills, this.ambushT > 0, this.stealth)) {
       return false;
     }
     if (
@@ -1747,10 +1767,12 @@ export class GameScene extends Phaser.Scene {
   private onHeroBrenFire(
     aimAngle: number,
     isAmbush: boolean,
+    isCovert = false,
   ): { muzzleX: number; muzzleY: number } {
     this.aimAngle = aimAngle;
-    this.weaponRecoilT = 0.11;
-    this.muzzleFlashT = 0.085;
+    this.weaponRecoilT = isCovert ? 0.09 : 0.11;
+    this.muzzleFlashT = isCovert ? 0.065 : 0.085;
+    if (isCovert) this.covertAimHoldT = 0.32;
     this.muzzleFrame = this.muzzleFrame === 0 ? 1 : 0;
 
     const baseScale = HERO_DISPLAY_H / Math.max(1, this.player.frame.height);
@@ -1773,16 +1795,20 @@ export class GameScene extends Phaser.Scene {
     if (this.heroMuzzle) {
       const mKey = `pavel-muzzle_${this.muzzleFrame}`;
       if (this.textures.exists(mKey)) this.heroMuzzle.setTexture(mKey);
+      if (isCovert) this.heroMuzzle.setTint(0x5ce1e6);
+      else this.heroMuzzle.clearTint();
       this.heroMuzzle
         .setPosition(rig.muzzleX, rig.muzzleY)
         .setRotation(this.aimAngle)
-        .setScale(baseScale * (isAmbush ? 1.32 : 1.02))
-        .setAlpha(1)
+        .setScale(baseScale * (isCovert ? 0.58 : isAmbush ? 1.32 : 1.02))
+        .setAlpha(isCovert ? 0.72 : 1)
         .setDepth(this.player.y + 8)
         .setVisible(true);
     }
 
-    this.fxSystem.ejectShellCasing(rig.ejectX, rig.ejectY, rig.ejectVx, rig.ejectVy);
+    if (!isCovert) {
+      this.fxSystem.ejectShellCasing(rig.ejectX, rig.ejectY, rig.ejectVx, rig.ejectVy);
+    }
     return { muzzleX: rig.muzzleX, muzzleY: rig.muzzleY };
   }
 
@@ -1811,6 +1837,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.weaponRecoilT > 0) this.weaponRecoilT = Math.max(0, this.weaponRecoilT - dt);
     if (this.muzzleFlashT > 0) this.muzzleFlashT = Math.max(0, this.muzzleFlashT - dt);
+    if (this.covertAimHoldT > 0) this.covertAimHoldT = Math.max(0, this.covertAimHoldT - dt);
 
     // Advance distance-synced stride phase so legs match ground travel
     if (speed > 14 && this.dashT <= 0) {
@@ -1820,7 +1847,7 @@ export class GameScene extends Phaser.Scene {
       this.lastStrideStep = -1;
     }
 
-    // Track nearest threat smoothly when loud; hold sleek low-ready carry angle in stealth
+    // Track nearest threat smoothly when loud; briefly hold aimed angle after covert shots, otherwise low-ready in stealth
     let targetAim = this.faceX < 0 ? Math.PI : 0;
     let hasAimTarget = false;
     if (!this.stealth && this.dashT <= 0) {
@@ -1831,6 +1858,9 @@ export class GameScene extends Phaser.Scene {
       } else if (speed > 14) {
         targetAim = Math.atan2(body.velocity.y, body.velocity.x);
       }
+    } else if (this.stealth && this.covertAimHoldT > 0) {
+      targetAim = this.aimAngle;
+      hasAimTarget = true;
     } else {
       // Tactical low-ready angle in stealth so Pavel's iconic red-and-black flannel chest stays prominently visible
       targetAim = this.faceX < 0 ? Math.PI - 0.34 : 0.34;
@@ -2504,6 +2534,8 @@ export class GameScene extends Phaser.Scene {
     this.fxSystem.flannelSwapBurst(this.player.x, this.player.y, false);
     this.fxSystem.explode(x, y, 1.85 + Math.min(0.8, stacks * 0.14), "ambush");
     this.aoe(x, y, 140 * area, 72 * mul, 290);
+    // Disperse General Volokov's cigarette smoke clouds & stagger him if caught in drift/pounce windup!
+    this.enemySystem.onArticle5Ambush(x, y, 140 * area);
 
     // Flannel Fear Terror Wave: survivors on the outer ring of the washing machine blast
     // rout in wide-eyed panic, drop contraband tags, lower riot shields, and bowl into enemy lines!
@@ -2651,7 +2683,9 @@ export class GameScene extends Phaser.Scene {
             ? 28
             : key === "ammocrate"
               ? 32
-              : 18;
+              : key === "shuriken"
+                ? 22
+                : 18;
     this.dress(s, key, h, key === "moto" ? 0.7 : key === "ammocrate" ? 0.75 : 0.55);
     s.setDepth(2500);
     s.setFlipX(false);
@@ -2668,6 +2702,9 @@ export class GameScene extends Phaser.Scene {
     bd.hit = [];
     bd.aoe = aoe;
     bd.tick = 0;
+    bd.bypassRiotShield = false;
+    bd.covertCrit = false;
+    bd.stealthPiercing = false;
     const body = s.body as Phaser.Physics.Arcade.Body;
     body.setVelocity(bd.vx, bd.vy);
     body.setAllowGravity(false);
@@ -2714,7 +2751,9 @@ export class GameScene extends Phaser.Scene {
       }
       if (b.homing) {
         const target = b.friendly
-          ? this.enemySystem.toughest()
+          ? this.stealth
+            ? (this.enemySystem.covertTarget(s.x, s.y) ?? this.enemySystem.toughest())
+            : this.enemySystem.toughest()
           : this.stealth && this.decoy.active
             ? this.decoy
             : this.player;
@@ -2732,7 +2771,11 @@ export class GameScene extends Phaser.Scene {
       }
       const body = s.body as Phaser.Physics.Arcade.Body;
       body.setVelocity(b.vx, b.vy);
-      s.rotation = Math.atan2(b.vy, b.vx);
+      if (s.texture.key === "shuriken") {
+        s.rotation += dt * 16;
+      } else {
+        s.rotation = Math.atan2(b.vy, b.vx);
+      }
       if (s.x < -80 || s.y < -80 || s.x > WORLD + 80 || s.y > WORLD + 80) this.recycle(s);
     }
   }
@@ -3007,6 +3050,15 @@ declare global {
       triggerMechAttack: (kind: MechAttackKind) => boolean;
       spawnVolokov: () => void;
       triggerVolokovAttack: (kind: VolokovAttackKind) => boolean;
+      triggerVolokovStagger: (fromDecoyCrash?: boolean) => boolean;
+      getVolokovState: () => {
+        active: boolean;
+        stage: "truck" | "dismounted" | null;
+        phase: string | null;
+        staggered: boolean;
+        staggerLeft: number;
+        activeAttack: VolokovAttackKind | null;
+      };
       spawnSmokeCloudAt: (x: number, y: number, radius?: number) => void;
       advanceTime: (seconds: number) => void;
       damageBoss: (amount: number) => void;

@@ -15,6 +15,10 @@ export const KILL_BATTERY_REFUND_SEC = 0.08;
 export const BEER_RAGE_DAMAGE_TAKEN_MUL = 0.65;
 export const S400_PUNCTURE_RATIO = 0.35;
 export const AMBUSH_STACK_DMG_BONUS = 0.38;
+export const COVERT_BREN_BASE_INTERVAL_SEC = 0.95;
+export const COVERT_BREN_DAMAGE_MUL = 2.0;
+export const COVERT_BREN_CRIT_CHANCE = 0.35;
+export const COVERT_TARGET_MAX_RANGE = 520;
 
 export function nextXpNeed(level: number): number {
   const safeLevel = Math.max(1, level);
@@ -56,11 +60,76 @@ export function canEnterStealth(battery: number, stealthCd: number, dashT: numbe
 }
 
 /**
+ * Covert Weapons can continue firing precision pick-off attacks during Flannel Stealth
+ * without breaking camouflage or pulling regular enemy aggro off the Washing Machine Decoy.
+ */
+export function isCovertWeapon(id: WeaponId): boolean {
+  return id === "bren" || id === "drone";
+}
+
+/**
+ * Covert Weapons prioritize anti-stealth threats first (K-9 Recon Hounds & North Korean Ninjas),
+ * then Enemy Generals, then Mission Target bosses, then nearest regular invaders.
+ */
+export function getCovertTargetPriority(kind: Kind): number {
+  if (kind === "dog" || kind === "ninja") return 1;
+  if (kind === "general") return 2;
+  if (kind === "boss" || kind === "prigozhin" || kind === "volokov" || kind === "mech") return 3;
+  return 4;
+}
+
+/**
+ * Zero-allocation covert target selector: picks the highest-priority hostile within maxRange
+ * (breaking ties by nearest distance), falling back to the nearest hostile overall if none are in range.
+ */
+export function findCovertPriorityTarget<T extends { x: number; y: number; active?: boolean }>(
+  originX: number,
+  originY: number,
+  enemies: readonly T[],
+  getKind: (enemy: T) => Kind | undefined,
+  maxRange = COVERT_TARGET_MAX_RANGE,
+): T | null {
+  const maxRangeSq = maxRange * maxRange;
+  let bestInRange: T | null = null;
+  let bestTier = 99;
+  let bestInRangeDistSq = Infinity;
+
+  let nearestFallback: T | null = null;
+  let nearestFallbackDistSq = Infinity;
+
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i]!;
+    if (e.active === false) continue;
+    const kind = getKind(e);
+    if (!kind) continue;
+    const dx = e.x - originX;
+    const dy = e.y - originY;
+    const dSq = dx * dx + dy * dy;
+
+    if (dSq < nearestFallbackDistSq) {
+      nearestFallbackDistSq = dSq;
+      nearestFallback = e;
+    }
+
+    if (dSq <= maxRangeSq) {
+      const tier = getCovertTargetPriority(kind);
+      if (tier < bestTier || (tier === bestTier && dSq < bestInRangeDistSq)) {
+        bestTier = tier;
+        bestInRangeDistSq = dSq;
+        bestInRange = e;
+      }
+    }
+  }
+
+  return bestInRange ?? nearestFallback;
+}
+
+/**
  * Enemies and projectiles do not harm Pavel while in Flannel Stealth,
- * except K-9 Recon Dogs that actively sniff him out.
+ * except anti-stealth hunters (K-9 Recon Hounds and North Korean Ninjas) that detect him.
  */
 export function canEnemyHarmInStealth(kind: Kind): boolean {
-  return kind === "dog";
+  return kind === "dog" || kind === "ninja";
 }
 
 export const GENERAL_BASE_HP = 186;
@@ -77,10 +146,10 @@ export function computeGeneralHp(pressure: number): number {
 }
 
 /**
- * Enemy Generals and K-9 Recon Dogs ignore General Pavel's washing-machine loot decoy.
+ * Enemy Generals, K-9 Recon Hounds, and North Korean Ninjas ignore General Pavel's washing-machine loot decoy.
  */
 export function canEnemyChaseLoot(kind: Kind): boolean {
-  return kind !== "dog" && kind !== "general";
+  return kind !== "dog" && kind !== "general" && kind !== "ninja";
 }
 
 /**
@@ -180,10 +249,16 @@ export function computeKillBatteryRefund(isStealth: boolean, pilsnerRank: number
 }
 
 /**
- * Critical hit profile: crisp 15% base crits, surging to 38% during Article 5 Ambush Overdrive or Moto Dash.
+ * Critical hit profile: crisp 15% base crits, 35% on suppressed Covert BREN shots,
+ * surging to 38% during Article 5 Ambush Overdrive or Moto Dash.
  */
-export function computeCritProfile(ambushOrDash: boolean): { chance: number; multiplier: number } {
-  return ambushOrDash ? { chance: 0.38, multiplier: 1.9 } : { chance: 0.15, multiplier: 1.85 };
+export function computeCritProfile(
+  ambushOrDash: boolean,
+  covertCrit = false,
+): { chance: number; multiplier: number } {
+  if (ambushOrDash) return { chance: 0.38, multiplier: 1.9 };
+  if (covertCrit) return { chance: COVERT_BREN_CRIT_CHANCE, multiplier: 1.9 };
+  return { chance: 0.15, multiplier: 1.85 };
 }
 
 /**
@@ -521,11 +596,13 @@ export function computeSunflowerCoverMultipliers(inSunflower: boolean): {
 /**
  * Pocket Seeds ("Kill-Bloom"): Article 5 Ambush kills and heavy armor / boss kills
  * always sprout fresh sunflowers where invaders fell; loud skirmish kills sprout every 4th kill.
+ * During Flannel Stealth, only heavy/commander/boss kills bloom sunflowers.
  */
 export function shouldTriggerKillBloom(
   deadKind: Kind,
   totalKills: number,
   isAmbushActive: boolean,
+  isStealth = false,
 ): boolean {
   if (isAmbushActive) return true;
   if (
@@ -541,6 +618,7 @@ export function shouldTriggerKillBloom(
   ) {
     return true;
   }
+  if (isStealth) return false;
   return totalKills > 0 && totalKills % 4 === 0;
 }
 

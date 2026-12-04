@@ -724,7 +724,26 @@ function Arsenal({ onClose }: { onClose: () => void }) {
               key={weapon.id}
               className={weapon.id === "bren" ? "bren-showcase-card" : undefined}
             >
-              <h3>{weapon.name}</h3>
+              <h3>
+                {weapon.name}
+                {weapon.covert ? (
+                  <span
+                    style={{
+                      marginLeft: 8,
+                      padding: "2px 6px",
+                      fontSize: "0.68em",
+                      letterSpacing: "0.08em",
+                      borderRadius: 4,
+                      background: "rgba(0, 245, 212, 0.16)",
+                      border: "1px solid rgba(0, 245, 212, 0.55)",
+                      color: "#5ce1e6",
+                      verticalAlign: "middle",
+                    }}
+                  >
+                    COVERT
+                  </span>
+                ) : null}
+              </h3>
               {weapon.id === "bren" && brenLoudSrc ? (
                 <div className="bren-preview-strip">
                   <div className="bren-preview-box">
@@ -747,6 +766,7 @@ function Arsenal({ onClose }: { onClose: () => void }) {
               ) : null}
               <p>
                 Loud: {weapon.loud} Ambush: {weapon.ambush}
+                {weapon.stealth ? ` Stealth: ${weapon.stealth}` : ""}
               </p>
             </article>
           ))}
@@ -829,8 +849,10 @@ function Manual({ onClose }: { onClose: () => void }) {
             <p>
               Space, or the red button. Pavel swaps his olive helmet for red flannel, drops a
               washing machine decoy that baits bullets and rockets, pauses combo decay, and dodges
-              regular hits, drones, and slams (watch out only for K-9 dogs sniffing you out!). Loud
-              kills actively recharge your battery; exiting triggers a snappy 0.65s rearm cooldown.
+              regular hits, drones, and slams (watch out for K-9 Recon Hounds and North Korean
+              Ninjas!). Covert Weapons (suppressed CZ BREN 2 &amp; FPV Drone Swarm) keep firing
+              precision pick-offs in stealth without pulling decoy aggro. Loud kills actively
+              recharge your battery; exiting triggers a snappy 0.65s rearm cooldown.
             </p>
           </div>
           <div className="manual-step">
@@ -1012,13 +1034,13 @@ function PlayChrome({
           className="vignette-smoke"
           data-testid="vignette-smoke"
           style={{
-            ["--smoke-alpha" as string]: Math.min(1, Math.max(0.18, stats.smokeBlind ?? 0)),
+            ["--smoke-alpha" as string]: Math.min(0.55, Math.max(0.14, stats.smokeBlind ?? 0)),
           }}
         >
           <div className="smoke-fog-ring" />
           <div className="smoke-cough-banner">
-            НУ, ПОГОДИ! · VOLOKOV CIGARETTE SMOKE ({Math.round((stats.smokeBlind ?? 0) * 100)}%
-            BLIND)
+            НУ, ПОГОДИ! · VOLOKOV CIGARETTE SMOKE ({Math.round((stats.smokeBlind ?? 0) * 100)}% HAZE
+            · AMBUSH CLEARS)
           </div>
         </div>
       ) : null}
@@ -1197,7 +1219,7 @@ function PlayChrome({
             {(stats.smokeBlind ?? 0) > 0 ? (
               <div className="hud-card smoke-badge" data-testid="smoke-badge">
                 <span>НУ, ПОГОДИ! SMOKE</span>
-                <b>BLINDED {Math.round((stats.smokeBlind ?? 0) * 100)}%</b>
+                <b>HAZE {Math.round((stats.smokeBlind ?? 0) * 100)}% · A5 CLEARS</b>
               </div>
             ) : null}
 
@@ -1238,7 +1260,14 @@ function PlayChrome({
         ) : null}
 
         {stats?.activeBoss ? (
-          <div className={`boss-health-bar ${stats.activeBoss.isFinale ? "finale-boss" : ""}`}>
+          <div
+            className={`boss-health-bar ${stats.activeBoss.isFinale ? "finale-boss" : ""}`}
+            style={
+              stats.activeBoss.staggered
+                ? { borderColor: "#00f5d4", boxShadow: "0 0 18px rgba(0, 245, 212, 0.55)" }
+                : undefined
+            }
+          >
             <div className="boss-title">
               <span className="boss-title-ident">
                 {stats.activeBoss.kind === "volokov" ? (
@@ -1261,6 +1290,9 @@ function PlayChrome({
                 className="boss-fill"
                 style={{
                   width: `${Math.max(0, Math.min(100, (stats.activeBoss.hp / Math.max(1, stats.activeBoss.maxHp)) * 100))}%`,
+                  background: stats.activeBoss.staggered
+                    ? "linear-gradient(90deg, #00f5d4, #38bdf8)"
+                    : undefined,
                 }}
               />
             </div>
@@ -1352,10 +1384,28 @@ function PlayChrome({
                     </span>
                     <b>
                       {index + 1}. {offer.name}
+                      {offer.covert ? (
+                        <span
+                          style={{
+                            marginLeft: 6,
+                            padding: "1px 5px",
+                            fontSize: "0.68em",
+                            letterSpacing: "0.08em",
+                            borderRadius: 4,
+                            background: "rgba(0, 245, 212, 0.18)",
+                            border: "1px solid rgba(0, 245, 212, 0.55)",
+                            color: "#5ce1e6",
+                            verticalAlign: "middle",
+                          }}
+                        >
+                          COVERT
+                        </span>
+                      ) : null}
                     </b>
                   </div>
                   <p>
                     {offer.blurb} - {offer.detail}
+                    {offer.stealth ? ` [Stealth: ${offer.stealth}]` : ""}
                   </p>
                   <span className="pips">
                     {Array.from({ length: offer.maxRank }, (_, pip) => (

@@ -194,7 +194,7 @@ describe("game rules", () => {
 
   it("defines complete Russian army parody uniform and vehicle specs and alternates animation and <50% HP damage frames", () => {
     const kinds = Object.keys(ENEMY_VISUAL_SPECS) as Array<keyof typeof ENEMY_VISUAL_SPECS>;
-    assert.equal(kinds.length, 16);
+    assert.equal(kinds.length, 17);
     for (const k of kinds) {
       const spec = ENEMY_VISUAL_SPECS[k];
       assert.ok(spec.uniformSummary.length > 20);
@@ -678,5 +678,87 @@ describe("game rules", () => {
     assert.ok(generalFear.radius >= 230);
     assert.ok(generalFear.durationSec >= 2.5);
     assert.equal(shouldTriggerKillBloom("general", 1, false), true);
+  });
+
+  it("enforces Covert Weapon eligibility, stealth priority targeting, stealth kill-bloom, and North Korean Ninja rules", async () => {
+    const {
+      canEnemyChaseLoot,
+      canEnemyHarmInStealth,
+      canEnemyPanic,
+      canReceiveGeneralCommand,
+      computeCritProfile,
+      COVERT_BREN_CRIT_CHANCE,
+      findCovertPriorityTarget,
+      getCovertTargetPriority,
+      isCovertWeapon,
+      shouldTriggerKillBloom,
+    } = await import("./rules");
+
+    // Only CZ BREN 2 and FPV Drone Swarm are Covert Weapons
+    assert.equal(isCovertWeapon("bren"), true);
+    assert.equal(isCovertWeapon("drone"), true);
+    assert.equal(isCovertWeapon("artillery"), false);
+    assert.equal(isCovertWeapon("moto"), false);
+    assert.equal(isCovertWeapon("mlrs"), false);
+
+    // Suppressed Covert BREN shots get elevated 35% crit chance
+    const covertCrit = computeCritProfile(false, true);
+    assert.equal(covertCrit.chance, COVERT_BREN_CRIT_CHANCE);
+    assert.equal(covertCrit.multiplier, 1.9);
+
+    // North Korean Ninja anti-stealth & lone-wolf assassin rules
+    assert.equal(canEnemyHarmInStealth("ninja"), true);
+    assert.equal(canEnemyHarmInStealth("dog"), true);
+    assert.equal(canEnemyHarmInStealth("conscript"), false);
+    assert.equal(canEnemyChaseLoot("ninja"), false);
+    assert.equal(canEnemyPanic("ninja"), false);
+    assert.equal(canReceiveGeneralCommand("ninja"), false);
+
+    // Covert priority tiers: (dog | ninja) < general < bosses < regular hostiles
+    assert.equal(getCovertTargetPriority("dog"), 1);
+    assert.equal(getCovertTargetPriority("ninja"), 1);
+    assert.equal(getCovertTargetPriority("general"), 2);
+    assert.equal(getCovertTargetPriority("boss"), 3);
+    assert.equal(getCovertTargetPriority("volokov"), 3);
+    assert.equal(getCovertTargetPriority("conscript"), 4);
+
+    // Priority target picker chooses nearest Tier 1 anti-stealth threat over closer conscripts/generals
+    const conscript = { id: "c", kind: "conscript" as const, x: 40, y: 0, active: true };
+    const general = { id: "g", kind: "general" as const, x: 120, y: 0, active: true };
+    const farDog = { id: "d", kind: "dog" as const, x: 300, y: 0, active: true };
+    const closerNinja = { id: "n", kind: "ninja" as const, x: 220, y: 0, active: true };
+    const boss = { id: "b", kind: "mech" as const, x: 180, y: 0, active: true };
+
+    assert.equal(
+      findCovertPriorityTarget(
+        0,
+        0,
+        [conscript, general, farDog, closerNinja, boss],
+        (e) => e.kind,
+      ),
+      closerNinja,
+    );
+    assert.equal(
+      findCovertPriorityTarget(0, 0, [conscript, general, boss], (e) => e.kind),
+      general,
+    );
+    assert.equal(
+      findCovertPriorityTarget(0, 0, [conscript, boss], (e) => e.kind),
+      boss,
+    );
+    // Out-of-range fallback picks nearest overall
+    const veryFarNinja = { id: "fn", kind: "ninja" as const, x: 900, y: 0, active: true };
+    const veryFarConscript = { id: "fc", kind: "conscript" as const, x: 700, y: 0, active: true };
+    assert.equal(
+      findCovertPriorityTarget(0, 0, [veryFarNinja, veryFarConscript], (e) => e.kind, 520),
+      veryFarConscript,
+    );
+
+    // Stealth kill-bloom: heavy/commander/boss kills still bloom, regular 4th kills do not bloom in stealth
+    assert.equal(shouldTriggerKillBloom("conscript", 4, false, false), true);
+    assert.equal(shouldTriggerKillBloom("conscript", 4, false, true), false);
+    assert.equal(shouldTriggerKillBloom("ninja", 4, false, true), false);
+    assert.equal(shouldTriggerKillBloom("general", 1, false, true), true);
+    assert.equal(shouldTriggerKillBloom("turtle", 1, false, true), true);
   });
 });

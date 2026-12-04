@@ -11,6 +11,8 @@ import {
 } from "../fx/explosionProfiles";
 import { installExplosionTextures } from "../fx/ExplosionTextures";
 
+const PETAL_COLORS = [0xfacc15, 0xfde047, 0xffd60a, 0x84cc16];
+
 type ParticleKind = "blast" | "flash" | "ring" | "smoke" | "debris" | "spark";
 
 interface ParticleSlot {
@@ -202,7 +204,12 @@ export class FxSystem {
 
   private paintFx() {
     const textures = this.scene.textures;
-    const paint = (key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
+    const paint = (
+      key: string,
+      w: number,
+      h: number,
+      draw: (ctx: CanvasRenderingContext2D) => void,
+    ) => {
       if (textures.exists(key)) return;
       const c = document.createElement("canvas");
       c.width = w;
@@ -282,6 +289,19 @@ export class FxSystem {
       ctx.fillStyle = "#ffd6a0";
       ctx.font = "bold 11px Courier New";
       ctx.fillText("SNIFF", 10, 13);
+    });
+
+    paint("panic", 64, 18, (ctx) => {
+      ctx.fillStyle = "#1c080d";
+      ctx.fillRect(2, 2, 60, 14);
+      ctx.fillStyle = "#ff2e42";
+      ctx.fillRect(0, 2, 2, 14);
+      ctx.fillRect(62, 2, 2, 14);
+      ctx.fillRect(2, 0, 60, 2);
+      ctx.fillRect(2, 16, 60, 2);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "bold 11px Courier New";
+      ctx.fillText("PANIC!", 8, 13);
     });
 
     paint("shield", 64, 64, (ctx) => {
@@ -368,12 +388,13 @@ export class FxSystem {
     if (tint !== null) s.setTint(tint);
     else s.clearTint();
     s.setBlendMode(Phaser.BlendModes.NORMAL);
-    s.setOrigin(0.5, variant === "geyser" ? 0.78 : 0.5);
+    const isVerticalPlume = variant === "geyser" || variant === "nuke";
+    s.setOrigin(0.5, isVerticalPlume ? 0.8 : 0.5);
     s.setPosition(x, y);
-    s.setDepth(depth);
-    s.setRotation(variant === "geyser" ? 0 : (Math.random() - 0.5) * 0.45);
+    s.setDepth(variant === "nuke" ? depth + 30 : depth);
+    s.setRotation(isVerticalPlume ? 0 : (Math.random() - 0.5) * 0.45);
     s.setFlipX(Math.random() < 0.5);
-    s.setScale(scale * 0.84);
+    s.setScale(scale * (variant === "nuke" ? 0.78 : 0.84));
     s.setAlpha(1);
     s.setActive(true).setVisible(true);
 
@@ -382,11 +403,11 @@ export class FxSystem {
     slot.life = duration;
     slot.maxLife = duration;
     slot.vx = 0;
-    slot.vy = variant === "geyser" ? -10 : -6;
+    slot.vy = variant === "nuke" ? -14 : variant === "geyser" ? -10 : -6;
     slot.drag = 0.94;
     slot.rotSpeed = 0;
-    slot.startScale = scale * 0.84;
-    slot.endScale = scale * 1.18;
+    slot.startScale = scale * (variant === "nuke" ? 0.78 : 0.84);
+    slot.endScale = scale * (variant === "nuke" ? 1.24 : 1.18);
     slot.startAlpha = 1;
     slot.variant = variant;
     slot.frameCount = 6;
@@ -502,7 +523,8 @@ export class FxSystem {
     slot.z = 8;
     slot.vz = launchVz;
     slot.gravity = smokeTrail ? 490 : 620;
-    slot.bounce = key === "deb_wheel" ? 0.62 : key === "deb_tag" || key === "deb_rubber" ? 0.28 : 0.42;
+    slot.bounce =
+      key === "deb_wheel" ? 0.62 : key === "deb_tag" || key === "deb_rubber" ? 0.28 : 0.42;
     slot.smokeTrail = smokeTrail;
     slot.trailAcc = 0;
   }
@@ -576,7 +598,15 @@ export class FxSystem {
     this.spawnFlash(x, y, recipe.flashScale, recipe.flashColor);
 
     // 3. Primary multi-frame pixel fireball / dirt geyser / flannel nova
-    this.spawnFireball(x, y, recipe.fireball, recipe.fireballScale, recipe.fireballDuration, recipe.fireballTint, 3820);
+    this.spawnFireball(
+      x,
+      y,
+      recipe.fireball,
+      recipe.fireballScale,
+      recipe.fireballDuration,
+      recipe.fireballTint,
+      3820,
+    );
 
     // 4. Primary & optional secondary styled shockwave rings
     this.shockwave(x, y, recipe.shockwaveScale, recipe.shockwave);
@@ -585,7 +615,14 @@ export class FxSystem {
     }
 
     // 5. High-velocity colored sparks & star burst
-    this.sparks(x, y, recipe.sparkCount, recipe.sparkColors, recipe.sparkSpeedMin, recipe.sparkSpeedMax);
+    this.sparks(
+      x,
+      y,
+      recipe.sparkCount,
+      recipe.sparkColors,
+      recipe.sparkSpeedMin,
+      recipe.sparkSpeedMax,
+    );
 
     // 6. Rising billowing smoke puffs
     this.spawnSmokePlume(x, y, recipe.smokeCount, recipe.smokeTint, 16 * Math.min(2.2, scale));
@@ -621,18 +658,23 @@ export class FxSystem {
           ? "starburst"
           : style === "inflatable"
             ? "pop"
-            : style === "finale"
+            : style === "nuke"
               ? i % 2 === 0
-                ? "toxic"
-                : "fire_b"
-              : style === "ambush"
+                ? "fire_a"
+                : "toxic"
+              : style === "finale"
                 ? i % 2 === 0
-                  ? "flannel"
-                  : "fire_a"
-                : i % 2 === 0
-                  ? "fire_b"
-                  : "fire_c";
-      const subRing: ShockwaveVariant | null = i === recipe.secondaryBursts - 1 ? recipe.shockwave : null;
+                  ? "toxic"
+                  : "fire_b"
+                : style === "ambush"
+                  ? i % 2 === 0
+                    ? "flannel"
+                    : "fire_a"
+                  : i % 2 === 0
+                    ? "fire_b"
+                    : "fire_c";
+      const subRing: ShockwaveVariant | null =
+        i === recipe.secondaryBursts - 1 ? recipe.shockwave : null;
       this.queueSecondaryBurst(
         recipe.secondaryDelayStep * (i + 1),
         x + Math.cos(ang) * dist,
@@ -646,7 +688,11 @@ export class FxSystem {
 
     // 10. Optional comic callout (rate-limited for punchy readability)
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-    if (recipe.comicPool.length > 0 && Math.random() < recipe.comicChance && now - this.lastHeavyCueAt > 420) {
+    if (
+      recipe.comicPool.length > 0 &&
+      Math.random() < recipe.comicChance &&
+      now - this.lastHeavyCueAt > 420
+    ) {
       this.lastHeavyCueAt = now;
       const phrase = recipe.comicPool[Math.floor(Math.random() * recipe.comicPool.length)]!;
       this.comic(x, y - 16, phrase, recipe.comicColor);
@@ -753,22 +799,238 @@ export class FxSystem {
     s.setData("life", life);
   }
 
+  /**
+   * Ejects a gleaming ballistic brass 5.56mm shell casing from Pavel's CZ Bren 2
+   * using the pre-allocated zero-GC particle pool.
+   */
+  ejectShellCasing(x: number, y: number, vx: number, vy: number) {
+    if (!this.scene.textures.exists("pavel-casing")) return;
+    const slot = this.allocParticle();
+    const s = slot.sprite;
+    const life = 0.62 + Math.random() * 0.22;
+
+    s.setTexture("pavel-casing");
+    s.clearTint();
+    s.setBlendMode(Phaser.BlendModes.NORMAL);
+    s.setOrigin(0.5, 0.5);
+    s.setPosition(x, y);
+    s.setDepth(Math.max(12, y + 6));
+    s.setRotation(Math.random() * Math.PI * 2);
+    s.setFlipX(false);
+    s.setScale(0.72);
+    s.setAlpha(1);
+    s.setActive(true).setVisible(true);
+
+    slot.active = true;
+    slot.kind = "debris";
+    slot.life = life;
+    slot.maxLife = life;
+    slot.vx = vx + (Math.random() - 0.5) * 34;
+    slot.vy = vy * 0.25 + (Math.random() - 0.5) * 26;
+    slot.drag = 0.96;
+    slot.rotSpeed = (vx >= 0 ? 1 : -1) * (16 + Math.random() * 10);
+    slot.startScale = 0.72;
+    slot.endScale = 0.72;
+    slot.startAlpha = 1;
+    slot.groundY = y + 24;
+    slot.z = 22;
+    slot.vz = 95 + Math.random() * 45;
+    slot.gravity = 580;
+    slot.bounce = 0.48;
+    slot.smokeTrail = false;
+    slot.trailAcc = 0;
+  }
+
+  /**
+   * Dramatic Flannel Stealth transformation burst: flying red-and-black buffalo
+   * plaid cloth shards, high-contrast spark ring, and central energy flash.
+   */
+  flannelSwapBurst(x: number, y: number, enteringStealth: boolean) {
+    this.spawnFlash(x, y - 4, enteringStealth ? 1.35 : 1.7, enteringStealth ? 0x00f5d4 : 0xffd60a);
+    this.shockwave(x, y, enteringStealth ? 1.85 : 2.35, "ring_flannel");
+
+    const colors = enteringStealth
+      ? [0x00f5d4, 0xff2e42, 0xffffff, 0x38bdf8]
+      : [0xffd60a, 0xff2e42, 0x00f5d4, 0xff9e00];
+    this.sparks(x, y - 4, enteringStealth ? 14 : 18, colors, 90, 230);
+
+    const shardCount = enteringStealth ? 10 : 12;
+    for (let i = 0; i < shardCount; i++) {
+      const slot = this.allocParticle();
+      const s = slot.sprite;
+      const key = i % 2 === 0 ? "pavel-flannel-shard_0" : "pavel-flannel-shard_1";
+      const ang = (i / shardCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const spd = 75 + Math.random() * 105;
+      const life = 0.48 + Math.random() * 0.25;
+
+      s.setTexture(this.scene.textures.exists(key) ? key : "spark");
+      s.clearTint();
+      s.setBlendMode(Phaser.BlendModes.NORMAL);
+      s.setOrigin(0.5, 0.5);
+      s.setPosition(x + Math.cos(ang) * 10, y - 6 + Math.sin(ang) * 8);
+      s.setDepth(3810);
+      s.setRotation(ang);
+      s.setFlipX(Math.random() < 0.5);
+      s.setScale(1.05 + Math.random() * 0.35);
+      s.setAlpha(1);
+      s.setActive(true).setVisible(true);
+
+      slot.active = true;
+      slot.kind = "debris";
+      slot.life = life;
+      slot.maxLife = life;
+      slot.vx = Math.cos(ang) * spd;
+      slot.vy = Math.sin(ang) * spd * 0.68;
+      slot.drag = 0.93;
+      slot.rotSpeed = (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10);
+      slot.startScale = 1.1;
+      slot.endScale = 0.6;
+      slot.startAlpha = 1;
+      slot.groundY = y + 18;
+      slot.z = 20 + Math.random() * 10;
+      slot.vz = 110 + Math.random() * 70;
+      slot.gravity = 420;
+      slot.bounce = 0.22;
+      slot.smokeTrail = false;
+      slot.trailAcc = 0;
+    }
+  }
+
+  /**
+   * Subtle steppe boot dust puff kicked up on run stride contacts.
+   */
+  footstepDust(x: number, y: number, dirX: number, isStealth: boolean) {
+    const slot = this.allocParticle();
+    const s = slot.sprite;
+    const texKey = this.scene.textures.exists("pavel-dust") ? "pavel-dust" : "smoke";
+    const life = 0.26 + Math.random() * 0.1;
+
+    s.setTexture(texKey);
+    if (isStealth) s.setTint(0x00f5d4);
+    else s.clearTint();
+    s.setBlendMode(isStealth ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
+    s.setOrigin(0.5, 0.5);
+    s.setPosition(x - dirX * 6, y + 32);
+    s.setDepth(Math.max(6, y - 2));
+    s.setRotation((Math.random() - 0.5) * 0.4);
+    s.setFlipX(dirX < 0);
+    s.setScale(0.68);
+    s.setAlpha(isStealth ? 0.55 : 0.62);
+    s.setActive(true).setVisible(true);
+
+    slot.active = true;
+    slot.kind = "smoke";
+    slot.life = life;
+    slot.maxLife = life;
+    slot.vx = -dirX * (22 + Math.random() * 18);
+    slot.vy = -12 - Math.random() * 14;
+    slot.drag = 0.9;
+    slot.rotSpeed = (Math.random() - 0.5) * 2;
+    slot.startScale = 0.68;
+    slot.endScale = 1.25;
+    slot.startAlpha = isStealth ? 0.55 : 0.62;
+    slot.smokeTrail = false;
+  }
+
+  /**
+   * Rising electric cyan / Article 5 gold stealth aura motes around Pavel.
+   */
+  stealthAuraMote(x: number, y: number, stacks: number) {
+    const slot = this.allocParticle();
+    const s = slot.sprite;
+    const isHot = stacks >= 4 && Math.random() < 0.45;
+    const ang = Math.random() * Math.PI * 2;
+    const rad = 14 + Math.random() * 16;
+    const life = 0.36 + Math.random() * 0.24;
+
+    s.setTexture(isHot ? "star" : "spark");
+    s.setTint(isHot ? 0xffd60a : 0x00f5d4);
+    s.setBlendMode(Phaser.BlendModes.ADD);
+    s.setOrigin(0.5, 0.5);
+    s.setPosition(x + Math.cos(ang) * rad, y + 20 + Math.sin(ang) * 8);
+    s.setDepth(y + 12);
+    s.setRotation(Math.random() * Math.PI);
+    s.setFlipX(false);
+    s.setScale(isHot ? 0.65 : 0.52);
+    s.setAlpha(0.88);
+    s.setActive(true).setVisible(true);
+
+    slot.active = true;
+    slot.kind = "spark";
+    slot.life = life;
+    slot.maxLife = life;
+    slot.vx = (Math.random() - 0.5) * 16;
+    slot.vy = -52 - Math.random() * 38;
+    slot.drag = 0.97;
+    slot.rotSpeed = 4;
+    slot.startScale = isHot ? 0.65 : 0.52;
+    slot.endScale = 0.15;
+    slot.startAlpha = 0.88;
+    slot.smokeTrail = false;
+  }
+
+  /**
+   * Golden sunflower petals & emerald leaf flecks fluttering outward cleanly using the zero-GC pool.
+   */
+  rustlingPetals(x: number, y: number, count = 6, burstSpeed = 95) {
+    for (let i = 0; i < count; i++) {
+      const slot = this.allocParticle();
+      const s = slot.sprite;
+      const ang = (i / Math.max(1, count)) * Math.PI * 2 + (Math.random() - 0.5) * 0.65;
+      const spd = burstSpeed * (0.55 + Math.random() * 0.65);
+      const life = 0.48 + Math.random() * 0.34;
+      const color = PETAL_COLORS[i % PETAL_COLORS.length]!;
+      const scale = 0.58 + Math.random() * 0.32;
+
+      s.setTexture(i % 4 === 0 ? "star" : "spark");
+      s.setTint(color);
+      s.setBlendMode(Phaser.BlendModes.NORMAL);
+      s.setOrigin(0.5, 0.5);
+      s.setPosition(x + (Math.random() - 0.5) * 26, y + (Math.random() - 0.5) * 18);
+      s.setDepth(Math.max(12, y + 18));
+      s.setRotation(Math.random() * Math.PI);
+      s.setFlipX(false);
+      s.setScale(scale);
+      s.setAlpha(0.95);
+      s.setActive(true).setVisible(true);
+
+      slot.active = true;
+      slot.kind = "spark";
+      slot.life = life;
+      slot.maxLife = life;
+      slot.vx = Math.cos(ang) * spd;
+      slot.vy = Math.sin(ang) * spd * 0.65 - 24;
+      slot.drag = 0.91;
+      slot.rotSpeed = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 6);
+      slot.startScale = scale;
+      slot.endScale = 0.22;
+      slot.startAlpha = 0.95;
+      slot.smokeTrail = false;
+    }
+  }
+
   floater(x: number, y: number, text: string, color: string, scale = 1, isCrit = false) {
     const t = this.floaters.find((f) => !f.visible);
     if (!t) return;
 
+    const minDx = isCrit || text.length > 12 ? 175 : 84;
+    const stepY = isCrit || text.length > 12 ? 26 : 22;
     let spawnY = y;
-    for (let pass = 0; pass < 5; pass++) {
+    for (let pass = 0; pass < 6; pass++) {
       let crowded = false;
       for (const other of this.floaters) {
         if (!other.visible || other === t) continue;
-        if (Math.abs(other.x - x) < 72 && Math.abs(other.y - spawnY) < 22) {
+        const otherMinDx = other.text.length > 12 ? 175 : 84;
+        if (
+          Math.abs(other.x - x) < Math.max(minDx, otherMinDx) &&
+          Math.abs(other.y - spawnY) < stepY
+        ) {
           crowded = true;
           break;
         }
       }
       if (!crowded) break;
-      spawnY -= 22;
+      spawnY -= stepY;
     }
 
     t.setText(text)

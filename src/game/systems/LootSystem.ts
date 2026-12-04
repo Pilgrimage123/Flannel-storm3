@@ -2,7 +2,13 @@ import * as Phaser from "phaser";
 import { synth } from "../audio";
 import { PASSIVE_MAX_RANK, WEAPONS } from "../catalog";
 import { bus } from "../eventBus";
-import { areAllUpgradesMaxed, nextXpNeed, rollUpgradeOffers } from "../rules";
+import {
+  areAllUpgradesMaxed,
+  HARDCORE_BASE_HP,
+  nextXpNeed,
+  PILSNER_RAGE_SEC,
+  rollUpgradeOffers,
+} from "../rules";
 import type { PassiveId, UpgradeId, UpgradeOffer, WeaponId } from "../types";
 
 export interface LootContext {
@@ -15,6 +21,7 @@ export interface LootContext {
   getMaxBattery(): number;
   getRecharge(): number;
   isAlive(): boolean;
+  dmgMul(): number;
   setHp(hp: number): void;
   setMaxHp(maxHp: number): void;
   setBattery(battery: number): void;
@@ -64,6 +71,7 @@ export class LootSystem {
   rerolls = 2;
   ranks: Record<PassiveId, number> = { lumberjack: 0, pilsner: 0, nafo: 0 };
   private brickT = 0;
+  private vacuumT = 0;
 
   constructor(ctx: LootContext, gems: Phaser.Physics.Arcade.Group, dog: Phaser.GameObjects.Sprite) {
     this.ctx = ctx;
@@ -79,9 +87,14 @@ export class LootSystem {
     this.rerolls = 2;
     this.ranks = { lumberjack: 0, pilsner: 0, nafo: 0 };
     this.brickT = 0;
+    this.vacuumT = 0;
     if (this.dog?.scene) {
       this.dog.setVisible(false);
     }
+  }
+
+  triggerVacuum(seconds = 3.0) {
+    this.vacuumT = Math.max(this.vacuumT, seconds);
   }
 
   spawnGem(x: number, y: number, value: number, keg = false) {
@@ -119,7 +132,8 @@ export class LootSystem {
             existing.setData("v", nextVal);
             if (nextVal >= 20) {
               existing.setTint(0xffd700);
-              existing.setScale(1.25 * (28 / existing.frame.height));
+              const fh = Math.max(1, existing.frame?.height ?? 28);
+              existing.setScale(1.25 * (28 / fh));
             }
             return;
           }
@@ -129,8 +143,8 @@ export class LootSystem {
 
     const s = this.gems.get(x, y, "dogtag") as Phaser.Physics.Arcade.Sprite | null;
     if (!s) {
-      // Direct XP absorption if gem pool is saturated
-      this.addXp(value);
+      // Direct XP absorption if gem pool is saturated (only while run is active)
+      if (this.ctx.isAlive()) this.addXp(value);
       return;
     }
     s.enableBody(true, x, y, true, true);
@@ -145,8 +159,12 @@ export class LootSystem {
   }
 
   tickGems(dt: number) {
-    const magnet =
-      95 + (this.ctx.isStealth() && this.ranks.nafo > 0 ? 160 + this.ranks.nafo * 40 : 0);
+    if (this.vacuumT > 0) this.vacuumT = Math.max(0, this.vacuumT - dt);
+    const baseMagnet =
+      128 +
+      this.ranks.nafo * 34 +
+      (this.ctx.isStealth() && this.ranks.nafo > 0 ? 155 + this.ranks.nafo * 48 : 0);
+    const magnet = this.vacuumT > 0 ? Math.max(baseMagnet, 780) : baseMagnet;
     const magnetSq = magnet * magnet;
     const kids = this.gems.getChildren() as Phaser.Physics.Arcade.Sprite[];
     const px = this.ctx.player.x;
@@ -164,21 +182,29 @@ export class LootSystem {
       // Ultra-fast AABB bounding-box check before square distance
       if (Math.abs(dx) < magnet && Math.abs(dy) < magnet) {
         const dSq = dx * dx + dy * dy;
-        if (idle <= 0 && dSq < magnetSq) {
+        if ((idle <= 0 || this.vacuumT > 0) && dSq < magnetSq) {
           const d = Math.sqrt(dSq) || 1;
           const body = s.body as Phaser.Physics.Arcade.Body;
-          const pull = 280 + (magnet - d) * 1.5;
+          const pull = this.vacuumT > 0 ? 640 : 300 + (magnet - d) * 1.45;
           body.setVelocity((dx / d) * pull, (dy / d) * pull);
         }
 
-        if (dSq < 32 * 32) {
+        if (dSq < 34 * 34) {
           const keg = !!s.getData("keg");
           if (keg) {
             const maxHp = this.ctx.getMaxHp();
-            this.ctx.setHp(Math.min(maxHp, this.ctx.getHp() + maxHp * 0.35));
-            this.ctx.setBattery(this.ctx.getMaxBattery());
-            this.ctx.triggerBeerRage(5);
-            this.ctx.floater(s.x, s.y, "🍺 PILSNER RAGE! x2 FIRE!", "#ffd60a", 1.4, true);
+            const maxBat = this.ctx.getMaxBattery();
+            this.ctx.setHp(Math.min(maxHp, this.ctx.getHp() + Math.round(maxHp * 0.25)));
+            this.ctx.setBattery(Math.min(maxBat, this.ctx.getBattery() + maxBat * 0.6));
+            this.ctx.triggerBeerRage(PILSNER_RAGE_SEC);
+            this.ctx.floater(
+              s.x,
+              s.y,
+              "+ PILSNER RAGE! +25% HP & OVERDRIVE!",
+              "#ffd60a",
+              1.35,
+              true,
+            );
             synth.beerRage();
           } else {
             this.addXp((s.getData("v") as number) || 4);
@@ -203,7 +229,7 @@ export class LootSystem {
     this.level += 1;
     this.xpNeed = nextXpNeed(this.level);
     if (this.level % 4 === 0) this.rerolls += 1;
-    this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 12));
+    this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 9));
     this.choosing = true;
     const offers = this.rollOffers();
     synth.level();
@@ -237,8 +263,9 @@ export class LootSystem {
     if (!this.choosing) return;
     const isAllMaxed = areAllUpgradesMaxed(this.weaponLevelMap(), this.ranks);
     if (isAllMaxed) {
-      this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 40));
-      this.ctx.banner("FIELD RATIONS +40 HP", "#ffd60a");
+      this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 35));
+      this.ctx.triggerBeerRage(3.5);
+      this.ctx.banner("FIELD RATIONS +35 HP & PILSNER RAGE!", "#ffd60a");
     } else {
       const weapon = WEAPONS.find((w) => w.id === id);
       if (weapon) {
@@ -248,14 +275,15 @@ export class LootSystem {
         if (this.ranks[pid] < PASSIVE_MAX_RANK) {
           this.ranks[pid] += 1;
           if (pid === "lumberjack") {
-            const gain = Math.round(110 * 0.25);
+            const gain = Math.round(HARDCORE_BASE_HP * 0.25);
             this.ctx.setMaxHp(this.ctx.getMaxHp() + gain);
-            this.ctx.setHp(this.ctx.getHp() + gain);
+            this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + gain));
           }
           if (pid === "pilsner") {
-            this.ctx.setMaxBattery(this.ctx.getMaxBattery() + 1.5);
-            this.ctx.setRecharge(this.ctx.getRecharge() * 1.25);
-            this.ctx.setBattery(this.ctx.getMaxBattery());
+            const nextMax = this.ctx.getMaxBattery() + 1.1;
+            this.ctx.setMaxBattery(nextMax);
+            this.ctx.setRecharge(this.ctx.getRecharge() * 1.2);
+            this.ctx.setBattery(Math.min(nextMax, this.ctx.getBattery() + nextMax * 0.6));
           }
           if (pid === "nafo") this.dog.setVisible(true);
         }
@@ -267,7 +295,7 @@ export class LootSystem {
       this.level += 1;
       this.xpNeed = nextXpNeed(this.level);
       if (this.level % 4 === 0) this.rerolls += 1;
-      this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 8));
+      this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 7));
       this.ctx.pushStats();
       bus.emit("trigger-level-up", this.rollOffers());
       synth.level();
@@ -285,27 +313,30 @@ export class LootSystem {
     const faceX = this.ctx.getFaceX();
     const tx = this.ctx.player.x - faceX * 36;
     const ty = this.ctx.player.y + 18;
-    this.dog.x += (tx - this.dog.x) * Math.min(1, dt * 6);
-    this.dog.y += (ty - this.dog.y) * Math.min(1, dt * 6);
+    this.dog.x += (tx - this.dog.x) * Math.min(1, dt * 6.5);
+    this.dog.y += (ty - this.dog.y) * Math.min(1, dt * 6.5);
     this.dog.setDepth(this.dog.y);
     this.dog.setFlipX(faceX < 0);
     this.brickT -= dt;
     if (this.brickT <= 0) {
-      this.brickT = Math.max(0.45, 1.3 - this.ranks.nafo * 0.2);
-      const target = this.ctx.findNearestEnemy(this.dog.x, this.dog.y, false);
+      this.brickT = Math.max(0.42, 1.15 - this.ranks.nafo * 0.22);
+      const target = this.ctx.findNearestEnemy(this.dog.x, this.dog.y, true);
       if (target) {
         const ang = Math.atan2(target.y - this.dog.y, target.x - this.dog.x);
+        const brickDmg = (14 + this.ranks.nafo * 7) * this.ctx.dmgMul();
+        const pierce = this.ranks.nafo >= 2 ? 2 : 1;
+        const aoe = this.ranks.nafo >= 3 ? 38 : this.ranks.nafo >= 2 ? 24 : 0;
         this.ctx.shoot(
           this.dog.x,
           this.dog.y,
           ang,
-          260,
-          8 + this.ranks.nafo * 4,
-          1,
+          310,
+          brickDmg,
+          pierce,
           false,
           "brick",
-          1.2,
-          0,
+          1.3,
+          aoe,
         );
       }
     }

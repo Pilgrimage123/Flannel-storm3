@@ -38,7 +38,12 @@ class FxPen {
 
   rect(x: number, y: number, w: number, h: number, color: string) {
     this.ctx.fillStyle = color;
-    this.ctx.fillRect(Math.round(x) * this.s, Math.round(y) * this.s, Math.round(w) * this.s, Math.round(h) * this.s);
+    this.ctx.fillRect(
+      Math.round(x) * this.s,
+      Math.round(y) * this.s,
+      Math.round(w) * this.s,
+      Math.round(h) * this.s,
+    );
   }
 
   disc(cx: number, cy: number, r: number, color: string, outline?: string) {
@@ -293,7 +298,13 @@ function drawFireballFrames(
         pen.px(cx - 1, cy + 2, pal.accent);
         for (let i = 0; i < 7; i++) {
           const a = (i / 7) * Math.PI * 2 + 0.4;
-          pen.rect(cx + Math.cos(a) * baseR * 0.82, cy + Math.sin(a) * baseR * 0.82, 2, 2, pal.accent);
+          pen.rect(
+            cx + Math.cos(a) * baseR * 0.82,
+            cy + Math.sin(a) * baseR * 0.82,
+            2,
+            2,
+            pal.accent,
+          );
         }
       } else if (frame === 4) {
         // Frame 4: Drifting dithered smoke puffs with sparse ember flecks
@@ -406,7 +417,13 @@ function drawGeyserFrames(textures: Phaser.Textures.TextureManager) {
           const t = row / 26;
           const w = Math.max(3, Math.round(9 - t * 4 + Math.sin(t * 5) * 2));
           pen.rect(cx - Math.floor(w / 2) - 1, groundY - row - 4, w + 2, 2, INK);
-          pen.rect(cx - Math.floor(w / 2), groundY - row - 4, w, 2, row < 12 ? "#ff8c00" : "#5c4732");
+          pen.rect(
+            cx - Math.floor(w / 2),
+            groundY - row - 4,
+            w,
+            2,
+            row < 12 ? "#ff8c00" : "#5c4732",
+          );
         }
         pen.disc(cx, groundY - 28, 7, "#4a3828", INK);
         pen.disc(cx, groundY - 12, 6, "#fff3a1");
@@ -444,14 +461,150 @@ function drawGeyserFrames(textures: Phaser.Textures.TextureManager) {
   }
 }
 
+/** Iconic 6-frame 16-bit Small Atomic Mushroom Cloud eruption (`exp_nuke_0..5`) */
+function drawNukeMushroomFrames(textures: Phaser.Textures.TextureManager) {
+  const W = 128;
+  const H = 148;
+  const cx = W / 4; // 32 logical
+  const groundY = H / 2 - 14; // 60 logical
+
+  for (let frame = 0; frame < 6; frame++) {
+    paintTex(textures, `exp_nuke_${frame}`, W, H, (ctx) => {
+      const pen = new FxPen(ctx, 2);
+
+      if (frame === 0) {
+        // Frame 0: Blinding thermal flash sphere + ground Mach stem flash
+        pen.ellipse(cx, groundY, 24, 9, "#d9f99d");
+        pen.ellipse(cx, groundY - 2, 18, 7, "#ffffff");
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          pen.ray(cx, groundY - 10, ang, i % 2 === 0 ? 22 : 16, 3, "#bef264");
+        }
+        pen.disc(cx, groundY - 12, 15, "#facc15", INK);
+        pen.disc(cx, groundY - 12, 11, "#fef08a");
+        pen.disc(cx, groundY - 12, 7, "#ffffff");
+      } else if (frame === 1) {
+        // Frame 1: Rising plasma fireball + hot vertical stem lifting off the steppe
+        pen.ellipse(cx, groundY, 26, 9, "#365314");
+        pen.ellipse(cx, groundY, 22, 7, "#ff6b00");
+        pen.ellipse(cx, groundY - 1, 15, 5, "#fef08a");
+        // Glowing nuclear stem
+        pen.rect(cx - 6, groundY - 28, 12, 26, INK);
+        pen.rect(cx - 5, groundY - 27, 10, 24, "#ff5400");
+        pen.rect(cx - 3, groundY - 26, 6, 22, "#facc15");
+        pen.rect(cx - 1, groundY - 25, 2, 20, "#ffffff");
+        // Rising incandescent mushroom dome
+        pen.disc(cx - 9, groundY - 28, 9, "#dc2626", INK);
+        pen.disc(cx + 9, groundY - 28, 9, "#dc2626", INK);
+        pen.disc(cx, groundY - 33, 13, "#ff6b00", INK);
+        pen.disc(cx, groundY - 33, 9, "#facc15");
+        pen.disc(cx, groundY - 34, 5, "#ffffff");
+        // Early condensation ring around stem
+        pen.ellipse(cx, groundY - 16, 13, 3, "#e2f8ff");
+      } else if (frame === 2) {
+        // Frame 2: Iconic full Small Atomic Mushroom Cloud with glowing Wilson vapor collar!
+        // Ground base surge ring
+        pen.ellipse(cx, groundY + 1, 28, 9, "#2d2824");
+        pen.ellipse(cx, groundY, 22, 7, "#b45309");
+        pen.ellipse(cx, groundY - 1, 14, 4, "#facc15");
+
+        // Tapered fiery column stem
+        for (let row = 0; row < 34; row++) {
+          const t = row / 34;
+          const halfW = Math.max(3, Math.round(7 - t * 2 + Math.sin(t * 6) * 1.4));
+          const sy = groundY - row - 2;
+          pen.rect(cx - halfW - 1, sy, halfW * 2 + 2, 2, INK);
+          pen.rect(cx - halfW, sy, halfW * 2, 2, row < 14 ? "#ea580c" : "#7c2d12");
+          if (halfW >= 4) {
+            pen.rect(cx - halfW + 2, sy, (halfW - 2) * 2, 2, row < 20 ? "#facc15" : "#ff6b00");
+          }
+          if (row < 16) pen.px(cx, sy, "#fef08a");
+        }
+
+        // White Wilson condensation vapor ring encircling the stem!
+        pen.ellipse(cx, groundY - 22, 18, 4, INK);
+        pen.ellipse(cx, groundY - 22, 16, 3, "#f8fafc");
+        pen.ellipse(cx, groundY - 23, 12, 2, "#bef264");
+
+        // Massive billowing mushroom cap (outer dark red-orange -> glowing yellow/lime core)
+        pen.disc(cx - 14, groundY - 37, 10, "#991b1b", INK);
+        pen.disc(cx + 14, groundY - 37, 10, "#991b1b", INK);
+        pen.disc(cx - 7, groundY - 43, 12, "#dc2626", INK);
+        pen.disc(cx + 7, groundY - 43, 12, "#dc2626", INK);
+        pen.disc(cx, groundY - 45, 14, "#ea580c", INK);
+
+        // Glowing hot mushroom dome interior & radioactive lime highlights
+        pen.disc(cx - 12, groundY - 37, 7, "#ff6b00");
+        pen.disc(cx + 12, groundY - 37, 7, "#ff6b00");
+        pen.disc(cx, groundY - 43, 11, "#ff9e00");
+        pen.disc(cx, groundY - 45, 8, "#facc15");
+        pen.ditherDisc(cx, groundY - 47, 7, "#fef08a", "#bef264");
+        pen.disc(cx, groundY - 46, 4, "#ffffff");
+
+        // Underside rim shadow for 3D mushroom cap depth
+        pen.ellipse(cx, groundY - 31, 16, 3, "#450a0a");
+        pen.ellipse(cx, groundY - 32, 11, 2, "#facc15");
+      } else if (frame === 3) {
+        // Frame 3: Towering billowing mushroom cap turning smoky with glowing orange underside
+        pen.ellipse(cx, groundY + 1, 27, 8, "#33382e");
+        pen.ditherDisc(cx, groundY - 2, 13, "#7c2d12", "#33382e");
+
+        // Darkening rising stem
+        pen.rect(cx - 6, groundY - 38, 12, 36, INK);
+        pen.rect(cx - 5, groundY - 37, 10, 35, "#3f4638");
+        pen.ditherDisc(cx, groundY - 18, 6, "#ea580c", "#3f4638");
+
+        // Expanding wispy Wilson ring
+        pen.ellipse(cx, groundY - 26, 21, 3, "#cbd5e1");
+        pen.ellipse(cx, groundY - 26, 15, 2, "#ecfccb");
+
+        // Tall smoky + ember-lit mushroom cap
+        pen.disc(cx - 15, groundY - 41, 10, "#374151", INK);
+        pen.disc(cx + 15, groundY - 41, 10, "#374151", INK);
+        pen.disc(cx - 8, groundY - 48, 12, "#4b5563", INK);
+        pen.disc(cx + 8, groundY - 48, 12, "#4b5563", INK);
+        pen.disc(cx, groundY - 50, 14, "#6b7280", INK);
+        // Incandescent pockets inside cap
+        pen.ditherDisc(cx - 9, groundY - 42, 7, "#ff6b00", "#374151");
+        pen.ditherDisc(cx + 9, groundY - 42, 7, "#ff6b00", "#374151");
+        pen.ditherDisc(cx, groundY - 47, 9, "#facc15", "#ea580c");
+        pen.ditherDisc(cx, groundY - 50, 6, "#bef264", "#facc15");
+      } else if (frame === 4) {
+        // Frame 4: Drifting grey-olive nuclear mushroom cloud with sparse lime-orange embers
+        pen.ditherDisc(cx, groundY - 12, 7, "#4b5563", null);
+        pen.ditherDisc(cx, groundY - 26, 6, "#4b5563", "#374151");
+        pen.ditherDisc(cx - 15, groundY - 45, 10, "#4b5563", "#374151");
+        pen.ditherDisc(cx + 15, groundY - 45, 10, "#4b5563", "#374151");
+        pen.ditherDisc(cx, groundY - 52, 13, "#6b7280", "#4b5563");
+        pen.ditherDisc(cx, groundY - 49, 7, "#bef264", null);
+        pen.px(cx - 8, groundY - 43, "#ff6b00");
+        pen.px(cx + 9, groundY - 45, "#facc15");
+      } else {
+        // Frame 5: Fading upper radioactive cloud wisps
+        pen.ditherDisc(cx - 16, groundY - 49, 8, "#6b7280", null);
+        pen.ditherDisc(cx + 16, groundY - 49, 8, "#6b7280", null);
+        pen.ditherDisc(cx, groundY - 55, 10, "#9ca3af", null);
+        pen.ditherDisc(cx, groundY - 53, 5, "#d9f99d", null);
+      }
+    });
+  }
+}
+
 function drawShockwaves(textures: Phaser.Textures.TextureManager) {
-  const rings: Array<{ key: string; outer: string; inner: string; dashed?: boolean; jagged?: boolean }> = [
+  const rings: Array<{
+    key: string;
+    outer: string;
+    inner: string;
+    dashed?: boolean;
+    jagged?: boolean;
+  }> = [
     { key: "ring_fire", outer: "#ff9e00", inner: "#fff3b0" },
     { key: "ring_dust", outer: "#c2a878", inner: "#ffbe0b", dashed: true },
     { key: "ring_emp", outer: "#00f5d4", inner: "#ffffff", jagged: true },
     { key: "ring_flannel", outer: "#e63946", inner: "#ffd60a", dashed: true },
     { key: "ring_toxic", outer: "#39ff14", inner: "#ff0054", jagged: true },
     { key: "ring_air", outer: "#72efdd", inner: "#ffffff" },
+    { key: "ring_nuke", outer: "#bef264", inner: "#ffffff", jagged: true },
   ];
 
   // Crisp high-res 256x256 pixel rings so large shockwaves never look overly blocky
@@ -670,6 +823,7 @@ export function installExplosionTextures(textures: Phaser.Textures.TextureManage
   drawFireballFrames(textures, "pop", PAL_POP, "pop");
   drawStarburstFrames(textures);
   drawGeyserFrames(textures);
+  drawNukeMushroomFrames(textures);
   drawShockwaves(textures);
   drawCraters(textures);
   drawDebrisAndFlash(textures);

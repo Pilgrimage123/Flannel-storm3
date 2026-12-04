@@ -1,4 +1,7 @@
 import type * as Phaser from "phaser";
+import type { MechAttackKind, MechPhase } from "./mechBoss";
+import type { MissionId } from "./missions";
+import type { VolokovAttackKind, VolokovPhase } from "./volokovBoss";
 
 export type WeaponId = "bren" | "artillery" | "drone" | "moto" | "mlrs";
 export type PassiveId = "lumberjack" | "pilsner" | "nafo";
@@ -19,10 +22,11 @@ export type UpgradeOffer = {
 
 export type BossInfo = {
   name: string;
-  kind: "boss" | "prigozhin";
+  kind: "boss" | "prigozhin" | "general" | "mech" | "volokov";
   hp: number;
   maxHp: number;
   isFinale: boolean;
+  extraCount?: number;
 };
 
 export type Stats = {
@@ -36,27 +40,56 @@ export type Stats = {
   battery: number;
   maxBattery: number;
   stealth: boolean;
+  stealthCd: number;
+  stealthMaxCd: number;
   overcharge: number;
   multiplier: number;
   wave: number;
-  nextBoss: number;
+  nextBoss: number | null;
+  nextBossLabel?: string;
   activeBoss?: BossInfo | null;
+  missionId: MissionId;
+  missionTitle: string;
+  missionObjectiveLabel: string;
+  missionProgress: number;
+  missionTarget: number;
+  missionSpawned: number;
+  endless?: boolean;
   ambush: number;
   weapons: WeaponId[];
+  weaponRanks: Partial<Record<WeaponId, number>>;
+  passiveRanks: Record<PassiveId, number>;
   combo: number;
   maxCombo: number;
   beerRage: number;
   rerolls: number;
+  panickedCount?: number;
+  inSunflower?: boolean;
+  sunflowerCount?: number;
+  liberatedFlags?: number;
+  totalFlags?: number;
+  inRallyAura?: boolean;
+  capturingFlagName?: string | null;
+  capturingFlagPct?: number;
+  /** Normalized [0..1] blinding cigarette smoke intensity from General Volokov */
+  smokeBlind?: number;
 };
 
 export type RunResult = {
   time: number;
   kills: number;
+  killsDelta?: number;
+  endlessContinuation?: boolean;
   level: number;
   wave: number;
   maxCombo: number;
   rankTitle: string;
   victory?: boolean;
+  missionId?: MissionId;
+  missionTitle?: string;
+  missionObjectiveLabel?: string;
+  missionProgress?: number;
+  missionTarget?: number;
 };
 
 export type SaveData = {
@@ -69,6 +102,8 @@ export type SaveData = {
   runs: number;
   muted: boolean;
   shake: boolean;
+  unlockedMission?: number;
+  completedMissions?: number[];
 };
 
 export type Kind =
@@ -83,7 +118,11 @@ export type Kind =
   | "riot"
   | "kamikaze"
   | "dog"
-  | "prigozhin";
+  | "bear"
+  | "general"
+  | "prigozhin"
+  | "mech"
+  | "volokov";
 
 export type EData = {
   kind: Kind;
@@ -100,9 +139,58 @@ export type EData = {
   aim: number;
   hitCd: number;
   slamCd?: number;
+  slamWindup?: number;
+  slamTargetX?: number;
+  slamTargetY?: number;
+  rocketCd?: number;
+  rocketWindup?: number;
+  rocketTargetX?: number;
+  rocketTargetY?: number;
+  vulcanCd?: number;
+  vulcanWindup?: number;
+  vulcanBurstLeft?: number;
+  vulcanShotCd?: number;
+  vulcanAim?: number;
+  mechPhase?: MechPhase;
+  mechAttackCd?: number;
+  mechAttackIdx?: number;
+  mechLastAttack?: MechAttackKind;
+  mechActiveAttack?: MechAttackKind | null;
+  nukeWindup?: number;
+  nukeWindupMax?: number;
+  tableSlamWindup?: number;
+  tableSlamWindupMax?: number;
+  tableSlamX?: number;
+  tableSlamY?: number;
+  novaWindup?: number;
+  novaWindupMax?: number;
+  volokovPhase?: VolokovPhase;
+  volokovAttackCd?: number;
+  volokovAttackIdx?: number;
+  volokovLastAttack?: VolokovAttackKind;
+  volokovActiveAttack?: VolokovAttackKind | null;
+  volokovWindup?: number;
+  volokovWindupMax?: number;
+  volokovDashLeft?: number;
+  volokovDashShotCd?: number;
+  volokovDashVx?: number;
+  volokovDashVy?: number;
   summonCd?: number;
   phraseCd?: number;
   enraged?: boolean;
+  panicT?: number;
+  panicSourceX?: number;
+  panicSourceY?: number;
+  panicStampedeCd?: number;
+  panicLootDropped?: boolean;
+  cmdBoosted?: boolean;
+  cmdShoutCd?: number;
+  rallyFxCd?: number;
+  rallyFloaterCount?: number;
+  rallyPulseT?: number;
+  missionTarget?: boolean;
+  missionTargetName?: string;
+  missionTargetIdx?: number;
 };
 
 export type BData = {

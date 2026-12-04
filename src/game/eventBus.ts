@@ -1,8 +1,9 @@
+import type { MissionId } from "./missions";
 import type { RunResult, Stats, UpgradeId, UpgradeOffer } from "./types";
 
 export type BusMap = {
   "engine-ready": null;
-  deploy: null;
+  deploy: MissionId | null;
   quit: null;
   "stats-update": Stats;
   "trigger-level-up": UpgradeOffer[];

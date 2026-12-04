@@ -1,3 +1,4 @@
+import { computeUnlockedMissionAfterRun, MISSIONS } from "./missions";
 import type { RunResult, SaveData } from "./types";
 
 const KEY = "flannel-storm-v1";
@@ -12,10 +13,24 @@ const empty = (): SaveData => ({
   runs: 0,
   muted: false,
   shake: true,
+  unlockedMission: MISSIONS.length,
+  completedMissions: [],
 });
 
 function sanitizeNum(n: unknown, fallback: number): number {
   return typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+function sanitizeCompletedMissions(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const validIds = new Set<number>(MISSIONS.map((m) => m.id));
+  const out = new Set<number>();
+  for (const item of raw) {
+    if (typeof item === "number" && validIds.has(item)) {
+      out.add(item);
+    }
+  }
+  return Array.from(out).sort((a, b) => a - b);
 }
 
 export function loadSave(): SaveData {
@@ -25,6 +40,7 @@ export function loadSave(): SaveData {
     if (!raw) return empty();
     const parsed = JSON.parse(raw) as Partial<SaveData>;
     if (parsed.version !== 1) return empty();
+    const unlockedMission = MISSIONS.length;
     return {
       version: 1,
       bestTime: sanitizeNum(parsed.bestTime, 0),
@@ -35,6 +51,8 @@ export function loadSave(): SaveData {
       runs: sanitizeNum(parsed.runs, 0),
       muted: typeof parsed.muted === "boolean" ? parsed.muted : false,
       shake: typeof parsed.shake === "boolean" ? parsed.shake : true,
+      unlockedMission,
+      completedMissions: sanitizeCompletedMissions(parsed.completedMissions),
     };
   } catch {
     return empty();
@@ -52,12 +70,26 @@ export function writeSave(data: SaveData) {
 
 export function recordRun(result: RunResult): SaveData {
   const data = loadSave();
-  data.runs += 1;
-  data.totalKills += Math.max(0, result.kills || 0);
+  if (!result.endlessContinuation) {
+    data.runs += 1;
+  }
+  const killsToAdd = Math.max(0, (result.killsDelta ?? result.kills) || 0);
+  data.totalKills += killsToAdd;
   data.bestTime = Math.max(data.bestTime, Math.max(0, result.time || 0));
   data.bestLevel = Math.max(data.bestLevel, Math.max(0, result.level || 0));
   data.bestWave = Math.max(data.bestWave, Math.max(0, result.wave || 0));
   data.bestCombo = Math.max(data.bestCombo, Math.max(0, result.maxCombo || 0));
+  const missionId = result.missionId ?? 1;
+  data.unlockedMission = computeUnlockedMissionAfterRun(
+    data.unlockedMission ?? MISSIONS.length,
+    missionId,
+    !!result.victory,
+  );
+  if (result.victory) {
+    const completed = new Set<number>(data.completedMissions ?? []);
+    completed.add(missionId);
+    data.completedMissions = Array.from(completed).sort((a, b) => a - b);
+  }
   writeSave(data);
   return data;
 }

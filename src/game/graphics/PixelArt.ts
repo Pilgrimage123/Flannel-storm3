@@ -6,6 +6,9 @@
  * with integer scaling, rich retro palettes, and walk-cycle frames.
  */
 
+import { buildEnemyStandaloneCanvas, type EnemySpriteKey } from "./EnemySpriteBuilder";
+import { buildK9StandaloneCanvas } from "./K9SpriteBuilder";
+
 export class PixelCanvas {
   readonly width: number;
   readonly height: number;
@@ -178,23 +181,49 @@ export function buildPixelHeroFrame(frame: 0 | 1, isLoud: boolean): HTMLCanvasEl
   g.rect(20, 17 + bob, 3, 4, cSkin);
   g.rect(19, 20 + bob, 3, 3, cSkinShadow);
 
-  // 5. WEAPON (CZ BREN 2)
-  g.rect(14, 19 + bob, 11, 3, cGun);
-  g.rect(16, 18 + bob, 7, 2, cGunLight);
-  g.rect(25, 20 + bob, 3, 1, cGunLight);
-  g.rect(17, 22 + bob, 2, 4, "#18181b");
-  g.rect(18, 16 + bob, 3, 2, cGun);
-  g.set(19, 16 + bob, cSight);
+  // 5. WEAPON (Authentic Czech Military CZ BREN 2 5.56mm Modular Assault Rifle)
+  // Folding waffle polymer buttstock & raised cheek riser
+  g.rect(10, 19 + bob, 3, 3, "#18181b");
+  g.set(11, 18 + bob, cGunLight);
+  g.set(11, 20 + bob, "#09090b"); // stock skeletonized recess
+  // Monolithic slab-sided upper receiver & continuous flat-top Picatinny rail
+  g.rect(13, 18 + bob, 11, 3, cGun);
+  for (let rx = 13; rx <= 23; rx++) {
+    g.set(rx, 17 + bob, rx % 2 === 1 ? "#94a3b8" : "#334155"); // Picatinny rail teeth
+  }
+  // Ejection port silver bolt carrier + forward non-reciprocating charging handle
+  g.rect(16, 18 + bob, 2, 1, "#cbd5e1");
+  g.set(20, 18 + bob, "#f8fafc");
+  // Holographic Meopta / EOTech reflex optic on top rail
+  g.rect(15, 15 + bob, 4, 2, "#18181b");
+  g.rect(16, 15 + bob, 2, 1, cGunLight);
+  g.set(17, 16 + bob, isLoud ? cSight : "#00f5d4");
+  // Ventilated M-LOK handguard with oblong horizontal cooling slots & protruding gas block
+  g.rect(20, 18 + bob, 4, 3, cGunLight);
+  g.set(21, 19 + bob, "#09090b"); // M-LOK vent slot 1
+  g.set(23, 19 + bob, "#09090b"); // M-LOK vent slot 2
+  g.set(24, 18 + bob, "#94a3b8"); // Protruding gas regulator block
+  // Flared 15-degree angled polymer magwell & curved 30-round 5.56mm magazine
+  g.rect(17, 21 + bob, 3, 1, cGunLight); // flared magwell skirt
+  g.rect(17, 22 + bob, 2, 2, "#18181b");
+  g.rect(18, 24 + bob, 2, 2, "#18181b"); // forward magazine curve
+  g.set(18, 23 + bob, "#fbbf24"); // translucent mag window brass glint
 
   if (isLoud) {
+    // Cold-hammer-forged barrel + CZ BREN 2 3-prong open-tine flash hider
+    g.rect(24, 19 + bob, 3, 2, "#18181b");
+    g.set(26, 19 + bob, "#94a3b8"); // upper flash hider prong
+    g.set(26, 20 + bob, "#64748b"); // lower flash hider prong
     if (frame === 1) {
-      g.set(28, 20 + bob, "#fde047");
-      g.rect(29, 19 + bob, 2, 3, "#f97316");
+      g.set(27, 19 + bob, "#fde047");
+      g.rect(27, 18 + bob, 1, 3, "#f97316");
     }
   } else {
-    // Carbon suppressor
-    g.rect(25, 19 + bob, 4, 3, "#18181b");
-    g.rect(25, 20 + bob, 4, 1, "#3f3f46");
+    // Quick-detach GIS / Rotex tactical suppressor with cyan Flannel Stealth heat band
+    g.rect(24, 18 + bob, 4, 3, "#0f172a");
+    g.rect(24, 18 + bob, 4, 1, "#334155");
+    g.set(25, 19 + bob, "#00f5d4");
+    g.set(25, 20 + bob, "#00f5d4");
   }
 
   // 6. LEGS & COMBAT BOOTS
@@ -232,225 +261,21 @@ export function buildPixelHeroFrame(frame: 0 | 1, isLoud: boolean): HTMLCanvasEl
  * Dimensions: 28x34 (scaled 2x -> 56x68)
  */
 export function buildPixelConscriptFrame(frame: 0 | 1): HTMLCanvasElement {
-  const g = new PixelCanvas(28, 34, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cHelmet = "#4d5d36";
-  const cHelmetHigh = "#6f824e";
-  const cRust = "#9a3412";
-  const cBandage = "#f1f5f9";
-  const cSkin = "#e2a478";
-  const cSkinDirt = "#78350f";
-
-  const cEmr = "#3a4d2c";
-  const cEmrDark = "#24331a";
-
-  const cTelWhite = "#f8fafc";
-  const cTelBlue = "#0284c7";
-
-  const cTrackNavy = "#1e293b";
-  const cTrackStripe = "#f8fafc";
-  const cBoot = "#18181b";
-  const cSneaker = "#475569";
-
-  const cBrushHandle = "#38bdf8";
-  const cBrushHead = "#ffffff";
-  const cBrushShadow = "#94a3b8";
-
-  // 1. TOILET BRUSH
-  const brushTilt = frame === 0 ? 0 : 1;
-  g.rect(20 + brushTilt, 2, 2, 9, cBrushHandle);
-  g.rect(19 + brushTilt, 1, 4, 3, cBrushHead);
-  g.rect(19 + brushTilt, 3, 4, 1, cBrushShadow);
-
-  // 2. HELMET SSh-68
-  g.rect(8, 2 + bob, 12, 6, cHelmet);
-  g.rect(9, 1 + bob, 10, 2, cHelmetHigh);
-  g.set(15, 3 + bob, cRust);
-  g.set(16, 4 + bob, cRust);
-  g.rect(7, 7 + bob, 14, 2, cBandage);
-  g.set(11, 7 + bob, "#cbd5e1");
-
-  // 3. FACE
-  g.rect(9, 8 + bob, 10, 4, cSkin);
-  g.set(11, 9 + bob, "#ffffff");
-  g.set(12, 9 + bob, "#0f172a");
-  g.set(15, 9 + bob, "#ffffff");
-  g.set(16, 9 + bob, "#0f172a");
-  g.set(13, 10 + bob, cSkinDirt);
-  g.rect(11, 11 + bob, 6, 1, "#451a03");
-
-  // 4. TORSO & TELNYASHKA & EMR JACKET
-  g.rect(7, 12 + bob, 14, 10, cEmr);
-  g.rect(7, 13 + bob, 3, 8, cEmrDark);
-  g.rect(18, 13 + bob, 3, 8, cEmrDark);
-
-  g.rect(11, 12 + bob, 6, 7, cTelWhite);
-  g.rect(11, 13 + bob, 6, 1, cTelBlue);
-  g.rect(11, 15 + bob, 6, 1, cTelBlue);
-  g.rect(11, 17 + bob, 6, 1, cTelBlue);
-
-  g.rect(19, 14 + bob, 3, 3, "#ffffff");
-  g.set(20, 15 + bob, "#0a0e0a");
-
-  g.rect(10, 16 + bob, 2, 3, "#ff7700");
-  g.set(10, 17 + bob, "#111111");
-
-  // 5. WEAPON: AK-74 with Blue Isolenta
-  g.rect(15, 17 + bob, 10, 2, "#451a03");
-  g.rect(21, 16 + bob, 4, 1, "#27272a");
-  g.rect(18, 19 + bob, 3, 4, "#78350f");
-  g.rect(18, 20 + bob, 3, 2, "#0284c7");
-
-  // 6. TRACKSUIT PANTS & SNEAKERS
-  const legY = 22 + bob;
-  if (frame === 0) {
-    g.rect(8, legY, 5, 8, cTrackNavy);
-    g.rect(8, legY, 1, 8, cTrackStripe);
-    g.rect(7, legY + 8, 6, 3, cSneaker);
-    g.rect(7, legY + 10, 6, 1, "#ffffff");
-
-    g.rect(15, legY, 5, 8, cTrackNavy);
-    g.rect(19, legY, 1, 8, cTrackStripe);
-    g.rect(15, legY + 8, 6, 3, cBoot);
-    g.rect(15, legY + 10, 6, 1, "#52525b");
-  } else {
-    g.rect(7, legY, 5, 7, cTrackNavy);
-    g.rect(7, legY, 1, 7, cTrackStripe);
-    g.rect(6, legY + 7, 6, 3, cSneaker);
-    g.rect(6, legY + 9, 6, 1, "#ffffff");
-
-    g.rect(16, legY, 5, 8, cTrackNavy);
-    g.rect(20, legY, 1, 8, cTrackStripe);
-    g.rect(16, legY + 8, 6, 3, cBoot);
-    g.rect(16, legY + 10, 6, 1, "#52525b");
-  }
-
-  g.addOutline("#10140e");
-  return g.toCanvas();
+  return buildEnemyStandaloneCanvas("conscript", frame);
 }
 
 /**
  * 3. TikTok Battalion Streamer (`tiktok`)
- * Dimensions: 28x35 (scaled 2x -> 56x70)
  */
 export function buildPixelTikTokFrame(frame: 0 | 1): HTMLCanvasElement {
-  const g = new PixelCanvas(28, 35, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cBlack = "#18181b";
-  const cVest = "#27272a";
-  const cGold = "#fbbf24";
-  const cGoldDark = "#b45309";
-  const cSkin = "#d97706";
-  const cRingPink = "#f43f5e";
-  const cRingCyan = "#06b6d4";
-  const cRedPrada = "#ef4444";
-
-  // 1. SELFIE STICK & RING LIGHT
-  const ringY = 1 + bob;
-  g.rect(4, ringY, 6, 6, cRingPink);
-  g.rect(5, ringY + 1, 4, 4, "#ffffff");
-  g.rect(6, ringY + 2, 2, 2, cRingCyan);
-  g.set(6, ringY + 2, "#18181b");
-  g.set(7, ringY + 2, "#ef4444");
-  g.rect(7, ringY + 6, 2, 8, "#94a3b8");
-
-  // 2. HEAD & CLOUT GLASSES & CHIN BEARD
-  g.rect(12, 3 + bob, 9, 4, cBlack);
-  g.rect(12, 7 + bob, 4, 3, cGold);
-  g.rect(17, 7 + bob, 4, 3, cGold);
-  g.rect(13, 8 + bob, 2, 2, "#09090b");
-  g.rect(18, 8 + bob, 2, 2, "#09090b");
-  g.set(16, 9 + bob, cSkin);
-  g.rect(12, 10 + bob, 9, 4, cBlack);
-  g.rect(13, 13 + bob, 7, 2, cBlack);
-
-  // 3. DESIGNER TACTICAL VEST & GOLD CHAIN
-  g.rect(10, 13 + bob, 11, 9, cVest);
-  g.rect(12, 14 + bob, 7, 8, cBlack);
-  g.rect(13, 14 + bob, 5, 2, cGold);
-  g.set(15, 16 + bob, cGold);
-
-  // 4. SOLID GOLD AK-74
-  g.rect(18, 16 + bob, 8, 3, cGold);
-  g.rect(20, 15 + bob, 5, 1, cGoldDark);
-  g.rect(22, 19 + bob, 2, 4, cGoldDark);
-  g.set(26, 17 + bob, "#fef08a");
-
-  // 5. SLIM BLACK CARGO PANTS & PRADA COMBAT BOOTS WITH RED SOLE
-  const legY = 23 + bob;
-  if (frame === 0) {
-    g.rect(10, legY, 4, 8, cBlack);
-    g.rect(10, legY + 8, 4, 3, "#18181b");
-    g.rect(9, legY + 10, 6, 1, cRedPrada);
-
-    g.rect(16, legY, 4, 8, cBlack);
-    g.rect(16, legY + 8, 4, 3, "#18181b");
-    g.rect(15, legY + 10, 6, 1, cRedPrada);
-  } else {
-    g.rect(9, legY, 4, 7, cBlack);
-    g.rect(9, legY + 7, 4, 3, "#18181b");
-    g.rect(8, legY + 9, 6, 1, cRedPrada);
-
-    g.rect(17, legY, 4, 8, cBlack);
-    g.rect(17, legY + 8, 4, 3, "#18181b");
-    g.rect(16, legY + 10, 6, 1, cRedPrada);
-  }
-
-  g.addOutline("#10140e");
-  return g.toCanvas();
+  return buildEnemyStandaloneCanvas("tiktok", frame);
 }
 
 /**
  * 4. Storm-Scooter Assault Rider (`scooter`)
- * Dimensions: 36x36 (scaled 2x -> 72x72)
  */
 export function buildPixelScooterFrame(frame: 0 | 1): HTMLCanvasElement {
-  const g = new PixelCanvas(36, 36, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cScooter = "#334155";
-  const cNeonBlue = "#00f0ff";
-  const cTire = "#0f172a";
-  const cRpgGreen = "#3f6212";
-  const cRpgCopper = "#ea580c";
-  const cTapeBlue = "#0284c7";
-  const cHelmet = "#4d5d36";
-  const cTrackNavy = "#1e293b";
-
-  g.rect(12, 6 + bob, 8, 5, cHelmet);
-  g.rect(13, 5 + bob, 6, 2, "#6f824e");
-  g.rect(15, 9 + bob, 5, 3, "#e2a478");
-  g.set(18, 10 + bob, "#ffffff");
-  g.set(19, 10 + bob, "#09090b");
-  g.rect(10, 11 + bob, 9, 7, cTrackNavy);
-  g.rect(17, 12 + bob, 6, 3, cTrackNavy);
-
-  g.rect(22, 13, 2, 14, cScooter);
-  g.rect(20, 10, 8, 3, cRpgGreen);
-  g.rect(27, 9, 3, 5, cRpgGreen);
-  g.rect(30, 10, 3, 3, cRpgCopper);
-  g.rect(22, 9, 2, 6, cTapeBlue);
-
-  g.rect(6, 26, 20, 3, cScooter);
-  g.rect(7, 29, 18, 2, cNeonBlue);
-
-  g.rect(3, 24, 6, 6, cTire);
-  g.rect(4, 25, 4, 4, "#94a3b8");
-  g.rect(23, 24, 6, 6, cTire);
-  g.rect(24, 25, 4, 4, "#94a3b8");
-
-  if (frame === 0) {
-    g.rect(9, 18 + bob, 5, 8, cTrackNavy);
-    g.rect(10, 25 + bob, 6, 2, "#18181b");
-  } else {
-    g.rect(7, 17 + bob, 5, 7, cTrackNavy);
-    g.rect(4, 23 + bob, 4, 3, "#18181b");
-  }
-
-  g.addOutline("#10140e");
-  return g.toCanvas();
+  return buildEnemyStandaloneCanvas("scooter", frame);
 }
 
 /**
@@ -703,296 +528,36 @@ export function buildPixelFlamePuff(): HTMLCanvasElement {
  * 10. Desertcross Assault Golf Cart (`cart`)
  * Dimensions: 50x39 (scaled 2x -> 100x78)
  */
-export function getPixelCartGrid(frame: 0 | 1): PixelCanvas {
-  const g = new PixelCanvas(50, 39, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cTan = "#d4b982";
-  const cTanDark = "#a88a54";
-  const cRebar = "#475569";
-  const cTire = "#18181b";
-  const cRim = "#94a3b8";
-  const cToilet = "#ffffff";
-  const cHelmet = "#4d5d36";
-
-  // Rebar Cope Cage Roof
-  g.rect(10, 3 + bob, 32, 2, cRebar);
-  for (let x = 12; x <= 40; x += 4) {
-    g.set(x, 4 + bob, "#cbd5e1");
-  }
-  // Cage vertical struts
-  g.rect(12, 5 + bob, 2, 14, cRebar);
-  g.rect(26, 5 + bob, 2, 14, cRebar);
-  g.rect(40, 5 + bob, 2, 14, cRebar);
-
-  // Stolen Toilet on rear bed
-  g.rect(4, 9 + bob, 7, 10, cToilet);
-  g.rect(3, 9 + bob, 3, 5, "#e2e8f0");
-  g.rect(6, 12 + bob, 6, 4, "#38bdf8");
-  g.rect(5, 11 + bob, 6, 1, "#ef4444");
-
-  // Mobik Driver in seat
-  g.rect(20, 9 + bob, 6, 5, cHelmet);
-  g.rect(21, 14 + bob, 5, 5, "#3a4d2c");
-  g.set(24, 11 + bob, "#e2a478");
-
-  // Cart body
-  g.rect(10, 19 + bob, 36, 9, cTan);
-  g.rect(10, 23 + bob, 36, 5, cTanDark);
-  // White Z on hood
-  g.rect(38, 21 + bob, 5, 1, "#ffffff");
-  g.set(40, 22 + bob, "#ffffff");
-  g.rect(38, 23 + bob, 5, 1, "#ffffff");
-
-  // Wheels
-  const wheelY = 25;
-  g.rect(6, wheelY, 10, 10, cTire);
-  g.rect(8, wheelY + 2, 6, 6, cRim);
-  g.rect(9, wheelY + 3, 4, 4, cTire);
-
-  g.rect(34, wheelY, 10, 10, cTire);
-  g.rect(36, wheelY + 2, 6, 6, cRim);
-  g.rect(37, wheelY + 3, 4, 4, cTire);
-
-  g.addOutline("#10140e");
-  return g;
-}
-
 export function buildPixelCartFrame(frame: 0 | 1): HTMLCanvasElement {
-  return getPixelCartGrid(frame).toCanvas();
+  return buildEnemyStandaloneCanvas("cart", frame);
 }
 
 /**
  * 11. Bukhanka "Tactical Loaf" Van (`bukhanka`)
- * Dimensions: 52x41 (scaled 2x -> 104x82)
  */
-export function getPixelBukhankaGrid(frame: 0 | 1): PixelCanvas {
-  const g = new PixelCanvas(52, 41, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cOlive = "#4d5d36";
-  const cOliveDark = "#3a4628";
-  const cGlass = "#38bdf8";
-  const cBirch = "#f8fafc";
-  const cBark = "#18181b";
-  const cCarpet = "#991b1b";
-  const cCarpetGold = "#f59e0b";
-  const cTire = "#18181b";
-  const cRim = "#64748b";
-
-  // Grandmother's Persian carpet rolled on roof
-  g.rect(12, 2 + bob, 28, 4, cCarpet);
-  for (let x = 14; x <= 38; x += 3) {
-    g.set(x, 3 + bob, cCarpetGold);
-  }
-
-  // Van rounded loaf roof
-  g.rect(8, 6 + bob, 38, 3, cOlive);
-  g.rect(10, 5 + bob, 34, 1, "#657d47");
-
-  // Van Body & Windows
-  g.rect(5, 9 + bob, 43, 19, cOlive);
-  g.rect(5, 20 + bob, 43, 8, cOliveDark);
-
-  // Front windshield & side windows
-  g.rect(38, 10 + bob, 8, 7, cGlass);
-  g.rect(26, 10 + bob, 9, 6, cGlass);
-  g.rect(12, 10 + bob, 11, 6, cGlass);
-
-  // Stenciled "БУХАНКА Z" on side
-  g.rect(14, 21 + bob, 20, 2, "#f8fafc");
-  g.set(24, 21 + bob, "#18181b");
-  g.rect(36, 20 + bob, 4, 1, "#ffffff");
-  g.set(38, 21 + bob, "#ffffff");
-  g.rect(36, 22 + bob, 4, 1, "#ffffff");
-
-  // Raw Birch Logs strapped to doors & front bumper
-  g.rect(48, 18 + bob, 3, 9, cBirch);
-  g.set(49, 20 + bob, cBark);
-  g.set(48, 24 + bob, cBark);
-
-  g.rect(6, 23 + bob, 36, 3, cBirch);
-  g.set(12, 24 + bob, cBark);
-  g.set(22, 24 + bob, cBark);
-  g.set(32, 24 + bob, cBark);
-
-  g.rect(48, 14 + bob, 2, 3, "#fef08a");
-
-  // Wheels
-  const wY = 27;
-  g.rect(8, wY, 11, 11, cTire);
-  g.rect(10, wY + 2, 7, 7, cRim);
-  g.rect(12, wY + 4, 3, 3, cTire);
-
-  g.rect(35, wY, 11, 11, cTire);
-  g.rect(37, wY + 2, 7, 7, cRim);
-  g.rect(39, wY + 4, 3, 3, cTire);
-
-  g.addOutline("#10140e");
-  return g;
-}
-
 export function buildPixelBukhankaFrame(frame: 0 | 1): HTMLCanvasElement {
-  return getPixelBukhankaGrid(frame).toCanvas();
+  return buildEnemyStandaloneCanvas("bukhanka", frame);
 }
 
 /**
  * 12. MT-LB Tracked Carrier (`mtlb`)
- * Dimensions: 54x46 (scaled 2x -> 108x92)
  */
-export function getPixelMtlbGrid(frame: 0 | 1): PixelCanvas {
-  const g = new PixelCanvas(54, 46, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cHull = "#3f4f2e";
-  const cHullDark = "#27331c";
-  const cTurret = "#475569";
-  const cGun = "#18181b";
-  const cLog = "#78350f";
-  const cTrack = "#1e293b";
-  const cWheel = "#64748b";
-
-  // Naval 2M-3 Gun Turret on roof
-  g.rect(20, 4 + bob, 14, 9, cTurret);
-  g.rect(22, 2 + bob, 10, 2, "#64748b");
-  g.rect(34, 7 + bob, 16, 2, cGun);
-  g.rect(34, 10 + bob, 16, 2, cGun);
-
-  // Flat armored hull
-  g.rect(4, 13 + bob, 46, 15, cHull);
-  g.rect(4, 21 + bob, 46, 7, cHullDark);
-  g.rect(44, 15 + bob, 7, 10, cHull);
-
-  // Unditching Pine Log on side
-  g.rect(8, 20 + bob, 34, 3, cLog);
-  g.rect(8, 21 + bob, 34, 1, "#451a03");
-
-  // Track Assembly & Roadwheels
-  const tY = 28;
-  g.rect(2, tY, 50, 14, cTrack);
-  g.rect(4, tY + 2, 46, 10, "#0f172a");
-
-  for (let wx = 5; wx <= 42; wx += 7.5) {
-    const rx = Math.floor(wx);
-    g.rect(rx, tY + 3, 6, 7, cWheel);
-    g.rect(rx + 2, tY + 5, 2, 3, cTrack);
-  }
-
-  g.addOutline("#10140e");
-  return g;
-}
-
 export function buildPixelMtlbFrame(frame: 0 | 1): HTMLCanvasElement {
-  return getPixelMtlbGrid(frame).toCanvas();
+  return buildEnemyStandaloneCanvas("mtlb", frame);
 }
 
 /**
  * 13. Turtle Tank / Tsar Mangal (`turtle`)
- * Dimensions: 56x44 (scaled 2x -> 112x88)
  */
-export function getPixelTurtleGrid(frame: 0 | 1): PixelCanvas {
-  const g = new PixelCanvas(56, 44, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cSteel = "#64748b";
-  const cSteelDark = "#334155";
-  const cSteelHighlight = "#94a3b8";
-  const cJammer = "#18181b";
-  const cLed = frame === 0 ? "#ef4444" : "#eab308";
-  const cGun = "#18181b";
-  const cTrack = "#1e293b";
-
-  // Roof Jammer Mast
-  g.rect(18, 2 + bob, 2, 8, cJammer);
-  g.rect(14, 2 + bob, 10, 2, cJammer);
-  g.set(15, 1 + bob, cLed);
-  g.set(22, 1 + bob, cLed);
-
-  // Main 125mm Gun poking through front slit
-  g.rect(42, 22 + bob, 13, 3, cGun);
-  g.rect(54, 21 + bob, 2, 5, "#334155");
-
-  // Corrugated Barn Shed Shell
-  for (let dy = 0; dy < 10; dy++) {
-    const rx = 10 - dy;
-    const rw = 36 + dy * 2;
-    g.rect(rx, 9 + dy + bob, rw, 1, cSteel);
-    for (let cx = rx; cx < rx + rw; cx += 4) {
-      g.set(cx, 9 + dy + bob, cSteelDark);
-      g.set(cx + 1, 9 + dy + bob, cSteelHighlight);
-    }
-  }
-
-  g.rect(2, 19 + bob, 52, 14, cSteel);
-  for (let x = 2; x < 54; x += 4) {
-    g.rect(x, 19 + bob, 1, 14, cSteelDark);
-    g.rect(x + 1, 19 + bob, 1, 14, cSteelHighlight);
-  }
-
-  // Hanging Anti-Drone Chains
-  for (let x = 4; x <= 50; x += 3) {
-    g.rect(x, 33 + bob, 1, 3, "#cbd5e1");
-  }
-
-  g.rect(4, 35, 48, 5, cTrack);
-
-  g.addOutline("#10140e");
-  return g;
-}
-
 export function buildPixelTurtleFrame(frame: 0 | 1): HTMLCanvasElement {
-  return getPixelTurtleGrid(frame).toCanvas();
+  return buildEnemyStandaloneCanvas("turtle", frame);
 }
 
 /**
  * 14. Riot Shielder (`riot`)
- * Dimensions: 28x37 (scaled 2x -> 56x74)
  */
-export function getPixelRiotGrid(frame: 0 | 1): PixelCanvas {
-  const g = new PixelCanvas(28, 37, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cArmor = "#1e293b";
-  const cShield = "#334155";
-  const cVisor = "#38bdf8";
-  const cBaton = "#0f172a";
-  const cSpark = "#00e5ff";
-
-  g.rect(12, 2 + bob, 10, 8, cArmor);
-  g.rect(13, 1 + bob, 8, 2, "#475569");
-  g.rect(16, 5 + bob, 6, 3, cVisor);
-
-  g.rect(10, 10 + bob, 11, 14, cArmor);
-  g.rect(8, 12 + bob, 4, 10, "#0f172a");
-
-  g.rect(14, 11 + bob, 9, 21, cShield);
-  g.rect(15, 12 + bob, 7, 19, "#475569");
-  g.rect(16, 17 + bob, 5, 2, "#ffffff");
-  g.rect(16, 21 + bob, 5, 2, "#ffffff");
-
-  g.rect(4, 15 + bob, 3, 12, cBaton);
-  g.set(5, 14 + bob, cSpark);
-  g.set(5, 13 + bob, "#ffffff");
-
-  const legY = 24 + bob;
-  if (frame === 0) {
-    g.rect(9, legY, 5, 9, cArmor);
-    g.rect(8, legY + 8, 6, 3, "#0f172a");
-    g.rect(16, legY, 5, 9, cArmor);
-    g.rect(15, legY + 8, 6, 3, "#0f172a");
-  } else {
-    g.rect(8, legY, 5, 8, cArmor);
-    g.rect(7, legY + 7, 6, 3, "#0f172a");
-    g.rect(17, legY, 5, 9, cArmor);
-    g.rect(16, legY + 8, 6, 3, "#0f172a");
-  }
-
-  g.addOutline("#10140e");
-  return g;
-}
-
 export function buildPixelRiotFrame(frame: 0 | 1): HTMLCanvasElement {
-  return getPixelRiotGrid(frame).toCanvas();
+  return buildEnemyStandaloneCanvas("riot", frame);
 }
 
 /**
@@ -1015,255 +580,36 @@ export function buildPixelShieldArc(): HTMLCanvasElement {
 
 /**
  * 16. Kamikaze FPV Drone (`kamikaze`)
- * Dimensions: 32x29 (scaled 2x -> 64x58)
  */
 export function buildPixelKamikazeFrame(frame: 0 | 1): HTMLCanvasElement {
-  const g = new PixelCanvas(32, 29, 2);
-  const propCol = frame === 0 ? "#38bdf8" : "#94a3b8";
-
-  g.rect(12, 10, 8, 8, "#18181b");
-  g.rect(7, 6, 6, 4, "#27272a");
-  g.rect(19, 6, 6, 4, "#27272a");
-  g.rect(7, 18, 6, 4, "#27272a");
-  g.rect(19, 18, 6, 4, "#27272a");
-
-  g.rect(3, 3, 8, 4, propCol);
-  g.rect(21, 3, 8, 4, propCol);
-  g.rect(3, 21, 8, 4, propCol);
-  g.rect(21, 21, 8, 4, propCol);
-
-  g.rect(13, 8, 6, 14, "#3f6212");
-  g.rect(14, 2, 4, 7, "#ea580c");
-
-  g.set(13, 0, "#f59e0b");
-  g.set(14, 1, "#f59e0b");
-  g.set(18, 0, "#f59e0b");
-  g.set(17, 1, "#f59e0b");
-
-  g.set(15, 23, "#ef4444");
-
-  g.addOutline("#10140e");
-  return g.toCanvas();
+  return buildEnemyStandaloneCanvas("kamikaze", frame);
 }
 
 /**
  * 17. Tactical Attack K9 Dog (`k9`)
- * Dimensions: 32x31 (scaled 2x -> 64x62)
+ * Caricature bigger-head recon hound (64x52 logical -> 128x104 physical)
  */
 export function buildPixelK9Frame(frame: 0 | 1): HTMLCanvasElement {
-  const g = new PixelCanvas(32, 31, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cFurDark = "#18181b";
-  const cFurBrown = "#78350f";
-  const cFurLight = "#b45309";
-  const cVest = "#3f4f2e";
-
-  g.rect(20, 5 + bob, 5, 8, cFurBrown);
-  g.rect(19, 2 + bob, 3, 4, cFurDark);
-  g.rect(24, 7 + bob, 6, 5, cFurDark);
-  g.set(23, 7 + bob, "#fef08a");
-  g.set(24, 7 + bob, "#09090b");
-  g.set(27, 10 + bob, "#ffffff");
-  g.set(28, 10 + bob, "#ef4444");
-
-  g.rect(8, 11 + bob, 15, 10, cFurBrown);
-  g.rect(11, 10 + bob, 10, 9, cVest);
-  g.set(15, 13 + bob, "#ffffff");
-  g.set(16, 14 + bob, "#ffffff");
-  g.set(15, 15 + bob, "#ffffff");
-
-  g.rect(3, 9 + bob, 6, 4, cFurDark);
-
-  const legY = 20 + bob;
-  if (frame === 0) {
-    g.rect(20, legY, 3, 8, cFurLight);
-    g.rect(22, legY + 7, 4, 2, cFurDark);
-    g.rect(7, legY, 4, 8, cFurDark);
-    g.rect(6, legY + 7, 4, 2, cFurDark);
-  } else {
-    g.rect(17, legY, 3, 7, cFurLight);
-    g.rect(18, legY + 6, 4, 2, cFurDark);
-    g.rect(11, legY, 4, 7, cFurDark);
-    g.rect(10, legY + 6, 4, 2, cFurDark);
-  }
-
-  g.addOutline("#10140e");
-  return g.toCanvas();
+  return buildK9StandaloneCanvas(frame);
 }
 
 /**
  * 18. Inflatable Decoy Boss (`boss`)
- * Dimensions: 60x67 (scaled 2x -> 120x134)
  */
-export function getPixelBossGrid(frame: 0 | 1): PixelCanvas {
-  const g = new PixelCanvas(60, 67, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cRubber = "#4d5d36";
-  const cRubberDark = "#27331c";
-  const cSheen = "#718f4a";
-  const cGenerator = "#facc15";
-
-  g.rect(18, 14 + bob, 24, 16, cRubber);
-  g.rect(20, 12 + bob, 20, 3, cSheen);
-  g.rect(40, 20 + bob, 16, 5, cRubber);
-  g.rect(48, 22 + bob, 10, 6, cRubberDark);
-
-  g.rect(8, 28 + bob, 44, 24, cRubber);
-  g.rect(10, 26 + bob, 40, 3, cSheen);
-  g.rect(8, 42 + bob, 44, 12, cRubberDark);
-
-  g.rect(26, 34 + bob, 9, 2, "#ffffff");
-  g.set(32, 36 + bob, "#ffffff");
-  g.set(30, 37 + bob, "#ffffff");
-  g.set(28, 38 + bob, "#ffffff");
-  g.rect(26, 39 + bob, 9, 2, "#ffffff");
-
-  for (let y = 30 + bob; y <= 50 + bob; y += 5) {
-    g.rect(10, y, 40, 1, cRubberDark);
-  }
-
-  g.rect(4, 52, 10, 9, cGenerator);
-  g.rect(6, 54, 6, 5, "#18181b");
-  g.rect(13, 55, 6, 3, "#18181b");
-
-  g.addOutline("#10140e");
-  return g;
-}
-
 export function buildPixelBossFrame(frame: 0 | 1): HTMLCanvasElement {
-  return getPixelBossGrid(frame).toCanvas();
+  return buildEnemyStandaloneCanvas("boss", frame);
 }
 
 /**
  * 19. Zombie Prigožin Clone Boss (`prigozhin`)
- * Dimensions: 70x82 (scaled 2x -> 140x164)
  */
-export function getPixelPrigozhinGrid(frame: 0 | 1): PixelCanvas {
-  const g = new PixelCanvas(70, 82, 2);
-  const bob = frame === 1 ? 1 : 0;
-
-  const cSkin = "#7a9670";
-  const cSkinDark = "#556e50";
-  const cEye = "#ff0033";
-  const cVest = "#27272a";
-  const cPants = "#334155";
-  const cBoot = "#18181b";
-  const cHammerHead = "#64748b";
-  const cHammerHandle = "#78350f";
-
-  for (let i = 0; i < 44; i++) {
-    const hx = 14 + Math.floor(i * 0.9);
-    const hy = 8 + i + bob;
-    g.rect(hx, hy, 3, 2, cHammerHandle);
-  }
-
-  g.rect(46, 6 + bob, 18, 14, cHammerHead);
-  g.rect(48, 8 + bob, 14, 10, "#94a3b8");
-  g.rect(53, 10 + bob, 4, 4, "#ffffff");
-  g.set(54, 14 + bob, "#ffffff");
-  g.set(53, 11 + bob, "#09090b");
-  g.set(55, 11 + bob, "#09090b");
-
-  g.rect(20, 24 + bob, 32, 26, cVest);
-  g.rect(22, 26 + bob, 28, 22, "#18181b");
-
-  g.rect(26, 32 + bob, 20, 3, "#ef4444");
-  g.rect(26, 38 + bob, 20, 3, "#ef4444");
-
-  g.rect(30, 8 + bob, 14, 14, cSkin);
-  g.rect(32, 6 + bob, 10, 3, cSkin);
-  g.rect(31, 7 + bob, 8, 2, "#9bb591");
-  g.rect(33, 13 + bob, 3, 2, cEye);
-  g.rect(38, 13 + bob, 3, 2, cEye);
-  g.rect(33, 17 + bob, 8, 4, "#2b0000");
-  g.set(34, 17 + bob, "#ffffff");
-  g.set(39, 17 + bob, "#ffffff");
-
-  g.rect(13, 26 + bob, 8, 16, cSkin);
-  g.rect(14, 41 + bob, 6, 7, cSkinDark);
-  g.rect(51, 26 + bob, 8, 16, cSkin);
-  g.rect(52, 41 + bob, 6, 7, cSkinDark);
-
-  const legY = 50 + bob;
-  if (frame === 0) {
-    g.rect(22, legY, 11, 20, cPants);
-    g.rect(23, legY + 8, 9, 6, "#18181b");
-    g.set(27, legY + 10, "#cbd5e1");
-    g.rect(20, legY + 18, 14, 8, cBoot);
-
-    g.rect(38, legY, 11, 20, cPants);
-    g.rect(39, legY + 8, 9, 6, "#18181b");
-    g.set(43, legY + 10, "#cbd5e1");
-    g.rect(37, legY + 18, 14, 8, cBoot);
-  } else {
-    g.rect(20, legY, 11, 18, cPants);
-    g.rect(21, legY + 7, 9, 6, "#18181b");
-    g.set(25, legY + 9, "#cbd5e1");
-    g.rect(18, legY + 16, 14, 8, cBoot);
-
-    g.rect(40, legY, 11, 20, cPants);
-    g.rect(41, legY + 8, 9, 6, "#18181b");
-    g.set(45, legY + 10, "#cbd5e1");
-    g.rect(39, legY + 18, 14, 8, cBoot);
-  }
-
-  g.addOutline("#10140e");
-  return g;
-}
-
 export function buildPixelPrigozhinFrame(frame: 0 | 1): HTMLCanvasElement {
-  return getPixelPrigozhinGrid(frame).toCanvas();
+  return buildEnemyStandaloneCanvas("prigozhin", frame);
 }
 
 /**
  * 20. Pixel Battle-Damaged Compositor (< 50% HP -> `<key>_dmg_0` & `<key>_dmg_1`)
  */
-export function buildPixelDamagedVariant(
-  baseKey: string,
-  frame: 0 | 1,
-): HTMLCanvasElement {
-  let g: PixelCanvas;
-  if (baseKey === "cart") g = getPixelCartGrid(frame);
-  else if (baseKey === "bukhanka") g = getPixelBukhankaGrid(frame);
-  else if (baseKey === "mtlb") g = getPixelMtlbGrid(frame);
-  else if (baseKey === "turtle") g = getPixelTurtleGrid(frame);
-  else if (baseKey === "riot") g = getPixelRiotGrid(frame);
-  else if (baseKey === "boss") g = getPixelBossGrid(frame);
-  else if (baseKey === "prigozhin") g = getPixelPrigozhinGrid(frame);
-  else g = new PixelCanvas(32, 32, 2);
-
-  const W = g.width;
-  const H = g.height;
-  const cx = Math.floor(W * 0.5);
-  const cy = Math.floor(H * 0.55);
-
-  // Blackened shrapnel craters
-  g.rect(cx - 6, cy - 2, 7, 5, "#18181b");
-  g.rect(cx + 4, cy + 1, 6, 4, "#18181b");
-  g.set(cx - 3, cy, frame === 0 ? "#ea580c" : "#facc15");
-  g.set(cx + 6, cy + 2, frame === 0 ? "#f97316" : "#ef4444");
-
-  if (baseKey === "cart" || baseKey === "turtle" || baseKey === "bukhanka" || baseKey === "mtlb") {
-    const fx = Math.floor(W * 0.45);
-    const fy = Math.floor(H * 0.25);
-    const flameH = frame === 0 ? 7 : 9;
-
-    for (let dy = 0; dy < flameH; dy++) {
-      const fw = Math.max(1, Math.floor((1 - dy / flameH) * 5));
-      g.rect(fx - fw, fy - dy, fw * 2 + 1, 1, dy > flameH * 0.6 ? "#ef4444" : "#f97316");
-    }
-    g.rect(fx - 1, fy - 3, 3, 3, "#fef08a");
-  } else if (baseKey === "boss") {
-    g.rect(cx - 8, cy - 6, 6, 2, "#0284c7");
-    g.rect(cx - 6, cy - 8, 2, 6, "#0284c7");
-    g.set(cx - 10 - frame, cy - 10 - frame, "#e0f2fe");
-    g.set(cx - 12 - frame, cy - 12 - frame, "#ffffff");
-  } else {
-    g.set(cx + 3, cy - 10 - frame, "#ef4444");
-    g.set(cx - 5, cy - 8 - frame, "#f97316");
-  }
-
-  return g.toCanvas();
+export function buildPixelDamagedVariant(baseKey: EnemySpriteKey, frame: 0 | 1): HTMLCanvasElement {
+  return buildEnemyStandaloneCanvas(baseKey, frame, true);
 }

@@ -33,7 +33,7 @@ describe("explosionProfiles", () => {
     assert.equal(selectExplosionStyleForProjectile("bullet"), "infantry");
   });
 
-  it("produces varied, bounded recipes across all 9 explosion styles", () => {
+  it("produces varied, bounded recipes across all 10 explosion styles", () => {
     const styles: ExplosionStyle[] = [
       "infantry",
       "vehicle",
@@ -44,6 +44,7 @@ describe("explosionProfiles", () => {
       "ambush",
       "finale",
       "firework",
+      "nuke",
     ];
     const shockwaves = new Set<string>();
     const fireballs = new Set<string>();
@@ -51,7 +52,7 @@ describe("explosionProfiles", () => {
     for (const style of styles) {
       const r = computeExplosionRecipe(style, 1.4, 7);
       assert.equal(r.style, style);
-      assert.ok(r.fireballDuration >= 0.3 && r.fireballDuration <= 0.65);
+      assert.ok(r.fireballDuration >= 0.3 && r.fireballDuration <= 1.0);
       assert.ok(r.sparkCount >= 5 && r.sparkCount <= 34);
       assert.ok(r.sparkColors.length >= 3);
       assert.ok(r.debrisPool.length >= 2);
@@ -59,8 +60,11 @@ describe("explosionProfiles", () => {
       fireballs.add(r.fireball);
     }
 
-    assert.ok(shockwaves.size >= 5, "Expected at least 5 distinct shockwave textures across styles");
-    assert.ok(fireballs.size >= 5, "Expected at least 5 distinct fireball variants across styles");
+    assert.ok(
+      shockwaves.size >= 6,
+      "Expected at least 6 distinct shockwave textures across styles",
+    );
+    assert.ok(fireballs.size >= 6, "Expected at least 6 distinct fireball variants across styles");
 
     // Armor kills always launch the iconic spinning tank turret + secondary cook-offs
     const armor = computeExplosionRecipe("armor", 1.2, 3);
@@ -79,6 +83,13 @@ describe("explosionProfiles", () => {
     assert.equal(ambush.fireball, "flannel");
     assert.equal(ambush.shockwave, "ring_flannel");
     assert.ok(ambush.hitstopSec > 0.02);
+
+    // Tactical Mini-Nuke uses tall mushroom cloud & radioactive ring
+    const nuke = computeExplosionRecipe("nuke", 1.5, 9);
+    assert.equal(nuke.fireball, "nuke");
+    assert.equal(nuke.shockwave, "ring_nuke");
+    assert.equal(nuke.crater, "lg");
+    assert.ok(nuke.fireballDuration >= 0.8);
   });
 
   it("varies fireball shapes across seeds for infantry kills", () => {

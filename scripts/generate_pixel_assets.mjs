@@ -233,22 +233,49 @@ export function drawPavel(frame, isLoud) {
   g.rect(20, 17 + bob, 3, 4, cSkin);
   g.rect(19, 20 + bob, 3, 3, cSkinShadow);
 
-  // 5. WEAPON (CZ BREN 2)
-  g.rect(14, 19 + bob, 11, 3, cGun);
-  g.rect(16, 18 + bob, 7, 2, cGunLight);
-  g.rect(25, 20 + bob, 3, 1, cGunLight);
-  g.rect(17, 22 + bob, 2, 4, "#18181b");
-  g.rect(18, 16 + bob, 3, 2, cGun);
-  g.set(19, 16 + bob, cSight);
+  // 5. WEAPON (Authentic Czech Military CZ BREN 2 5.56mm Modular Assault Rifle)
+  // Folding waffle polymer buttstock & raised cheek riser
+  g.rect(10, 19 + bob, 3, 3, "#18181b");
+  g.set(11, 18 + bob, cGunLight);
+  g.set(11, 20 + bob, "#09090b");
+  // Monolithic slab-sided upper receiver & continuous flat-top Picatinny rail
+  g.rect(13, 18 + bob, 11, 3, cGun);
+  for (let rx = 13; rx <= 23; rx++) {
+    g.set(rx, 17 + bob, rx % 2 === 1 ? "#94a3b8" : "#334155");
+  }
+  // Ejection port silver bolt carrier + forward non-reciprocating charging handle
+  g.rect(16, 18 + bob, 2, 1, "#cbd5e1");
+  g.set(20, 18 + bob, "#f8fafc");
+  // Holographic Meopta / EOTech reflex optic on top rail
+  g.rect(15, 15 + bob, 4, 2, "#18181b");
+  g.rect(16, 15 + bob, 2, 1, cGunLight);
+  g.set(17, 16 + bob, isLoud ? cSight : "#00f5d4");
+  // Ventilated M-LOK handguard with oblong horizontal cooling slots & protruding gas block
+  g.rect(20, 18 + bob, 4, 3, cGunLight);
+  g.set(21, 19 + bob, "#09090b");
+  g.set(23, 19 + bob, "#09090b");
+  g.set(24, 18 + bob, "#94a3b8");
+  // Flared 15-degree angled polymer magwell & curved 30-round 5.56mm magazine
+  g.rect(17, 21 + bob, 3, 1, cGunLight);
+  g.rect(17, 22 + bob, 2, 2, "#18181b");
+  g.rect(18, 24 + bob, 2, 2, "#18181b");
+  g.set(18, 23 + bob, "#fbbf24");
 
   if (isLoud) {
+    // Cold-hammer-forged barrel + CZ BREN 2 3-prong open-tine flash hider
+    g.rect(24, 19 + bob, 3, 2, "#18181b");
+    g.set(26, 19 + bob, "#94a3b8");
+    g.set(26, 20 + bob, "#64748b");
     if (frame === 1) {
-      g.set(28, 20 + bob, "#fde047");
-      g.rect(29, 19 + bob, 2, 3, "#f97316");
+      g.set(27, 19 + bob, "#fde047");
+      g.rect(27, 18 + bob, 1, 3, "#f97316");
     }
   } else {
-    g.rect(25, 19 + bob, 4, 3, "#18181b");
-    g.rect(25, 20 + bob, 4, 1, "#3f3f46");
+    // Quick-detach GIS / Rotex tactical suppressor with cyan Flannel Stealth heat band
+    g.rect(24, 18 + bob, 4, 3, "#0f172a");
+    g.rect(24, 18 + bob, 4, 1, "#334155");
+    g.set(25, 19 + bob, "#00f5d4");
+    g.set(25, 20 + bob, "#00f5d4");
   }
 
   // 6. LEGS & COMBAT BOOTS
@@ -637,7 +664,7 @@ export function drawPixelExplosion(frame) {
       const col = r <= 4 ? cWhite : r <= 8 ? cYellow : r <= 11 ? cOrange : cRed;
       for (let y = cy - r; y <= cy + r; y++) {
         for (let x = cx - r; x <= cx + r; x++) {
-          if (Math.hypot(x - cx, y - cy) <= r + (Math.sin(x * 7 + y * 5) * 1.5)) {
+          if (Math.hypot(x - cx, y - cy) <= r + Math.sin(x * 7 + y * 5) * 1.5) {
             g.set(x, y, col);
           }
         }

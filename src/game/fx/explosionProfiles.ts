@@ -9,11 +9,14 @@ export type ExplosionStyle =
   | "inflatable"
   | "ambush"
   | "finale"
-  | "firework";
+  | "firework"
+  | "nuke";
 
-export type FireballVariant = "fire_a" | "fire_b" | "fire_c" | "geyser" | "flannel" | "toxic" | "pop" | "starburst";
+export type FireballVariant =
+  "fire_a" | "fire_b" | "fire_c" | "geyser" | "flannel" | "toxic" | "pop" | "starburst" | "nuke";
 
-export type ShockwaveVariant = "ring_fire" | "ring_dust" | "ring_emp" | "ring_flannel" | "ring_toxic" | "ring_air";
+export type ShockwaveVariant =
+  "ring_fire" | "ring_dust" | "ring_emp" | "ring_flannel" | "ring_toxic" | "ring_air" | "ring_nuke";
 
 export type DebrisKey =
   | "deb_turret"
@@ -73,7 +76,7 @@ const INFANTRY_TINTS: readonly (number | null)[] = [null, 0xffe4a0, 0xffb366];
 const FIREWORK_TINTS: readonly number[] = [0xffd60a, 0x00f5d4, 0xff2a6d, 0x72efdd, 0xb8ff3b];
 
 export function selectExplosionStyleForEnemy(kind: Kind, popped = false): ExplosionStyle {
-  if (kind === "prigozhin") return "finale";
+  if (kind === "prigozhin" || kind === "mech" || kind === "volokov") return "finale";
   if (kind === "boss") return popped ? "inflatable" : "inflatable";
   if (kind === "turtle" || kind === "mtlb") return "armor";
   if (kind === "bukhanka" || kind === "cart" || kind === "scooter") return "vehicle";
@@ -114,7 +117,11 @@ export function computeBallisticStep(
   return { z: nextZ, vz: nextVz, bounced: false };
 }
 
-export function computeExplosionRecipe(style: ExplosionStyle, rawScale: number, seed: number): ExplosionRecipe {
+export function computeExplosionRecipe(
+  style: ExplosionStyle,
+  rawScale: number,
+  seed: number,
+): ExplosionRecipe {
   const scale = Math.max(0.55, Math.min(4.8, rawScale));
   const unit = Math.abs(Math.sin(seed * 12.9898 + 78.233)) % 1;
   const pickIdx = (len: number) => Math.floor(unit * len) % len;
@@ -394,6 +401,40 @@ export function computeExplosionRecipe(style: ExplosionStyle, rawScale: number, 
         comicColor: "#00f5d4",
       };
     }
+
+    case "nuke":
+      return {
+        style,
+        fireball: "nuke",
+        fireballTint: null,
+        fireballDuration: 0.92,
+        fireballScale: scale * 1.18,
+        flashColor: 0xf4ffb3,
+        flashScale: scale * 1.8,
+        shockwave: "ring_nuke",
+        shockwaveScale: scale * 2.4,
+        secondaryShockwave: "ring_fire",
+        secondaryShockwaveScale: scale * 1.75,
+        sparkCount: Math.min(30, Math.round(14 * scale)),
+        sparkColors: [0xd9f99d, 0xfacc15, 0xff6b00, 0xffffff, 0x84cc16],
+        sparkSpeedMin: 120,
+        sparkSpeedMax: 300,
+        smokeCount: 7,
+        smokeTint: 0x3b4232,
+        debrisCount: 7,
+        debrisPool: ["deb_ember", "deb_sod", "deb_scrap"],
+        heroDebris: null,
+        crater: "lg",
+        secondaryBursts: 2,
+        secondaryDelayStep: 0.085,
+        secondarySpread: 32 * Math.min(1.5, scale),
+        hitstopSec: 0.036,
+        screenFlashAlpha: 0.24,
+        screenFlashColor: 0xeaff8f,
+        comicChance: 0.55,
+        comicPool: ["MINI-NUKE!", "ATOM-POP!", "FALLOUT!", "RED LINE!"],
+        comicColor: "#bef264",
+      };
 
     case "infantry":
     default:

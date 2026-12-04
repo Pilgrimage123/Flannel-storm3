@@ -34,8 +34,10 @@ export interface WeaponContext {
   sparks?(x: number, y: number, count?: number, colors?: readonly number[]): void;
   shakeCam(duration: number, intensity: number): void;
   findNearestEnemy(x: number, y: number, bossOk: boolean): Phaser.Physics.Arcade.Sprite | null;
+  findClusterTarget?(): { x: number; y: number } | null;
   getRandomLivingEnemy(): Phaser.Physics.Arcade.Sprite | null;
   delayedCall(delay: number, callback: () => void): void;
+  onBrenFire?(aimAngle: number, isAmbush: boolean): { muzzleX: number; muzzleY: number } | void;
 }
 
 export class WeaponSystem {
@@ -43,6 +45,8 @@ export class WeaponSystem {
   weapons: WState[] = [{ id: "bren", level: 1, timer: 0.15 }];
   shells: Shell[] = [];
   flames: Flame[] = [];
+  private brenVolleyCount = 0;
+  private flameAnimAcc = 0;
 
   constructor(ctx: WeaponContext) {
     this.ctx = ctx;
@@ -52,6 +56,8 @@ export class WeaponSystem {
     this.weapons = [{ id: "bren", level: 1, timer: 0.15 }];
     this.shells = [];
     this.flames = [];
+    this.brenVolleyCount = 0;
+    this.flameAnimAcc = 0;
   }
 
   has(id: WeaponId) {
@@ -67,28 +73,31 @@ export class WeaponSystem {
   }
 
   tickWeapons(dt: number) {
-    if (this.ctx.isStealth() || this.ctx.getDashT() > 0) return;
+    if (this.ctx.isStealth()) return;
+    const dashing = this.ctx.getDashT() > 0;
     const rate = this.ctx.rateMul();
     for (const w of this.weapons) {
+      // Allow heavy support weapons (artillery, drones, MLRS) to keep firing during the flaming Moto Ambush Charge!
+      if (dashing && (w.id === "bren" || w.id === "moto")) continue;
       w.timer -= dt * rate;
       if (w.timer > 0) continue;
       if (w.id === "bren") {
         // Snappy rapid-fire cadence for instant engagement
-        w.timer = 0.22 / (1 + (w.level - 1) * 0.16);
+        w.timer = 0.21 / (1 + (w.level - 1) * 0.17);
         this.fireBren(w.level);
       } else if (w.id === "artillery") {
-        // Fast, thunderous artillery support
-        w.timer = 2.4 / (1 + (w.level - 1) * 0.14);
+        // Fast, thunderous cluster-seeking artillery support
+        w.timer = 2.1 / (1 + (w.level - 1) * 0.16);
         this.dropShellOnCluster(w.level);
       } else if (w.id === "drone") {
-        w.timer = 1.4 / (1 + (w.level - 1) * 0.15);
-        const n = 1 + Math.floor(w.level / 2);
+        w.timer = 1.35 / (1 + (w.level - 1) * 0.15);
+        const n = w.level >= 5 ? 4 : 1 + Math.floor(w.level / 2);
         for (let i = 0; i < n; i++) this.launchDrone(w.level, false);
       } else if (w.id === "moto") {
-        w.timer = 8.5 / (1 + (w.level - 1) * 0.12);
+        w.timer = 4.6 / (1 + (w.level - 1) * 0.13);
         this.ghostBike(w.level);
       } else if (w.id === "mlrs") {
-        w.timer = 3.0 / (1 + (w.level - 1) * 0.14);
+        w.timer = 2.7 / (1 + (w.level - 1) * 0.15);
         this.salvo(w.level);
       }
     }
@@ -102,10 +111,10 @@ export class WeaponSystem {
       const p = 1 - Math.max(0, sh.life) / 0.42;
       sh.sprite.setPosition(sh.x, sh.y - (1 - p) * 110);
       if (sh.life <= 0) {
-        const expScale = sh.r > 88 ? 1.85 : 1.45;
+        const expScale = sh.r > 92 ? 1.85 : 1.45;
         this.ctx.explode(sh.x, sh.y, expScale, "artillery");
-        this.ctx.aoe(sh.x, sh.y, sh.r, sh.dmg, 130);
-        this.ctx.shakeCam(sh.r > 88 ? 190 : 135, sh.r > 88 ? 0.013 : 0.009);
+        this.ctx.aoe(sh.x, sh.y, sh.r, sh.dmg, 135);
+        this.ctx.shakeCam(sh.r > 92 ? 185 : 130, sh.r > 92 ? 0.012 : 0.0085);
         synth.explodeSound("artillery", expScale);
         sh.sprite.setActive(false).setVisible(false);
         this.shells.splice(i, 1);
@@ -113,7 +122,8 @@ export class WeaponSystem {
     }
 
     // Tick thermobaric flame patches with crisp 3-frame pixel flicker & rising embers
-    const flameFrame = Math.floor(performance.now() * 0.012) % 3;
+    this.flameAnimAcc += dt;
+    const flameFrame = Math.floor(this.flameAnimAcc * 12) % 3;
     for (let i = this.flames.length - 1; i >= 0; i--) {
       const f = this.flames[i]!;
       f.life -= dt;
@@ -125,7 +135,7 @@ export class WeaponSystem {
       f.sprite.setAlpha(Math.max(0, Math.min(1, f.life)));
       if (f.tick <= 0) {
         f.tick = 0.2;
-        this.ctx.aoe(f.x, f.y, f.r, f.dps * 0.2, 16);
+        this.ctx.aoe(f.x, f.y, f.r, f.dps * 0.2, 18);
         if (Math.random() < 0.38) {
           this.ctx.sparks?.(f.x, f.y - 6, 2, [0xffd60a, 0xff5400, 0xfff3b0]);
         }
@@ -148,37 +158,50 @@ export class WeaponSystem {
 
     const mul = this.ctx.dmgMul();
     const isAmbush = this.ctx.isAmbushActive();
-    const pierce = isAmbush ? 15 : level >= 4 ? 3 : 1;
-    const baseDmg = (11 + (level - 1) * 5) * mul;
-    const speed = 640;
+    const pierce = isAmbush ? 16 : level >= 4 ? 3 : level >= 2 ? 2 : 1;
+    const baseDmg = (16 + (level - 1) * 6.5) * mul;
+    const speed = isAmbush ? 720 : 650;
+    this.brenVolleyCount += 1;
 
-    // Snappy double-tap or quad-barrage
-    this.ctx.shoot(
-      this.ctx.player.x,
-      this.ctx.player.y,
+    const fired = this.ctx.onBrenFire?.(baseAng, isAmbush);
+    const sx = fired ? fired.muzzleX : this.ctx.player.x;
+    const sy = fired ? fired.muzzleY : this.ctx.player.y;
+
+    // MK.V Overclocked explosive uranium tracer every 3rd burst!
+    const isExplosiveTracer = level >= 5 && this.brenVolleyCount % 3 === 0;
+    const centerAoe = isExplosiveTracer ? 54 * this.ctx.areaMul() : 0;
+    const centerDmg = isExplosiveTracer ? baseDmg * 1.35 : baseDmg;
+
+    // Snappy double-tap or quad-barrage from live rifle muzzle
+    const primary = this.ctx.shoot(
+      sx,
+      sy,
       baseAng,
       speed,
-      baseDmg,
+      centerDmg,
       pierce,
       false,
       "bullet",
-      0.75,
-      0,
+      0.78,
+      centerAoe,
     );
+    if (isExplosiveTracer) primary?.setTint(0x00f5d4);
 
     if (level >= 2 || isAmbush) {
       this.ctx.delayedCall(45, () => {
         if (!this.ctx.isAlive() || this.ctx.isStealth()) return;
+        const followAng = baseAng + (Math.random() - 0.5) * 0.07;
+        const f2 = this.ctx.onBrenFire?.(followAng, isAmbush);
         this.ctx.shoot(
-          this.ctx.player.x,
-          this.ctx.player.y,
-          baseAng + (Math.random() - 0.5) * 0.08,
+          f2 ? f2.muzzleX : this.ctx.player.x,
+          f2 ? f2.muzzleY : this.ctx.player.y,
+          followAng,
           speed,
-          baseDmg * 0.9,
+          baseDmg * 0.92,
           pierce,
           false,
           "bullet",
-          0.75,
+          0.78,
           0,
         );
       });
@@ -186,55 +209,55 @@ export class WeaponSystem {
 
     if (level >= 3) {
       this.ctx.shoot(
-        this.ctx.player.x,
-        this.ctx.player.y,
-        baseAng + 0.18,
+        sx,
+        sy,
+        baseAng + 0.16,
         speed,
-        baseDmg * 0.85,
+        baseDmg * 0.88,
         pierce,
         false,
         "bullet",
-        0.75,
+        0.78,
         0,
       );
       this.ctx.shoot(
-        this.ctx.player.x,
-        this.ctx.player.y,
-        baseAng - 0.18,
+        sx,
+        sy,
+        baseAng - 0.16,
         speed,
-        baseDmg * 0.85,
+        baseDmg * 0.88,
         pierce,
         false,
         "bullet",
-        0.75,
+        0.78,
         0,
       );
     }
 
     if (level >= 5) {
-      // Overclocked Gatling Cannon: hyper fire!
+      // Overclocked MK.V 5-round uranium fan
       this.ctx.shoot(
-        this.ctx.player.x,
-        this.ctx.player.y,
-        baseAng + 0.32,
+        sx,
+        sy,
+        baseAng + 0.3,
         speed,
-        baseDmg * 0.75,
+        baseDmg * 0.82,
         pierce,
         false,
         "bullet",
-        0.75,
+        0.78,
         0,
       );
       this.ctx.shoot(
-        this.ctx.player.x,
-        this.ctx.player.y,
-        baseAng - 0.32,
+        sx,
+        sy,
+        baseAng - 0.3,
         speed,
-        baseDmg * 0.75,
+        baseDmg * 0.82,
         pierce,
         false,
         "bullet",
-        0.75,
+        0.78,
         0,
       );
     }
@@ -244,43 +267,50 @@ export class WeaponSystem {
   }
 
   private dropShellOnCluster(level: number) {
-    const pick = this.ctx.getRandomLivingEnemy();
-    if (!pick) return;
-    const dmg = (34 + (level - 1) * 12) * this.ctx.dmgMul();
-    const r = (65 + level * 6) * this.ctx.areaMul();
-    this.queueShell(pick.x, pick.y, r, dmg);
+    const cluster = this.ctx.findClusterTarget?.() ?? this.ctx.getRandomLivingEnemy();
+    if (!cluster) return;
+    const dmg = (42 + (level - 1) * 15) * this.ctx.dmgMul();
+    const r = (72 + level * 7) * this.ctx.areaMul();
+    this.queueShell(cluster.x, cluster.y, r, dmg);
 
-    // Level 3+ drops a second shell on a nearby enemy!
+    // Level 3+ drops a second shell on another active target!
     if (level >= 3) {
-      this.ctx.delayedCall(160, () => {
+      this.ctx.delayedCall(150, () => {
         if (!this.ctx.isAlive()) return;
         const second = this.ctx.getRandomLivingEnemy();
-        if (second) this.queueShell(second.x, second.y, r * 0.9, dmg * 0.85);
+        if (second) this.queueShell(second.x, second.y, r * 0.92, dmg * 0.9);
       });
     }
 
-    // Level 5 drops a 3rd cluster shell!
+    // Level 5 MK.V drops a 3rd heavy cluster shell!
     if (level >= 5) {
-      this.ctx.delayedCall(320, () => {
+      this.ctx.delayedCall(300, () => {
         if (!this.ctx.isAlive()) return;
-        const third = this.ctx.getRandomLivingEnemy();
-        if (third) this.queueShell(third.x, third.y, r * 0.95, dmg * 0.9);
+        const third = this.ctx.findClusterTarget?.() ?? this.ctx.getRandomLivingEnemy();
+        if (third)
+          this.queueShell(
+            third.x + (Math.random() - 0.5) * 44,
+            third.y + (Math.random() - 0.5) * 44,
+            r,
+            dmg * 0.95,
+          );
       });
     }
   }
 
   barrage(x: number, y: number, area: number, mul: number) {
     const level = this.wlevel("artillery");
-    const dmg = (42 + level * 10) * mul;
-    const r = 60 * area;
-    // Massive 10-shell ring plus devastating center orbital strike
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2;
-      this.queueShell(x + Math.cos(a) * 95, y + Math.sin(a) * 95, r, dmg);
+    const dmg = (48 + level * 14) * mul;
+    const r = (66 + level * 4) * area;
+    const ringCount = level >= 5 ? 12 : 10;
+    // Massive encirclement ring plus devastating center orbital strike
+    for (let i = 0; i < ringCount; i++) {
+      const a = (i / ringCount) * Math.PI * 2;
+      this.queueShell(x + Math.cos(a) * 96, y + Math.sin(a) * 96, r, dmg);
     }
-    this.ctx.delayedCall(200, () => {
+    this.ctx.delayedCall(190, () => {
       if (!this.ctx.isAlive()) return;
-      this.queueShell(x, y, r * 1.5, dmg * 1.8);
+      this.queueShell(x, y, r * 1.55, dmg * 1.9);
     });
   }
 
@@ -288,7 +318,7 @@ export class WeaponSystem {
     const sprite = this.ctx.fxGroup.get(x, y - 100, "shell") as Phaser.GameObjects.Sprite | null;
     if (!sprite) {
       this.ctx.delayedCall(380, () => {
-        if (this.ctx.isAlive()) this.ctx.aoe(x, y, r, dmg, 120);
+        if (this.ctx.isAlive()) this.ctx.aoe(x, y, r, dmg, 130);
       });
       return;
     }
@@ -303,50 +333,111 @@ export class WeaponSystem {
 
   private launchDrone(level: number, turbo: boolean) {
     const ang = Math.random() * Math.PI * 2;
-    const dmg = (18 + (level - 1) * 7) * (turbo ? this.ctx.dmgMul() : 1) * (turbo ? 1.4 : 1);
+    const dmg = (24 + (level - 1) * 8.5) * this.ctx.dmgMul() * (turbo ? 1.35 : 1);
+    const aoe = (36 + level * 7) * this.ctx.areaMul();
     this.ctx.shoot(
       this.ctx.player.x,
       this.ctx.player.y,
       ang,
-      turbo ? 340 : 250,
+      turbo ? 370 : 285,
       dmg,
       1,
       true,
       "drone",
-      turbo ? 3.4 : 3.8,
-      level >= 4 ? 42 : 0,
+      turbo ? 3.5 : 4.0,
+      aoe,
     );
   }
 
   swarm(x: number, y: number, mul: number) {
     const level = this.wlevel("drone");
     const count = 10 + level * 2;
+    const aoe = 58 + level * 5;
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
-      this.ctx.shoot(x, y, ang, 320, (22 + level * 6) * mul, 1, true, "drone", 3.8, 55);
+      this.ctx.shoot(x, y, ang, 350, (28 + level * 8) * mul, 1, true, "drone", 4.0, aoe);
     }
   }
 
   private ghostBike(level: number) {
     const dx = this.ctx.getDashX();
     const dy = this.ctx.getDashY();
+    const nearest = this.ctx.findNearestEnemy(this.ctx.player.x, this.ctx.player.y, true);
     const faceX = this.ctx.getFaceX();
-    const ang = Math.hypot(dx, dy) > 0.05 ? Math.atan2(dy, dx) : faceX < 0 ? Math.PI : 0;
-    const dmg = (26 + level * 9) * this.ctx.dmgMul();
-    this.ctx.shoot(this.ctx.player.x, this.ctx.player.y, ang, 440, dmg, 25, false, "moto", 1.8, 25);
+    const ang = nearest
+      ? Math.atan2(nearest.y - this.ctx.player.y, nearest.x - this.ctx.player.x)
+      : Math.hypot(dx, dy) > 0.05
+        ? Math.atan2(dy, dx)
+        : faceX < 0
+          ? Math.PI
+          : 0;
+    const dmg = (42 + level * 14) * this.ctx.dmgMul();
+    const offsets = level >= 5 ? [-0.22, 0, 0.22] : level >= 3 ? [-0.14, 0.14] : [0];
+    for (const off of offsets) {
+      this.ctx.shoot(
+        this.ctx.player.x,
+        this.ctx.player.y,
+        ang + off,
+        480,
+        dmg,
+        28,
+        false,
+        "moto",
+        1.8,
+        36,
+      );
+    }
     synth.moto();
   }
 
   private salvo(level: number) {
-    const n = 4 + level * 2;
-    const dmg = (16 + level * 4) * this.ctx.dmgMul();
+    const n = level >= 5 ? 14 : 5 + level * 2;
+    const dmg = (20 + level * 5.5) * this.ctx.dmgMul();
+    const nearest = this.ctx.findNearestEnemy(this.ctx.player.x, this.ctx.player.y, true);
     const faceX = this.ctx.getFaceX();
+    const baseAng = nearest
+      ? Math.atan2(nearest.y - this.ctx.player.y, nearest.x - this.ctx.player.x)
+      : faceX < 0
+        ? Math.PI
+        : 0;
+    const perpX = -Math.sin(baseAng);
+    const perpY = Math.cos(baseAng);
+
     for (let i = 0; i < n; i++) {
-      const y = this.ctx.player.y + (i - (n - 1) / 2) * 24;
-      const ang = (faceX < 0 ? Math.PI : 0) + (i - (n - 1) / 2) * 0.08;
-      this.ctx.shoot(this.ctx.player.x - faceX * 20, y, ang, 380, dmg, 4, false, "rocket", 1.6, 36);
+      const idx = i - (n - 1) / 2;
+      const sx = this.ctx.player.x + perpX * idx * 14;
+      const sy = this.ctx.player.y + perpY * idx * 14;
+      const ang = baseAng + idx * 0.065;
+      const rocket = this.ctx.shoot(sx, sy, ang, 420, dmg, 5, false, "rocket", 1.65, 42);
+      if (level >= 5 && rocket && i % 3 === 0) {
+        // Mark MK.V saturation rockets to ignite burning craters on expiration/impact
+        rocket.setData("igniteFlame", true);
+        rocket.setTint(0xff9e00);
+      }
     }
     synth.shoot();
+  }
+
+  spawnFlamePatch(x: number, y: number, r: number, dps: number, life = 2.6, scale = 1.15) {
+    if (this.flames.length >= 28) return;
+    const fx = this.ctx.fxGroup.get(x, y, "flame") as Phaser.GameObjects.Sprite | null;
+    if (!fx) return;
+    const flameKey = fx.scene.textures.exists("flame_0") ? "flame_0" : "flame";
+    fx.setTexture(flameKey);
+    fx.clearTint();
+    fx.setRotation(0);
+    fx.setAlpha(1);
+    fx.setActive(true).setVisible(true).setPosition(x, y).setDepth(6);
+    fx.setScale(scale);
+    this.flames.push({
+      sprite: fx,
+      life,
+      x,
+      y,
+      r,
+      dps,
+      tick: 0,
+    });
   }
 
   blanket(x: number, y: number, area: number, mul: number) {
@@ -354,29 +445,12 @@ export class WeaponSystem {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
       const dist = 32 + (i % 3) * 44;
-      const fx = this.ctx.fxGroup.get(x, y, "flame") as Phaser.GameObjects.Sprite | null;
-      if (!fx) continue;
       const px = x + Math.cos(a) * dist;
       const py = y + Math.sin(a) * dist;
-      const flameKey = fx.scene.textures.exists("flame_0") ? "flame_0" : "flame";
-      fx.setTexture(flameKey);
-      fx.clearTint();
-      fx.setRotation(0);
-      fx.setAlpha(1);
-      fx.setActive(true).setVisible(true).setPosition(px, py).setDepth(6);
-      fx.setScale(1.25 * area);
       if (i % 2 === 0) {
         this.ctx.explode(px, py, 0.95 * area, "vehicle");
       }
-      this.flames.push({
-        sprite: fx,
-        life: 3.2,
-        x: px,
-        y: py,
-        r: 52 * area,
-        dps: (28 + level * 6) * mul,
-        tick: 0,
-      });
+      this.spawnFlamePatch(px, py, 56 * area, (34 + level * 8) * mul, 3.6, 1.25 * area);
     }
   }
 }

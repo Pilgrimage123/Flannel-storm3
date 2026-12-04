@@ -86,6 +86,7 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
     exhaustOffsetX: 0,
     exhaustOffsetY: 0,
     hasDamageState: false,
+    previewSprite: "/sprites/scooter.png",
   },
   cart: {
     kind: "cart",
@@ -96,7 +97,7 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
     primaryColor: "#b59b63",
     accentColor: "#ffffff",
     insignia: "Z",
-    naturalFacing: -1,
+    naturalFacing: 1,
     animFps: 12,
     shadowWidth: 66,
     shadowHeight: 22,
@@ -127,6 +128,7 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
     exhaustOffsetX: -32,
     exhaustOffsetY: 16,
     hasDamageState: true,
+    previewSprite: "/sprites/bukhanka.png",
   },
   mtlb: {
     kind: "mtlb",
@@ -147,6 +149,7 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
     exhaustOffsetX: -22,
     exhaustOffsetY: 4,
     hasDamageState: true,
+    previewSprite: "/sprites/mtlb.png",
   },
   turtle: {
     kind: "turtle",
@@ -214,16 +217,16 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
   dog: {
     kind: "dog",
     codeName: "Conscript K9 Recon Hound",
-    parodyTitle: "Flak-Vested Shepherd in Tilted SSh-68 Pot Helmet & Tin Radar",
+    parodyTitle: "Big-Headed Snarling Shepherd in Tilted SSh-68 Pot Helmet & Tin Radar",
     uniformSummary:
-      "Eastern European shepherd squeezed into an oversized olive Soviet flak vest with St. George ribbon and white Z patch, tilted steel pot helmet, and a spinning tin-can sniffer antenna on its back.",
-    primaryColor: "#9c6b3b",
-    accentColor: "#4a5d3a",
+      "Wild-eyed caricature German Shepherd with oversized snarling head, towering pointed ears flanking a tilted Soviet pot helmet, studded red collar, olive flak vest with St. George ribbon & Z patch, and a pulsing tin-can stealth-sniffer radar.",
+    primaryColor: "#d98236",
+    accentColor: "#ef4444",
     insignia: "Z",
-    naturalFacing: -1,
-    animFps: 11,
-    shadowWidth: 38,
-    shadowHeight: 13,
+    naturalFacing: 1,
+    animFps: 10,
+    shadowWidth: 50,
+    shadowHeight: 15,
     shadowOffsetY: 0.4,
     showHealthBar: false,
     exhaustPuffs: false,
@@ -231,6 +234,26 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
     exhaustOffsetY: 0,
     hasDamageState: false,
     previewSprite: "/sprites/k9.png",
+  },
+  bear: {
+    kind: "bear",
+    codeName: "Cossack Bear Cavalry Rider",
+    parodyTitle: "Screaming Z-Helmet Mobik Riding a Grizzly Bear in a Red-Star Ushanka",
+    uniformSummary:
+      "Wild-eyed shaggy brown steppe bear wearing a dark navy Soviet Ushanka fur hat with a gold-rimmed Red Star badge, roaring jaws, white fangs, and lolling red tongue, ridden by a panicked Mobik in an SSh-68 Z-helmet and Russian tricolor sleeve patch waving his arm in terror. Below 50% HP, the bear's Ushanka scorches and the rider clings on in panic!",
+    primaryColor: "#8b4513",
+    accentColor: "#ef4444",
+    insignia: "МЕДВЕДЬ Z",
+    naturalFacing: 1,
+    animFps: 9,
+    shadowWidth: 74,
+    shadowHeight: 24,
+    shadowOffsetY: 0.4,
+    showHealthBar: true,
+    exhaustPuffs: false,
+    exhaustOffsetX: 0,
+    exhaustOffsetY: 0,
+    hasDamageState: true,
   },
   boss: {
     kind: "boss",
@@ -253,6 +276,27 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
     hasDamageState: true,
     previewSprite: "/sprites/boss.png",
   },
+  general: {
+    kind: "general",
+    codeName: "Major-General Blyatov",
+    parodyTitle: "Rotund Parade General in Oversized Furazhka Cap & Medal-Packed Uniform",
+    uniformSummary:
+      "Big, wide pot-bellied officer with puffy jowls, screaming mouth, oversized peaked furazhka visor cap with crimson band and gold eagle, huge gold epaulets, Russian tricolor sleeve patch, chest overloaded with shiny medals, and red-striped breeches. Ignores washing-machine loot, absorbs massive 3x damage, rallies fleeing panicked troops back into formation, and barks nearby soldiers to charge 45% faster!",
+    primaryColor: "#2c3826",
+    accentColor: "#facc15",
+    insignia: "ГЕНЕРАЛ Z",
+    naturalFacing: 1,
+    animFps: 6,
+    shadowWidth: 64,
+    shadowHeight: 22,
+    shadowOffsetY: 0.41,
+    showHealthBar: true,
+    exhaustPuffs: false,
+    exhaustOffsetX: 0,
+    exhaustOffsetY: 0,
+    hasDamageState: true,
+    previewSprite: "/sprites/general.png",
+  },
   prigozhin: {
     kind: "prigozhin",
     codeName: "Big Zombie Prigožin Clone",
@@ -274,10 +318,62 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
     hasDamageState: true,
     previewSprite: "/sprites/prigozhin.png",
   },
+  mech: {
+    kind: "mech",
+    codeName: "Mecha-Vlad MK-Z (Battle Mech)",
+    parodyTitle:
+      "Colossal Kremlin Titan with Onion-Dome Nuclear Silos, Red-Button Briefcase & 6-Barrel Vulcan",
+    uniformSummary:
+      "Towering 40-ton armored Kremlin war-mech piloted from a glass dome, crowned with golden onion-dome rocket & mini-nuke silos, a golden double-headed eagle chestplate, Chernobyl reactor core, and Cheget red-button nuclear briefcase. Unleashes tactical mini-nukes with radioactive fallout, 20m Kremlin table stomps, SARMAT salvos, rotary Vulcan sweeps, and Red-Line novas.",
+    primaryColor: "#354430",
+    accentColor: "#84cc16",
+    insignia: "MK-Z",
+    naturalFacing: 1,
+    animFps: 7,
+    shadowWidth: 168,
+    shadowHeight: 54,
+    shadowOffsetY: 0.41,
+    showHealthBar: true,
+    exhaustPuffs: true,
+    exhaustOffsetX: -36,
+    exhaustOffsetY: -44,
+    hasDamageState: true,
+  },
+  volokov: {
+    kind: "volokov",
+    codeName: "Gen. Volokov & Katyusha (Ну, погоди!)",
+    parodyTitle:
+      "Chain-Smoking Cartoon Wolf General Atop a 6x6 Multi-Rail КАТЮША Rocket Launcher Truck",
+    uniformSummary:
+      "From 'Jen počkej, zajíci!' (Ну, погоди!): snarling grey Cartoon Wolf in an oversized Soviet General's peaked cap, crimson cape, and medal-covered olive tunic, puffing a glowing Belomorkanal cigarette atop a 6x6 military truck mounted with double-tiered red-nosed КАТЮША rockets. Unleashes screaming Katyusha rocket barrages and exhales damaging, blinding tobacco smoke clouds across the steppe!",
+    primaryColor: "#55682c",
+    accentColor: "#ef4444",
+    insignia: "★ КАТЮША",
+    naturalFacing: 1,
+    animFps: 7,
+    shadowWidth: 172,
+    shadowHeight: 52,
+    shadowOffsetY: 0.42,
+    showHealthBar: true,
+    exhaustPuffs: true,
+    exhaustOffsetX: -42,
+    exhaustOffsetY: 16,
+    hasDamageState: true,
+    previewSprite: "/assets/aistudio/image_3f5612a8.png",
+  },
 };
 
-export function getEnemyAnimFrame(kind: Kind, timeSurvived: number, entityId: number): 0 | 1 {
-  const spec = ENEMY_VISUAL_SPECS[kind];
+export function getEnemyVisualSpec(kind: Kind | string): EnemyVisualSpec {
+  const norm = kind === "k9" ? "dog" : (kind as Kind);
+  return ENEMY_VISUAL_SPECS[norm] ?? ENEMY_VISUAL_SPECS.conscript;
+}
+
+export function getEnemyAnimFrame(
+  kind: Kind | string,
+  timeSurvived: number,
+  entityId: number,
+): 0 | 1 {
+  const spec = getEnemyVisualSpec(kind);
   const phase = Math.floor(timeSurvived * spec.animFps + entityId * 0.7);
   return (phase & 1) === 0 ? 0 : 1;
 }
@@ -288,16 +384,16 @@ export function getEnemyAnimFrame(kind: Kind, timeSurvived: number, entityId: nu
  */
 export function getEnemyTextureKey(
   baseTex: string,
-  kind: Kind,
+  kind: Kind | string,
   hp: number,
   maxHp: number,
   timeSurvived: number,
   entityId: number,
   face: number = 1,
 ): string {
-  const spec = ENEMY_VISUAL_SPECS[kind];
-  const frameIdx = getEnemyAnimFrame(kind, timeSurvived, entityId);
-  const dir = kind === "boss" ? "l" : face < 0 ? "l" : "r";
+  const spec = getEnemyVisualSpec(kind);
+  const frameIdx = getEnemyAnimFrame(spec.kind, timeSurvived, entityId);
+  const dir = spec.kind === "boss" ? "l" : face < 0 ? "l" : "r";
   const isDamaged = spec.hasDamageState && maxHp > 0 && hp / maxHp < 0.5;
   return isDamaged ? `${baseTex}_dmg_${dir}_${frameIdx}` : `${baseTex}_${dir}_${frameIdx}`;
 }

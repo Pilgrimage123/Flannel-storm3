@@ -18,38 +18,40 @@ export type PassiveDef = {
 export const WEAPONS: WeaponDef[] = [
   {
     id: "bren",
-    name: "Akimbo CZ Bren 2",
-    blurb: "Starter rifles",
-    loud: "Bursts at the nearest invader.",
-    ambush: "3s of piercing depleted-uranium fire.",
+    name: "CZ BREN 2 (5.56×45mm)",
+    blurb: "Czech modular assault rifle",
+    loud: "Rapid-fire 5.56mm bursts at the nearest invader. High ranks fan into a piercing wall of lead.",
+    ambush:
+      "3.6s of piercing depleted-uranium overdrive with 38% crit rate & explosive MK.V tracers.",
   },
   {
     id: "artillery",
     name: "800,000 Shells",
     blurb: "Czech artillery",
-    loud: "A 155mm shell on a cluster every few seconds.",
-    ambush: "Eight-shell ring on the washing machine.",
+    loud: "Locks onto the densest enemy cluster with thunderous 155mm shells.",
+    ambush: "12-shell encirclement ring + orbital bunker-buster directly on the decoy.",
   },
   {
     id: "drone",
     name: "FPV Drone Swarm",
-    blurb: "Kamikaze quads",
-    loud: "A drone hunts the toughest target.",
-    ambush: "Eight turbo drones dive the decoy pile.",
+    blurb: "Explosive hunter-killer quads",
+    loud: "Homing explosive quadcopters hunt high-HP targets and detonate in splash blasts.",
+    ambush: "Turbo kamikaze swarm dives the decoy pile with widened blast radius.",
   },
   {
     id: "moto",
     name: "BMW R1250 GS",
     blurb: "Tactical motorcycle",
-    loud: "A ghost bike mows a lane.",
-    ambush: "Pavel rides through, invulnerable, leaving fire.",
+    loud: "Piercing ghost bikes mow lanes on a fast cooldown (twin & triple phalanx at high rank).",
+    ambush:
+      "1.35s invulnerable flaming charge leaving fire trails while other weapons keep firing!",
   },
   {
     id: "mlrs",
     name: "RM-70 Vampire",
-    blurb: "Rocket salvo",
-    loud: "A horizontal rocket rake.",
-    ambush: "Thermobaric flames around the decoy.",
+    blurb: "Aimed rocket salvo",
+    loud: "Aimed fan of piercing rockets toward the nearest threat. MK.V ignites burning craters.",
+    ambush: "Thermobaric inferno blankets the washing machine decoy.",
   },
 ];
 
@@ -57,25 +59,35 @@ export const PASSIVES: PassiveDef[] = [
   {
     id: "lumberjack",
     name: "Lumberjack Physique",
-    blurb: "+25% HP",
-    detail: "Max HP up. Exiting stealth knocks the crowd back.",
+    blurb: "+25% HP & shockwave",
+    detail:
+      "Boosts Max HP (+25%), heals immediately, slams crowds back on stealth exit, and expands Flannel Fear radius.",
   },
   {
     id: "pilsner",
     name: "Pilsner Hydration",
-    blurb: "+1.5s battery",
-    detail: "Bigger stealth battery and faster recharge.",
+    blurb: "+1.1s battery & recharge",
+    detail: "Bigger stealth battery, faster passive recharge, and stronger kill battery refunds.",
   },
   {
     id: "nafo",
     name: "NAFO Fella",
     blurb: "Tracksuit Shiba",
-    detail: "A Shiba fetches tags in stealth and throws bricks.",
+    detail: "Boosts dog-tag magnet always (massive in stealth) and hurls scaling bonk bricks.",
   },
 ];
 
 const WEAPON_MAX = 5;
 const PASSIVE_MAX = 3;
+
+const MKV_EVOLUTIONS: Record<WeaponId, string> = {
+  bren: "MK.V OVERDRIVE: 5-round depleted-uranium fan + explosive tracer salvo every 3rd burst!",
+  artillery:
+    "MK.V OVERDRIVE: Triple 155mm cluster barrage + massive 12-shell decoy orbital strike!",
+  drone: "MK.V OVERDRIVE: Launches 4 wide-blast hunter-killer quads per volley at hyper turn rate!",
+  moto: "MK.V OVERDRIVE: Triple ghost-bike phalanx sweep + roaring napalm trail on ambush charge!",
+  mlrs: "MK.V OVERDRIVE: 14-rocket aimed saturation salvo that leaves thermobaric fire on impact!",
+};
 
 export function offerFor(id: UpgradeId, rank: number): UpgradeOffer {
   const weapon = WEAPONS.find((w) => w.id === id);
@@ -88,8 +100,8 @@ export function offerFor(id: UpgradeId, rank: number): UpgradeOffer {
       rank === 1
         ? weapon.loud
         : isMax
-          ? `MAX OVERDRIVE! Double fire rate, piercing uranium rounds, screen-shaking ambush explosions!`
-          : `${weapon.ambush} +35% damage & faster volleys.`;
+          ? MKV_EVOLUTIONS[weapon.id]
+          : `${weapon.ambush} Faster volleys & heavier punch.`;
 
     return {
       id,
@@ -122,7 +134,7 @@ export function offerFor(id: UpgradeId, rank: number): UpgradeOffer {
     kind: "weapon",
     name: "Tactical Supply Crate",
     blurb: "EMERGENCY DROP",
-    detail: "Restores HP and charges Flannel Overdrive instantly.",
+    detail: "Restores 35 HP and triggers instant Pilsner Rage!",
     rank: 1,
     maxRank: 1,
     rarity: "tactical",

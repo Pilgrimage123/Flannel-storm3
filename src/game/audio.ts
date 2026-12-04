@@ -95,6 +95,9 @@ export class Synth {
   private lastCritTime = 0;
   private lastShootTime = 0;
   private lastStyleBoomTime = 0;
+  private lastPanicTime = 0;
+  private lastBloomTime = 0;
+  private lastVulcanTime = 0;
 
   shoot() {
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -132,7 +135,8 @@ export class Synth {
       style === "inflatable" ||
       style === "ambush" ||
       style === "finale" ||
-      style === "firework";
+      style === "firework" ||
+      style === "nuke";
     if (!isMajor && now - this.lastStyleBoomTime < 38) return;
     this.lastStyleBoomTime = now;
 
@@ -208,6 +212,24 @@ export class Synth {
       this.noise(0.75, 0.3, 1200 * j, 45);
       this.tone(110 * j, 0.65, "sawtooth", 0.22, 24);
       this.tone(55 * j, 0.72, "sine", 0.26, 20);
+      return;
+    }
+
+    if (style === "nuke") {
+      // Tactical Small Atomic Explosion: deep seismic bass drop + thermal crack + Geiger clicks
+      this.noise(0.85, 0.32 * vol, 1400 * j, 38);
+      this.tone(95 * j, 0.78, "sine", 0.28 * vol, 20);
+      this.tone(160 * j, 0.52, "sawtooth", 0.16 * vol, 28);
+      if (typeof window !== "undefined") {
+        const clickDelays = [110, 175, 250, 340, 440];
+        clickDelays.forEach((delay) => {
+          const id = window.setTimeout(() => {
+            this.tone(1850 + Math.random() * 900, 0.025, "square", 0.05, 920);
+            this.timers = this.timers.filter((t) => t !== id);
+          }, delay);
+          this.timers.push(id);
+        });
+      }
       return;
     }
 
@@ -334,6 +356,29 @@ export class Synth {
     this.tone(85, 0.3, "sawtooth", 0.07, 50);
   }
 
+  panic() {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - this.lastPanicTime < 140) return;
+    this.lastPanicTime = now;
+    // Comical 16-bit warbling panic slide-whistle yelp
+    this.tone(540, 0.11, "triangle", 0.075, 980);
+    if (typeof window !== "undefined") {
+      const id = window.setTimeout(() => {
+        this.tone(920, 0.14, "sine", 0.065, 380);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, 85);
+      this.timers.push(id);
+    }
+  }
+
+  bloom() {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - this.lastBloomTime < 240) return;
+    this.lastBloomTime = now;
+    this.noise(0.09, 0.045, 2200, 900);
+    this.tone(587.33, 0.09, "triangle", 0.045, 783.99);
+  }
+
   siren() {
     if (this.muted || typeof window === "undefined") return;
     // Ominous air raid / boss siren
@@ -350,6 +395,40 @@ export class Synth {
     this.noise(0.65, 0.28, 450, 80);
     this.tone(85, 0.7, "sawtooth", 0.24, 40);
     this.tone(55, 0.8, "square", 0.2, 30);
+  }
+
+  mechRoar() {
+    if (this.muted || typeof window === "undefined") return;
+    // Colossal hydraulic mech war-horn + servo whine
+    this.noise(0.55, 0.26, 620, 90);
+    this.tone(72, 0.65, "sawtooth", 0.22, 38);
+    this.tone(144, 0.5, "square", 0.14, 96);
+  }
+
+  vulcanBurst() {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - this.lastVulcanTime < 45) return;
+    this.lastVulcanTime = now;
+    this.tone(190, 0.045, "sawtooth", 0.06, 95);
+    this.noise(0.04, 0.075, 2600, 420);
+  }
+
+  nukeAlarm() {
+    if (this.muted || typeof window === "undefined") return;
+    // Urgent tactical nuclear launch klaxon double-pulse
+    this.tone(740, 0.16, "sawtooth", 0.11, 520);
+    const id = window.setTimeout(() => {
+      this.tone(880, 0.2, "sawtooth", 0.11, 460);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 180);
+    this.timers.push(id);
+  }
+
+  mechStomp() {
+    if (this.muted) return;
+    this.noise(0.42, 0.26, 520, 42);
+    this.tone(82, 0.44, "sine", 0.26, 22);
+    this.tone(130, 0.28, "triangle", 0.14, 36);
   }
 
   victory() {
@@ -371,6 +450,21 @@ export class Synth {
       }, note.pause);
       this.timers.push(id);
     });
+  }
+
+  /** Iconic howling "Stalin's Organ" Katyusha rocket screech */
+  katyushaBarrage() {
+    if (this.muted) return;
+    this.tone(620, 0.34, "sawtooth", 0.15, 1480);
+    this.tone(310, 0.38, "square", 0.11, 920);
+    this.noise(0.28, 0.18, 1400, 320);
+  }
+
+  /** Heavy tobacco smoke exhale & wolf snarl for General Volokov's blinding smoke clouds */
+  smokePuff() {
+    if (this.muted) return;
+    this.noise(0.36, 0.22, 650, 180);
+    this.tone(240, 0.28, "triangle", 0.14, 130);
   }
 
   stop() {

@@ -1,16 +1,232 @@
 import { offerFor, PASSIVE_MAX_RANK, PASSIVES, WEAPON_MAX_RANK, WEAPONS } from "./catalog";
-import type { PassiveId, UpgradeOffer, WeaponId } from "./types";
+import type { Kind, PassiveId, UpgradeOffer, WeaponId } from "./types";
+
+export const HARDCORE_BASE_HP = 135;
+export const HARDCORE_BASE_BATTERY = 4.8;
+export const HARDCORE_BASE_RECHARGE = 1.05;
+export const STEALTH_COOLDOWN_SEC = 0.65;
+export const STEALTH_MIN_BATTERY = 0.3;
+export const POST_HIT_INVULN_SEC = 1.05;
+export const POST_AMBUSH_GRACE_SEC = 0.55;
+export const AMBUSH_DURATION_SEC = 3.6;
+export const COMBO_DECAY_SEC = 4.5;
+export const PILSNER_RAGE_SEC = 5.5;
+export const KILL_BATTERY_REFUND_SEC = 0.08;
+export const BEER_RAGE_DAMAGE_TAKEN_MUL = 0.65;
+export const S400_PUNCTURE_RATIO = 0.35;
+export const AMBUSH_STACK_DMG_BONUS = 0.38;
 
 export function nextXpNeed(level: number): number {
-  return Math.round(18 + Math.max(1, level) * 12);
+  const safeLevel = Math.max(1, level);
+  return Math.round(12 + safeLevel * 11 + Math.floor(safeLevel * safeLevel * 0.9));
 }
 
 export function computeWave(timeSurvived: number): number {
   return 1 + Math.floor(Math.max(0, timeSurvived) / 30);
 }
 
+/**
+ * Punchy non-linear pressure curve: crisp opening waves, steady mid-game escalation,
+ * and a high-intensity 5-minute finale (~5.17x at 300s) without turning enemies into bullet sponges.
+ */
 export function computePressure(timeSurvived: number): number {
-  return 1 + Math.max(0, timeSurvived) / 75;
+  const t = Math.max(0, timeSurvived);
+  return 1 + t / 110 + (t / 250) * (t / 250);
+}
+
+/**
+ * Gradual enemy speed escalation across the 5-minute run (+0% at 0s -> +22% at 300s).
+ */
+export function computeEnemySpeedScale(timeSurvived: number): number {
+  const t = Math.max(0, timeSurvived);
+  return 1 + Math.min(0.22, (t / 300) * 0.22);
+}
+
+/**
+ * Controlled enemy offensive damage scaling across the 5-minute run (+0% at 0s -> +95% at 300s)
+ * so late-game threats punish mistakes without unfairly one-shotting Pavel.
+ */
+export function computeEnemyDamageScale(timeSurvived: number): number {
+  const t = Math.max(0, timeSurvived);
+  return 1 + Math.min(0.95, (t / 300) * 0.95);
+}
+
+export function canEnterStealth(battery: number, stealthCd: number, dashT: number): boolean {
+  return battery >= STEALTH_MIN_BATTERY && stealthCd <= 0 && dashT <= 0;
+}
+
+/**
+ * Enemies and projectiles do not harm Pavel while in Flannel Stealth,
+ * except K-9 Recon Dogs that actively sniff him out.
+ */
+export function canEnemyHarmInStealth(kind: Kind): boolean {
+  return kind === "dog";
+}
+
+export const GENERAL_BASE_HP = 186;
+export const GENERAL_COMMAND_RADIUS = 235;
+export const GENERAL_RALLY_RADIUS = GENERAL_COMMAND_RADIUS;
+export const GENERAL_COMMAND_SPEED_MUL = 1.45;
+
+/**
+ * Computes scaled HP for standard Enemy Generals (tripled to 186 * pressure so commanders
+ * survive initial ambush shockwaves and rally fleeing formations).
+ */
+export function computeGeneralHp(pressure: number): number {
+  return Math.round(GENERAL_BASE_HP * Math.max(1, pressure));
+}
+
+/**
+ * Enemy Generals and K-9 Recon Dogs ignore General Pavel's washing-machine loot decoy.
+ */
+export function canEnemyChaseLoot(kind: Kind): boolean {
+  return kind !== "dog" && kind !== "general";
+}
+
+/**
+ * Soldiers and light assault units inside an Enemy General's command aura
+ * are barked into charging much faster.
+ */
+export function canReceiveGeneralCommand(kind: Kind): boolean {
+  return (
+    kind === "conscript" ||
+    kind === "tiktok" ||
+    kind === "riot" ||
+    kind === "scooter" ||
+    kind === "dog" ||
+    kind === "bear"
+  );
+}
+
+/**
+ * Computes the movement speed multiplier for an enemy from nearby active Enemy Generals
+ * using a zero-allocation radius check.
+ */
+export function computeGeneralCommandSpeedMultiplier(
+  enemyKind: Kind,
+  x: number,
+  y: number,
+  generals: readonly { x: number; y: number; active?: boolean }[],
+  radius = GENERAL_COMMAND_RADIUS,
+  speedMul = GENERAL_COMMAND_SPEED_MUL,
+): number {
+  if (!canReceiveGeneralCommand(enemyKind) || generals.length === 0) return 1;
+  const rSq = radius * radius;
+  for (let i = 0; i < generals.length; i++) {
+    const g = generals[i]!;
+    if (g.active === false) continue;
+    const dx = x - g.x;
+    const dy = y - g.y;
+    if (dx * dx + dy * dy <= rSq) {
+      return speedMul;
+    }
+  }
+  return 1;
+}
+
+/**
+ * Checks whether a fleeing panicked enemy is eligible to be rallied back into combat by a General.
+ */
+export function canGeneralRallyEnemy(kind: Kind, panicT: number): boolean {
+  return panicT > 0 && canEnemyPanic(kind);
+}
+
+/**
+ * Finds the nearest active Enemy General within rally radius that snaps a fleeing troop
+ * out of Flannel Fear panic and back into formation (zero heap allocations).
+ */
+export function findRallyingGeneral<T extends { x: number; y: number; active?: boolean }>(
+  enemyKind: Kind,
+  panicT: number,
+  x: number,
+  y: number,
+  generals: readonly T[],
+  radius = GENERAL_RALLY_RADIUS,
+): T | null {
+  if (!canGeneralRallyEnemy(enemyKind, panicT) || generals.length === 0) return null;
+  const rSq = radius * radius;
+  let best: T | null = null;
+  let bestDistSq = rSq;
+  for (let i = 0; i < generals.length; i++) {
+    const g = generals[i]!;
+    if (g.active === false) continue;
+    const dx = x - g.x;
+    const dy = y - g.y;
+    const dSq = dx * dx + dy * dy;
+    if (dSq <= bestDistSq) {
+      bestDistSq = dSq;
+      best = g;
+    }
+  }
+  return best;
+}
+
+/**
+ * Pilsner Rage grants 35% incoming damage reduction alongside offensive firepower.
+ */
+export function computeIncomingPlayerDamage(rawAmount: number, beerRage: number): number {
+  const safe = Math.max(0, rawAmount);
+  if (safe === 0) return 0;
+  return beerRage > 0 ? Math.max(1, safe * BEER_RAGE_DAMAGE_TAKEN_MUL) : safe;
+}
+
+/**
+ * Aggressive loud kills refund stealth battery, accelerated further by Pilsner Hydration.
+ */
+export function computeKillBatteryRefund(isStealth: boolean, pilsnerRank: number): number {
+  if (isStealth) return 0;
+  const rank = Math.max(0, pilsnerRank);
+  return KILL_BATTERY_REFUND_SEC * (1 + rank * 0.25);
+}
+
+/**
+ * Critical hit profile: crisp 15% base crits, surging to 38% during Article 5 Ambush Overdrive or Moto Dash.
+ */
+export function computeCritProfile(ambushOrDash: boolean): { chance: number; multiplier: number } {
+  return ambushOrDash ? { chance: 0.38, multiplier: 1.9 } : { chance: 0.15, multiplier: 1.85 };
+}
+
+/**
+ * Rewards baiting enemies tightly onto the washing machine decoy before detonating Article 5.
+ */
+export function computeAmbushLureBonus(baitedEnemies: number): {
+  jackpot: boolean;
+  damageMul: number;
+  batteryRefund: number;
+  comboBonus: number;
+} {
+  const count = Math.max(0, Math.floor(baitedEnemies));
+  if (count < 4) {
+    return { jackpot: false, damageMul: 1, batteryRefund: 0, comboBonus: 0 };
+  }
+  const capped = Math.min(20, count);
+  return {
+    jackpot: true,
+    damageMul: 1 + Math.min(0.75, (capped - 3) * 0.045),
+    batteryRefund: Math.min(1.6, 0.35 + (capped - 4) * 0.08),
+    comboBonus: Math.min(10, Math.floor(capped / 2)),
+  };
+}
+
+/**
+ * Stealth-ramming an Inflatable S-400 punctures 35% of its max HP per strike,
+ * and pops it explosively once punctured at or below the 35% threshold.
+ */
+export function computeBossPunctureResult(
+  currentHp: number,
+  maxHp: number,
+): { popped: boolean; damage: number; remainingHp: number } {
+  const safeMax = Math.max(1, maxHp);
+  const safeHp = Math.max(0, currentHp);
+  const punctureDmg = Math.ceil(safeMax * S400_PUNCTURE_RATIO);
+  if (safeHp <= punctureDmg) {
+    return { popped: true, damage: safeHp, remainingHp: 0 };
+  }
+  return {
+    popped: false,
+    damage: punctureDmg,
+    remainingHp: safeHp - punctureDmg,
+  };
 }
 
 export function computeDamageMultipliers(
@@ -23,18 +239,18 @@ export function computeDamageMultipliers(
   const safeCombo = Math.max(0, combo);
   const hasRage = beerRage > 0;
 
-  const ambushDmg = ambushActive ? 1 + stacks * 0.35 : 1;
-  const comboDmg = 1 + Math.min(1.5, safeCombo * 0.015);
-  const rageDmg = hasRage ? 1.4 : 1;
+  const ambushDmg = ambushActive ? 1 + stacks * AMBUSH_STACK_DMG_BONUS : 1;
+  const comboDmg = 1 + Math.min(1.0, safeCombo * 0.012);
+  const rageDmg = hasRage ? 1.45 : 1;
 
-  const ambushRate = ambushActive ? 1 + stacks * 0.25 : 1;
-  const rageRate = hasRage ? 1.85 : 1;
-  const comboRate = 1 + Math.min(0.6, safeCombo * 0.006);
+  const ambushRate = ambushActive ? 1 + stacks * 0.24 : 1;
+  const rageRate = hasRage ? 1.65 : 1;
+  const comboRate = 1 + Math.min(0.45, safeCombo * 0.005);
 
   return {
     dmgMul: ambushDmg * comboDmg * rageDmg,
     rateMul: ambushRate * rageRate * comboRate,
-    areaMul: ambushActive ? 1 + stacks * 0.25 : 1,
+    areaMul: ambushActive ? 1 + stacks * 0.22 : 1,
   };
 }
 
@@ -67,21 +283,41 @@ export function rollUpgradeOffers(
   passiveRanks: Record<PassiveId, number>,
   rng: () => number = Math.random,
 ): UpgradeOffer[] {
-  const pool: UpgradeOffer[] = [];
+  const newWeapons: UpgradeOffer[] = [];
+  const otherPool: UpgradeOffer[] = [];
+  let ownedWeaponCount = 0;
+
   for (const w of WEAPONS) {
     const owned = weaponLevels[w.id] ?? 0;
-    if (owned < WEAPON_MAX_RANK) pool.push(offerFor(w.id, owned + 1));
+    if (owned > 0) ownedWeaponCount++;
+    if (owned === 0) newWeapons.push(offerFor(w.id, 1));
+    else if (owned < WEAPON_MAX_RANK) otherPool.push(offerFor(w.id, owned + 1));
   }
   for (const p of PASSIVES) {
     const owned = passiveRanks[p.id] ?? 0;
-    if (owned < PASSIVE_MAX_RANK) pool.push(offerFor(p.id, owned + 1));
+    if (owned < PASSIVE_MAX_RANK) otherPool.push(offerFor(p.id, owned + 1));
   }
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = pool[i]!;
-    pool[i] = pool[j]!;
-    pool[j] = tmp;
+
+  const shuffle = <T>(arr: T[]) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = arr[i]!;
+      arr[i] = arr[j]!;
+      arr[j] = tmp;
+    }
+  };
+
+  // Early-build protection: while Pavel has fewer than 3 weapons, guarantee at least 1 new weapon choice!
+  if (ownedWeaponCount < 3 && newWeapons.length > 0) {
+    shuffle(newWeapons);
+    const guaranteed = newWeapons.pop()!;
+    const rest = [...newWeapons, ...otherPool];
+    shuffle(rest);
+    return [guaranteed, ...rest.slice(0, 2)];
   }
+
+  const pool = [...newWeapons, ...otherPool];
+  shuffle(pool);
   if (pool.length >= 3) return pool.slice(0, 3);
   if (pool.length > 0) return pool;
   return [
@@ -90,7 +326,7 @@ export function rollUpgradeOffers(
       kind: "weapon",
       name: "Field Rations",
       blurb: "RESTOCK",
-      detail: "All gear maxed! Emergency field rations restore 40 HP.",
+      detail: "All gear maxed! Restores 35 HP and triggers 3.5s Pilsner Rage!",
       rank: 1,
       maxRank: 1,
       rarity: "tactical",
@@ -108,3 +344,410 @@ export function resolveOverlapPartner<T>(self: T, a: T, b: T): T | null {
   return null;
 }
 
+export const FLANNEL_FEAR_BASE_RADIUS = 235;
+export const FLANNEL_FEAR_BASE_SEC = 2.4;
+export const FLANNEL_FEAR_MAX_SEC = 4.2;
+export const PANICKED_DAMAGE_VULN_MUL = 1.35;
+
+/**
+ * Infantry, light motorized units (Golf Carts, Storm-Scooters), Riot Troopers, and K-9s
+ * can suffer a morale break ("Flannel Fear") and rout in panic.
+ * Heavy enclosed armor (Turtle Tanks, MT-LBs, Bukhankas), Kamikaze drones, and Bosses cannot panic.
+ */
+export function canEnemyPanic(kind: Kind): boolean {
+  return (
+    kind === "conscript" ||
+    kind === "tiktok" ||
+    kind === "scooter" ||
+    kind === "cart" ||
+    kind === "riot" ||
+    kind === "dog" ||
+    kind === "bear"
+  );
+}
+
+/**
+ * Computes the Flannel Fear terror shockwave emitted when General Pavel detonates an Article 5 Ambush.
+ * The fear radius extends well beyond the lethal core blast so outer-ring survivors rout in wide-eyed terror.
+ */
+export function computeFlannelFearProfile(
+  ambushStacks: number,
+  lumberjackRank: number,
+  baitedEnemies: number,
+): {
+  radius: number;
+  durationSec: number;
+  fleeSpeedMul: number;
+  lootDropChance: number;
+} {
+  const stacks = Math.max(0, Math.floor(ambushStacks));
+  const lumber = Math.max(0, Math.floor(lumberjackRank));
+  const baited = Math.max(0, Math.floor(baitedEnemies));
+  const radius = FLANNEL_FEAR_BASE_RADIUS + stacks * 26 + lumber * 30 + Math.min(60, baited * 4);
+  const rawSec = FLANNEL_FEAR_BASE_SEC + stacks * 0.24 + lumber * 0.22 + (baited >= 4 ? 0.35 : 0);
+  const durationSec = Math.min(FLANNEL_FEAR_MAX_SEC, Number(rawSec.toFixed(2)));
+  return {
+    radius,
+    durationSec,
+    fleeSpeedMul: 1.32,
+    lootDropChance: Math.min(0.65, 0.3 + stacks * 0.05),
+  };
+}
+
+/**
+ * Destroying a heavy vehicle or boss triggers a localized Morale Collapse shockwave
+ * that panics nearby infantry and light escorts.
+ */
+export function computeCommanderKillFear(deadKind: Kind): {
+  triggersFear: boolean;
+  radius: number;
+  durationSec: number;
+} {
+  if (
+    deadKind === "boss" ||
+    deadKind === "prigozhin" ||
+    deadKind === "mech" ||
+    deadKind === "volokov"
+  ) {
+    return {
+      triggersFear: true,
+      radius: deadKind === "mech" || deadKind === "volokov" ? 360 : 330,
+      durationSec: 3.5,
+    };
+  }
+  if (deadKind === "turtle" || deadKind === "mtlb") {
+    return { triggersFear: true, radius: 215, durationSec: 2.6 };
+  }
+  if (deadKind === "general") {
+    return { triggersFear: true, radius: 245, durationSec: 2.8 };
+  }
+  if (deadKind === "bukhanka") {
+    return { triggersFear: true, radius: 175, durationSec: 2.3 };
+  }
+  return { triggersFear: false, radius: 0, durationSec: 0 };
+}
+
+/**
+ * Panicked invaders take +35% bonus rout damage ("Back-in-the-Fight" reward),
+ * and panicked Riot Shield troopers drop their frontal guard while fleeing!
+ */
+export function computePanickedDamageMultiplier(isPanicked: boolean): number {
+  return isPanicked ? PANICKED_DAMAGE_VULN_MUL : 1;
+}
+
+/**
+ * Computes bowling-pin stampede collision damage, knockback, and contagious panic transfer
+ * when a fleeing panicked unit slams into another enemy formation.
+ */
+export function computeStampedeImpact(
+  fleeingKind: Kind,
+  victimKind: Kind,
+  pressure: number,
+): {
+  damage: number;
+  knockback: number;
+  contagiousPanicSec: number;
+} {
+  const safePressure = Math.max(1, pressure);
+  const isHeavyStampede =
+    fleeingKind === "cart" || fleeingKind === "scooter" || fleeingKind === "bear";
+  const baseDmg = isHeavyStampede ? 26 : 12;
+  const knockback = isHeavyStampede ? 210 : 135;
+  const canSpread =
+    isHeavyStampede &&
+    canEnemyPanic(victimKind) &&
+    victimKind !== "cart" &&
+    victimKind !== "scooter" &&
+    victimKind !== "bear";
+  return {
+    damage: Math.round(baseDmg * safePressure),
+    knockback,
+    contagiousPanicSec: canSpread ? 1.4 : 0,
+  };
+}
+
+export const SUNFLOWER_COVER_RADIUS = 64;
+export const SUNFLOWER_MIN_BLOOM_SPACING = 66;
+export const SUNFLOWER_MAX_DYNAMIC_BLOOMS = 64;
+export const SUNFLOWER_STEALTH_DRAIN_MUL = 0.7;
+export const SUNFLOWER_LOUD_RECHARGE_MUL = 1.35;
+export const SUNFLOWER_STACK_SPEED_MUL = 1.25;
+
+export interface SunflowerPatchSpec {
+  x: number;
+  y: number;
+  r: number;
+  dynamic?: boolean;
+}
+
+/**
+ * Checks whether (x, y) lies within any sunflower patch's camouflage radius (zero heap allocations).
+ */
+export function isInsideSunflowerCover(
+  x: number,
+  y: number,
+  patches: readonly SunflowerPatchSpec[],
+): boolean {
+  for (let i = 0; i < patches.length; i++) {
+    const p = patches[i]!;
+    const dx = x - p.x;
+    const dy = y - p.y;
+    if (dx * dx + dy * dy <= p.r * p.r) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Standing inside Living Sunflowers grants tactical camouflage:
+ * -30% Flannel Stealth battery drain, +35% loud battery recharge, and +25% faster Article 5 stacking.
+ */
+export function computeSunflowerCoverMultipliers(inSunflower: boolean): {
+  drainMul: number;
+  rechargeMul: number;
+  stackRateMul: number;
+} {
+  if (!inSunflower) {
+    return { drainMul: 1, rechargeMul: 1, stackRateMul: 1 };
+  }
+  return {
+    drainMul: SUNFLOWER_STEALTH_DRAIN_MUL,
+    rechargeMul: SUNFLOWER_LOUD_RECHARGE_MUL,
+    stackRateMul: SUNFLOWER_STACK_SPEED_MUL,
+  };
+}
+
+/**
+ * Pocket Seeds ("Kill-Bloom"): Article 5 Ambush kills and heavy armor / boss kills
+ * always sprout fresh sunflowers where invaders fell; loud skirmish kills sprout every 4th kill.
+ */
+export function shouldTriggerKillBloom(
+  deadKind: Kind,
+  totalKills: number,
+  isAmbushActive: boolean,
+): boolean {
+  if (isAmbushActive) return true;
+  if (
+    deadKind === "turtle" ||
+    deadKind === "mtlb" ||
+    deadKind === "bukhanka" ||
+    deadKind === "bear" ||
+    deadKind === "general" ||
+    deadKind === "boss" ||
+    deadKind === "prigozhin" ||
+    deadKind === "mech" ||
+    deadKind === "volokov"
+  ) {
+    return true;
+  }
+  return totalKills > 0 && totalKills % 4 === 0;
+}
+
+/**
+ * Ensures Kill-Bloom patches respect world margins, total dynamic cap, and minimum spacing
+ * so newly sprouted sunflowers blanket open ground evenly without overlapping clutter.
+ */
+export function canPlaceKillBloom(
+  x: number,
+  y: number,
+  patches: readonly SunflowerPatchSpec[],
+  existingDynamicCount: number,
+  maxDynamicBlooms = SUNFLOWER_MAX_DYNAMIC_BLOOMS,
+  minSpacing = SUNFLOWER_MIN_BLOOM_SPACING,
+  worldSize = 3600,
+): boolean {
+  if (existingDynamicCount >= maxDynamicBlooms) return false;
+  const margin = 80;
+  if (x < margin || y < margin || x > worldSize - margin || y > worldSize - margin) {
+    return false;
+  }
+  const minDistSq = minSpacing * minSpacing;
+  for (let i = 0; i < patches.length; i++) {
+    const p = patches[i]!;
+    const dx = x - p.x;
+    const dy = y - p.y;
+    if (dx * dx + dy * dy < minDistSq) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export const RALLY_FLAG_RADIUS = 165;
+export const RALLY_CAPTURE_SEC = 3.5;
+export const RALLY_AMBUSH_PROGRESS_BOOST = 0.55;
+export const RALLY_DECAY_PER_SEC = 0.06;
+export const RALLY_AURA_DMG_BONUS = 0.15;
+export const RALLY_AURA_RATE_BONUS = 0.25;
+export const RALLY_LIBERATION_GLOBAL_DMG_PER_FLAG = 0.05;
+
+export interface RallyFlagState {
+  id: string;
+  zoneId: string;
+  name: string;
+  x: number;
+  y: number;
+  radius: number;
+  liberated: boolean;
+  progress: number;
+}
+
+/**
+ * Steps a single occupied Rally Flag's liberation progress smoothly.
+ * Standing inside raises the blue-and-gold banner (faster during Ambush Overdrive);
+ * stepping outside decays uncaptured progress slowly so flanking/kiting stays viable.
+ */
+export function stepRallyFlagCapture(
+  flag: RallyFlagState,
+  playerX: number,
+  playerY: number,
+  dt: number,
+  ambushActive: boolean,
+): { justLiberated: boolean; inside: boolean } {
+  const dx = playerX - flag.x;
+  const dy = playerY - flag.y;
+  const inside = dx * dx + dy * dy <= flag.radius * flag.radius;
+
+  if (flag.liberated) {
+    flag.progress = 1;
+    return { justLiberated: false, inside };
+  }
+
+  if (inside) {
+    const rate = (1 / RALLY_CAPTURE_SEC) * (ambushActive ? 1.45 : 1);
+    flag.progress = Math.min(1, flag.progress + rate * dt);
+    if (flag.progress >= 1) {
+      flag.liberated = true;
+      flag.progress = 1;
+      return { justLiberated: true, inside: true };
+    }
+    return { justLiberated: false, inside: true };
+  }
+
+  if (flag.progress > 0) {
+    flag.progress = Math.max(0, flag.progress - RALLY_DECAY_PER_SEC * dt);
+  }
+  return { justLiberated: false, inside: false };
+}
+
+export const RALLY_FLAG_KILL_PROGRESS_BOOST = 0.08;
+
+/**
+ * Detonating an Article 5 Ambush inside an occupied flagpole's perimeter surges
+ * liberation progress immediately (+55%), rewarding aggressive decoy plays!
+ */
+export function applyAmbushToRallyFlag(
+  flag: RallyFlagState,
+  originX: number,
+  originY: number,
+): boolean {
+  if (flag.liberated) return false;
+  const dx = originX - flag.x;
+  const dy = originY - flag.y;
+  const triggerR = flag.radius + 36;
+  if (dx * dx + dy * dy > triggerR * triggerR) return false;
+
+  flag.progress = Math.min(1, flag.progress + RALLY_AMBUSH_PROGRESS_BOOST);
+  if (flag.progress >= 1) {
+    flag.liberated = true;
+    flag.progress = 1;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Eliminating an invader while fighting inside or near an occupied stronghold flagpole
+ * surges liberation progress by +8% (+20% for Generals, heavy armor, or bosses).
+ * Returns the flag that just reached 100% liberation (if any) and whether any flag gained progress.
+ */
+export function applyKillToRallyFlag(
+  flag: RallyFlagState,
+  killX: number,
+  killY: number,
+  playerX: number,
+  playerY: number,
+  deadKind: Kind,
+): { progressed: boolean; justLiberated: boolean } {
+  if (flag.liberated) return { progressed: false, justLiberated: false };
+  const playerRange = flag.radius + 45;
+  const killRange = flag.radius + 95;
+  const pDx = playerX - flag.x;
+  const pDy = playerY - flag.y;
+  if (pDx * pDx + pDy * pDy > playerRange * playerRange) {
+    return { progressed: false, justLiberated: false };
+  }
+  const kDx = killX - flag.x;
+  const kDy = killY - flag.y;
+  if (kDx * kDx + kDy * kDy > killRange * killRange) {
+    return { progressed: false, justLiberated: false };
+  }
+
+  const isHighValue =
+    deadKind === "general" ||
+    deadKind === "turtle" ||
+    deadKind === "mtlb" ||
+    deadKind === "bukhanka" ||
+    deadKind === "bear" ||
+    deadKind === "boss" ||
+    deadKind === "prigozhin" ||
+    deadKind === "mech" ||
+    deadKind === "volokov";
+  const boost = isHighValue ? 0.2 : RALLY_FLAG_KILL_PROGRESS_BOOST;
+  flag.progress = Math.min(1, flag.progress + boost);
+  if (flag.progress >= 1) {
+    flag.liberated = true;
+    flag.progress = 1;
+    return { progressed: true, justLiberated: true };
+  }
+  return { progressed: true, justLiberated: false };
+}
+
+/**
+ * Computes offensive multipliers granted by active Ukrainian Rally Flag cover and liberated strongholds:
+ * - Standing inside any liberated flag aura gives +15% Damage and +25% Fire Rate
+ * - Each liberated stronghold adds +5% permanent global damage across the entire map.
+ */
+export function computeRallyBuffMultipliers(
+  inLiberatedAura: boolean,
+  liberatedCount: number,
+): { dmgMul: number; rateMul: number } {
+  const flags = Math.max(0, liberatedCount);
+  const globalDmg = 1 + flags * RALLY_LIBERATION_GLOBAL_DMG_PER_FLAG;
+  const auraDmg = inLiberatedAura ? 1 + RALLY_AURA_DMG_BONUS : 1;
+  const auraRate = inLiberatedAura ? 1 + RALLY_AURA_RATE_BONUS : 1;
+  return {
+    dmgMul: globalDmg * auraDmg,
+    rateMul: auraRate,
+  };
+}
+
+/**
+ * Finds the nearest unliberated occupied stronghold flagpole to guide edge-of-screen compass chevrons.
+ */
+export function findNearestOccupiedFlag(
+  playerX: number,
+  playerY: number,
+  flags: readonly RallyFlagState[],
+): { flag: RallyFlagState; dist: number; angle: number } | null {
+  let best: RallyFlagState | null = null;
+  let bestDistSq = Infinity;
+  for (let i = 0; i < flags.length; i++) {
+    const f = flags[i]!;
+    if (f.liberated) continue;
+    const dx = f.x - playerX;
+    const dy = f.y - playerY;
+    const dSq = dx * dx + dy * dy;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      best = f;
+    }
+  }
+  if (!best) return null;
+  return {
+    flag: best,
+    dist: Math.sqrt(bestDistSq),
+    angle: Math.atan2(best.y - playerY, best.x - playerX),
+  };
+}

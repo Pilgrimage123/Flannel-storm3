@@ -135,4 +135,118 @@ describe("save system", () => {
     expect(formatTime(3599)).toBe("59:59");
     expect(formatTime(-10)).toBe("00:00");
   });
+
+  it("unlocks all 5 missions from the start and tracks completed missions on victory", () => {
+    const initial = loadSave();
+    expect(initial.unlockedMission).toBe(5);
+    expect(initial.completedMissions).toEqual([]);
+
+    const lossM1 = recordRun({
+      time: 90,
+      kills: 40,
+      level: 4,
+      wave: 3,
+      maxCombo: 8,
+      rankTitle: "FRONT-LINE WARRIOR",
+      victory: false,
+      missionId: 1,
+    });
+    expect(lossM1.unlockedMission).toBe(5);
+    expect(lossM1.completedMissions).toEqual([]);
+
+    const winM1 = recordRun({
+      time: 225,
+      kills: 150,
+      level: 10,
+      wave: 6,
+      maxCombo: 20,
+      rankTitle: "GENERAL OF FLANNEL",
+      victory: true,
+      missionId: 1,
+    });
+    expect(winM1.unlockedMission).toBe(5);
+    expect(winM1.completedMissions).toEqual([1]);
+
+    const winM2 = recordRun({
+      time: 230,
+      kills: 200,
+      level: 12,
+      wave: 7,
+      maxCombo: 30,
+      rankTitle: "HERO OF UKRAINE",
+      victory: true,
+      missionId: 2,
+    });
+    expect(winM2.unlockedMission).toBe(5);
+    expect(winM2.completedMissions).toEqual([1, 2]);
+
+    const winM3 = recordRun({
+      time: 225,
+      kills: 240,
+      level: 14,
+      wave: 8,
+      maxCombo: 35,
+      rankTitle: "HERO OF UKRAINE",
+      victory: true,
+      missionId: 3,
+    });
+    expect(winM3.unlockedMission).toBe(5);
+    expect(winM3.completedMissions).toEqual([1, 2, 3]);
+  });
+
+  it("sanitizes corrupted campaign mission fields in storage", () => {
+    localStorage.setItem(
+      "flannel-storm-v1",
+      JSON.stringify({
+        version: 1,
+        bestTime: 10,
+        totalKills: 10,
+        bestLevel: 2,
+        runs: 1,
+        muted: false,
+        shake: true,
+        unlockedMission: 99,
+        completedMissions: [1, -4, "bad", 2, 2, 99],
+      }),
+    );
+    const loaded = loadSave();
+    expect(loaded.unlockedMission).toBe(5);
+    expect(loaded.completedMissions).toEqual([1, 2]);
+  });
+
+  it("does not double-count runs or prior kills when continuing into endless patrol", () => {
+    const victorySave = recordRun({
+      time: 215,
+      kills: 150,
+      killsDelta: 150,
+      endlessContinuation: false,
+      level: 10,
+      wave: 6,
+      maxCombo: 20,
+      rankTitle: "GENERAL OF FLANNEL",
+      victory: true,
+      missionId: 1,
+    });
+    expect(victorySave.runs).toBe(1);
+    expect(victorySave.totalKills).toBe(150);
+
+    const endlessDeathSave = recordRun({
+      time: 310,
+      kills: 215,
+      killsDelta: 65,
+      endlessContinuation: true,
+      level: 13,
+      wave: 8,
+      maxCombo: 35,
+      rankTitle: "FRONT-LINE BADASS",
+      victory: false,
+      missionId: 1,
+    });
+    expect(endlessDeathSave.runs).toBe(1);
+    expect(endlessDeathSave.totalKills).toBe(215);
+    expect(endlessDeathSave.bestTime).toBe(310);
+    expect(endlessDeathSave.bestCombo).toBe(35);
+    expect(endlessDeathSave.unlockedMission).toBe(5);
+    expect(endlessDeathSave.completedMissions).toEqual([1]);
+  });
 });

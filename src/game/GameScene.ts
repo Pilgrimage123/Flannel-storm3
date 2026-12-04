@@ -115,7 +115,7 @@ export class GameScene extends Phaser.Scene {
   rallyFlags: RallyFlagState[] = [];
   private flagSprites: Array<{ flag: RallyFlagState; sprite: Phaser.GameObjects.Image }> = [];
   inRallyAura = false;
-  liberatedFlagCount = 1;
+  liberatedFlagCount = 0;
   capturingFlagName: string | null = null;
   capturingFlagPct = 0;
   private flagWaveTimer = 0;
@@ -385,7 +385,11 @@ export class GameScene extends Phaser.Scene {
     this.loots = this.add.group({ maxSize: 150, classType: Phaser.GameObjects.Sprite });
     this.shields = this.add.group({ maxSize: 250, classType: Phaser.GameObjects.Sprite });
 
-    this.player = this.physics.add.sprite(WORLD / 2, WORLD / 2, "pavel-loud_idle_0");
+    this.player = this.physics.add.sprite(
+      this.terrainBlueprint.spawnX,
+      this.terrainBlueprint.spawnY,
+      "pavel-loud_idle_0",
+    );
     this.dress(this.player, "pavel-loud_idle_0", HERO_DISPLAY_H, 0.32);
     this.player.setCollideWorldBounds(true);
     this.player.setDepth(10);
@@ -494,7 +498,8 @@ export class GameScene extends Phaser.Scene {
                 kind === "bear" ||
                 kind === "boss" ||
                 kind === "prigozhin" ||
-                kind === "mech";
+                kind === "mech" ||
+                kind === "volokov";
               this.fxSystem.floater(
                 entry.flag.x,
                 entry.flag.y - 68,
@@ -1219,8 +1224,23 @@ export class GameScene extends Phaser.Scene {
   }
 
   private scatterProps() {
-    this.terrainBlueprint = generateTerrainBlueprint(WORLD, 202611);
+    const mission = getMissionDef(this.missionId);
+    this.terrainBlueprint = generateTerrainBlueprint(WORLD, mission.terrain.seed, mission.terrain);
     renderStaticTerrainArt(this.terrainGfx, this.waterGfx, this.terrainBlueprint);
+    if (mission.terrain.atmosphereAlpha > 0) {
+      this.add
+        .rectangle(
+          0,
+          0,
+          4096,
+          4096,
+          mission.terrain.atmosphereTint,
+          mission.terrain.atmosphereAlpha,
+        )
+        .setOrigin(0, 0)
+        .setScrollFactor(0)
+        .setDepth(3150);
+    }
 
     for (const p of this.terrainBlueprint.props) {
       if (p.solid) {
@@ -2370,7 +2390,15 @@ export class GameScene extends Phaser.Scene {
         );
         const tk = this.enemySystem.ed(targetSprite).kind;
         const prefix =
-          tk === "general" ? "GEN" : tk === "prigozhin" ? "BOSS" : tk === "mech" ? "MECH" : "S400";
+          tk === "general"
+            ? "GEN"
+            : tk === "prigozhin"
+              ? "BOSS"
+              : tk === "mech"
+                ? "MECH"
+                : tk === "volokov"
+                  ? "VOLOKOV"
+                  : "S400";
         const label = `${prefix} ${targetDistM}m`;
         if (this.lastTargetLabel !== label) {
           this.lastTargetLabel = label;

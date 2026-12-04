@@ -19,10 +19,14 @@ describe("explosionProfiles", () => {
     assert.equal(selectExplosionStyleForEnemy("kamikaze"), "shrapnel");
     assert.equal(selectExplosionStyleForEnemy("boss", true), "inflatable");
     assert.equal(selectExplosionStyleForEnemy("prigozhin"), "finale");
+    assert.equal(selectExplosionStyleForEnemy("mech"), "finale");
+    assert.equal(selectExplosionStyleForEnemy("volokov"), "finale");
     assert.equal(selectExplosionStyleForEnemy("conscript"), "infantry");
     assert.equal(selectExplosionStyleForEnemy("tiktok"), "infantry");
     assert.equal(selectExplosionStyleForEnemy("riot"), "infantry");
     assert.equal(selectExplosionStyleForEnemy("dog"), "infantry");
+    assert.equal(selectExplosionStyleForEnemy("bear"), "infantry");
+    assert.equal(selectExplosionStyleForEnemy("general"), "infantry");
   });
 
   it("maps projectile keys to appropriate explosion styles", () => {

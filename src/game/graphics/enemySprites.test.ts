@@ -22,10 +22,11 @@ const ALL_KEYS: EnemySpriteKey[] = [
   "boss",
   "prigozhin",
   "mech",
+  "volokov",
 ];
 
 describe("EnemySpriteBuilder (Caricature Big-Head Hostile Roster)", () => {
-  it("renders all 14 enemies with prominent caricature head regions, dark ink outlines, and high palette variety", () => {
+  it("renders all 15 EnemySpriteBuilder enemies with prominent caricature head regions, dark ink outlines, and high palette variety", () => {
     for (const key of ALL_KEYS) {
       const raw = buildEnemyRawGrid(key, 0);
       expect(raw.width).toBeGreaterThanOrEqual(56);

@@ -51,7 +51,7 @@ import pavelPortraitLoud from "@/assets/images/pavel_hud_loud_v2_1795894848410.j
 import pavelPortraitStealth from "@/assets/images/pavel_hud_stealth_v2_1795894848362.jpg";
 
 const blankSave = (): SaveData => ({
-  version: 1,
+  version: 2,
   bestTime: 0,
   totalKills: 0,
   bestLevel: 0,
@@ -515,7 +515,20 @@ function Menu({
               MISSION {activeMission.id} · {activeMission.title}
             </div>
             <strong>{activeMission.shortObjective}</strong>
-            {activeMission.id === 5 ? (
+            <div className="mission-meta" data-testid="mission-meta">
+              <span className="mission-tier">{activeMission.threatTier}</span>
+              <span className="mission-sector">{activeMission.terrain.sectorName}</span>
+              <span className="mission-twist">{activeMission.tacticalTwist}</span>
+            </div>
+            <div className="mission-new-units" data-testid="mission-new-units">
+              <span className="mission-new-label">NEW:</span>
+              {activeMission.newlyDeployedUnits.map((unit) => (
+                <span key={unit} className="mission-unit-chip">
+                  {unit}
+                </span>
+              ))}
+            </div>
+            {activeMission.objectiveKind === "volokov" ? (
               <div className="mission-boss-spotlight" data-testid="volokov-spotlight">
                 <img
                   src={volokovBossArt}

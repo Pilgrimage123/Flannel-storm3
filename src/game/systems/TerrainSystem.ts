@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import type { MissionTerrainPreset } from "../missions";
 import { RALLY_FLAG_RADIUS, type RallyFlagState } from "../rules";
 
 const INK = "#10140d";
@@ -82,6 +83,8 @@ export interface MudHazardPlacement {
 
 export interface TerrainBlueprint {
   worldSize: number;
+  spawnX: number;
+  spawnY: number;
   zones: TerrainZone[];
   ewRoad: RoadNode[];
   nsRoad: RoadNode[];
@@ -145,12 +148,18 @@ export function distToPolyline(
 
 /**
  * Deterministically generates the full multi-biome battlefield layout for the 3600x3600 world.
- * Guarantees the central spawn meadow (radius 270px around 1800, 1800) and main roads/bridges
- * remain unobstructed so General Pavel never spawns trapped in a wall.
+ * Guarantees the active Deployment Sector spawn meadow (radius 285px around spawnX, spawnY)
+ * and main roads/bridges remain unobstructed so General Pavel never spawns trapped in a wall.
  */
-export function generateTerrainBlueprint(worldSize = 3600, seed = 202611): TerrainBlueprint {
+export function generateTerrainBlueprint(
+  worldSize = 3600,
+  seed = 202611,
+  options?: Partial<MissionTerrainPreset>,
+): TerrainBlueprint {
   const rnd = makeRng(seed);
   const center = worldSize / 2;
+  const spawnX = options?.spawnX ?? center;
+  const spawnY = options?.spawnY ?? center;
 
   const zones: TerrainZone[] = [
     {
@@ -331,8 +340,8 @@ export function generateTerrainBlueprint(worldSize = 3600, seed = 202611): Terra
   ];
 
   const isClearForProp = (x: number, y: number, minPad = 85): boolean => {
-    // Keep spawn meadow around (1800, 1800) clear
-    if (Math.hypot(x - center, y - center) < 285) return false;
+    // Keep spawn meadow around (spawnX, spawnY) clear
+    if (Math.hypot(x - spawnX, y - spawnY) < 285) return false;
     // Keep off the main roadways so vehicles & player have clean lanes
     if (distToPolyline(x, y, ewRoad) < 62) return false;
     if (distToPolyline(x, y, nsRoad) < 62) return false;
@@ -518,6 +527,94 @@ export function generateTerrainBlueprint(worldSize = 3600, seed = 202611): Terra
     addProp(kind, x, y, solid, destructible, hp, targetHeight);
   }
 
+  // 2b. Mission-specific extra mud bogs, trenches, sunflower patches, and tactical cover
+  const extraMudCount = options?.extraMudCount ?? 0;
+  for (let i = 0; i < extraMudCount; i++) {
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const ang = rnd() * Math.PI * 2;
+      const dist = 260 + rnd() * 980;
+      const mx = Math.max(
+        220,
+        Math.min(worldSize - 220, Math.round(spawnX + Math.cos(ang) * dist)),
+      );
+      const my = Math.max(
+        220,
+        Math.min(worldSize - 220, Math.round(spawnY + Math.sin(ang) * dist)),
+      );
+      if (Math.hypot(mx - spawnX, my - spawnY) < 240) continue;
+      if (distToPolyline(mx, my, ewRoad) < 75 || distToPolyline(mx, my, nsRoad) < 75) continue;
+      if (distToPolyline(mx, my, river) < 100) continue;
+      if (rallyFlags.some((fl) => Math.hypot(mx - fl.x, my - fl.y) < 150)) continue;
+      if (mudHazards.some((m) => Math.hypot(mx - m.x, my - m.y) < 180)) continue;
+      mudHazards.push({
+        id: mudHazards.length + 1,
+        x: mx,
+        y: my,
+        rx: 92 + Math.round(rnd() * 24),
+        ry: 56 + Math.round(rnd() * 14),
+      });
+      break;
+    }
+  }
+
+  const extraTrenchCount = options?.extraTrenchCount ?? 0;
+  for (let i = 0; i < extraTrenchCount; i++) {
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const ang = rnd() * Math.PI * 2;
+      const dist = 320 + rnd() * 920;
+      const tx = Math.max(
+        240,
+        Math.min(worldSize - 240, Math.round(spawnX + Math.cos(ang) * dist)),
+      );
+      const ty = Math.max(
+        240,
+        Math.min(worldSize - 240, Math.round(spawnY + Math.sin(ang) * dist)),
+      );
+      if (Math.hypot(tx - spawnX, ty - spawnY) < 290) continue;
+      if (distToPolyline(tx, ty, ewRoad) < 95 || distToPolyline(tx, ty, nsRoad) < 95) continue;
+      if (distToPolyline(tx, ty, river) < 120) continue;
+      if (rallyFlags.some((fl) => Math.hypot(tx - fl.x, ty - fl.y) < 180)) continue;
+      if (trenches.some((tr) => Math.hypot(tx - tr.x, ty - tr.y) < 240)) continue;
+      trenches.push({
+        id: `trench_mission_${i + 1}`,
+        x: tx,
+        y: ty,
+        length: 190 + Math.round(rnd() * 45),
+        angle: (rnd() - 0.5) * 1.1,
+      });
+      break;
+    }
+  }
+
+  const extraSunflowerCount = options?.extraSunflowerCount ?? 0;
+  for (let i = 0; i < extraSunflowerCount; i++) {
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const ang = rnd() * Math.PI * 2;
+      const dist = 320 + rnd() * 640;
+      const sx = Math.max(180, Math.min(worldSize - 180, spawnX + Math.cos(ang) * dist));
+      const sy = Math.max(180, Math.min(worldSize - 180, spawnY + Math.sin(ang) * dist));
+      if (!isClearForProp(sx, sy, 82)) continue;
+      addProp("sunflower_patch", sx, sy, false, false, 0, 86);
+      break;
+    }
+  }
+
+  const extraCoverCount = options?.extraCoverCount ?? 0;
+  for (let i = 0; i < extraCoverCount; i++) {
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const ang = rnd() * Math.PI * 2;
+      const dist = 320 + rnd() * 730;
+      const cx = Math.max(180, Math.min(worldSize - 180, spawnX + Math.cos(ang) * dist));
+      const cy = Math.max(180, Math.min(worldSize - 180, spawnY + Math.sin(ang) * dist));
+      if (!isClearForProp(cx, cy, 88)) continue;
+      const coverKind: TerrainPropKind = rnd() < 0.6 ? "dragon_teeth" : "checkpoint";
+      const hp = coverKind === "dragon_teeth" ? 80 : 50;
+      const h = coverKind === "dragon_teeth" ? 68 : 90;
+      addProp(coverKind, cx, cy, true, true, hp, h);
+      break;
+    }
+  }
+
   // 3. Interactive Destructible Supply & Munitions Caches (shoot or blast to trigger explosive chain reactions + XP/Pilsner!)
   const crates: DestructibleCratePlacement[] = [];
   const crateCoords: Array<[number, number, DestructibleCratePlacement["kind"]]> = [
@@ -541,6 +638,7 @@ export function generateTerrainBlueprint(worldSize = 3600, seed = 202611): Terra
 
   let crateId = 1;
   for (const [cx, cy, ckind] of crateCoords) {
+    if (Math.hypot(cx - spawnX, cy - spawnY) < 120) continue;
     crates.push({
       id: crateId++,
       kind: ckind,
@@ -550,8 +648,41 @@ export function generateTerrainBlueprint(worldSize = 3600, seed = 202611): Terra
     });
   }
 
+  const extraCrateCount = options?.extraCrateCount ?? 0;
+  const extraCrateKind = options?.extraCrateKind;
+  if (extraCrateCount > 0 && extraCrateKind) {
+    for (let i = 0; i < extraCrateCount; i++) {
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const ang = rnd() * Math.PI * 2;
+        const dist = 190 + rnd() * 490;
+        const kx = Math.max(
+          180,
+          Math.min(worldSize - 180, Math.round(spawnX + Math.cos(ang) * dist)),
+        );
+        const ky = Math.max(
+          180,
+          Math.min(worldSize - 180, Math.round(spawnY + Math.sin(ang) * dist)),
+        );
+        if (distToPolyline(kx, ky, ewRoad) < 60 || distToPolyline(kx, ky, nsRoad) < 60) continue;
+        if (distToPolyline(kx, ky, river) < 90) continue;
+        if (props.some((p) => Math.hypot(kx - p.x, ky - p.y) < 68)) continue;
+        if (crates.some((c) => Math.hypot(kx - c.x, ky - c.y) < 110)) continue;
+        crates.push({
+          id: crateId++,
+          kind: extraCrateKind,
+          x: kx,
+          y: ky,
+          hp: extraCrateKind === "munitions" ? 28 : 34,
+        });
+        break;
+      }
+    }
+  }
+
   return {
     worldSize,
+    spawnX,
+    spawnY,
     zones,
     ewRoad,
     nsRoad,

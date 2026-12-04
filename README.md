@@ -8,16 +8,17 @@ _Operation: Flannel Storm_ is a retro 16-bit parody bullet heaven action game bu
 
 ## Features & Gameplay
 
-- **4-Mission Liberation Campaign & Endless Patrol**:
+- **5-Mission Liberation Campaign & Endless Patrol**:
   - **M1 — Decapitation Strike**: Eliminate 3 Enemy Generals deploying every 70s (`01:10`, `02:20`, `03:30`).
   - **M2 — Zombie Warlord**: Survive the 5-minute onslaught and defeat **Big Zombie Prigozhin Clone** when he deploys at `05:00` (exclusive to Mission 2).
-  - **M3 — Balloon Buster**: Hunt down and puncture 3 **Inflatable S-400 Batteries** (`01:00`, `02:15`, `03:30`).
-  - **M4 — Iron Kremlin**: Survive to `03:00` and destroy Putin's colossal **Mecha-Vlad MK-Z Battle Robot Mech**, armed with telegraphed multi-missile shoulder rocket salvos, laser-sighted rotary Vulcan cannon sweeps, armored escorts, and a `<55% HP` Overdrive phase.
-  - **All Missions Unlocked + Endless Patrol**: Play any mission (`M1`–`M4`) right away from the campaign selector and continue into **Endless Patrol** after any mission victory.
+  - **M3 — Balloon Buster**: Hunt down and puncture 3 **Inflatable S-400 Decoys** (`01:00`, `02:15`, `03:30`).
+  - **M4 — Iron Kremlin**: Survive to `03:00` and destroy Putin's colossal **Mecha-Vlad MK-Z (Battle Mech)**, armed with tactical mini-nukes & radioactive fallout zones, 20m Kremlin table stomps, SARMAT shoulder rocket salvos, rotary Vulcan laser sweeps, and a `<55% HP` Overdrive / `<25% HP` Reactor Meltdown Red-Line Nova.
+  - **M5 — Nu, Pogodi! Katyusha**: Survive to `03:00` and defeat **General Volokov & Katyusha** (`Ну, погоди!`), riding his 6x6 rocket launcher truck and unleashing screaming Katyusha rocket barrages, drift charges, and damaging, screen-blinding cigarette smoke clouds (exclusive to Mission 5).
+  - **All Missions Unlocked + Endless Patrol**: Play any mission (`M1`–`M5`) right away from the campaign selector and continue into **Endless Patrol** after any mission victory.
 - **One-Button Ambush & Flannel Fear**: Dodge, stealth recharge, tactical dash, and unleash devastating Article 5 ambushes that panic outer-ring invaders into dropping contraband dog tags and stampeding through enemy ranks.
-- **Living Sunflowers & Ukrainian Rally Flags**: Take cover in golden sunflower patches (`-30%` stealth battery drain, `+25%` Article 5 charge) while Pocket Seeds sprout fresh sunflowers where invaders fall; capture occupied sector flagpoles across the multi-biome map (`TerrainSystem.ts`) for permanent global damage boosts and `+25%` fire-rate Rally Stand auras.
-- **14 Hostile Parody Archetypes & Bosses**: Conscripts, TikTok brigades, Storm-Scooters, Golf Cart motorcades, UAZ-452 Bukhanka vans, MT-LB Franken-tanks, Turtle barn tanks, Riot Shield phalanxes, Kamikaze drones, K-9 recon hounds, Enemy Generals, Inflatable S-400 batteries, Big Zombie Prigozhin Clone, and Mecha-Vlad MK-Z.
-- **Arsenal & Upgrades**: Authentic Czech military **CZ BREN 2 (5.56x45mm NATO)** modular assault rifle (Loud 3-prong flash hider & Stealth QD Rotex suppressor configurations), 155mm self-propelled artillery, FPV kamikaze drones, BMW GS motorcycle charges, RM-70 Vampire MLRS rockets, and passives (Lumberjack Flannel, Pilsner Urquell Rage, NAFO Shiba companion).
+- **Living Sunflowers & Ukrainian Rally Flags**: Take cover in golden sunflower patches (`-30%` stealth battery drain, `+25%` Article 5 charge) while Pocket Seeds sprout fresh sunflowers where invaders fall; capture the 5 occupied sector flagpoles across the multi-biome map (`TerrainSystem.ts`) for permanent global damage boosts (`+5%` per flag) and `+25%` fire-rate / `+15%` damage Rally Stand auras.
+- **16 Hostile Parody Archetypes & Bosses**: Mobik Conscripts, TikTok influencers, Storm-Scooters, Desertcross Golf Carts, UAZ-452 Bukhanka vans, MT-LB Franken-tanks, Tsar-Mangal Barn Tanks, OMON Riot Shield troopers, Geran-2 Kamikaze drones, K-9 Recon Hounds, Cossack Bear Cavalry Riders, Enemy Generals, Inflatable S-400 Decoys, Big Zombie Prigozhin Clone, Mecha-Vlad MK-Z, and General Volokov & Katyusha.
+- **Arsenal & Upgrades**: Authentic Czech military **CZ BREN 2 (5.56x45mm NATO)** modular assault rifle (Loud 3-prong flash hider & Stealth QD Rotex suppressor configurations), 155mm self-propelled artillery, FPV kamikaze drones, BMW R1250 GS motorcycle charges, RM-70 Vampire MLRS rockets, and passives (**Lumberjack Physique**, **Pilsner Hydration**, **NAFO Fella**).
 - **Procedural 16-Bit Pixel Art & FX**: Pure canvas-rendered caricature sprites (`HeroSpriteBuilder.ts`, `EnemySpriteBuilder.ts`, `K9SpriteBuilder.ts`) with directional upright stencils, `<50% HP` battle-damaged states, multi-style procedural explosions (`ExplosionTextures.ts`), floating combat text, and camera shake.
 - **Retro Chiptune Audio & Panoramic UI**: Pure Web Audio API synthesized SFX and dynamic boss themes (`synth`), paired with a GPU-composited panoramic title screen (`HeroPanorama.tsx` + `heroPan.ts`), collapsible campaign drawer, Arsenal Intel codex, and Career telemetry bar.
 
@@ -51,10 +52,12 @@ src/
 │   ├── createGame.ts             # Phaser game instance lifecycle bootstrapper
 │   ├── eventBus.ts               # Strongly typed event bus connecting Phaser to React UI
 │   ├── heroPan.ts / .test.ts     # Panoramic hero sizing/pan math and Vitest unit tests
-│   ├── missions.ts / .test.ts    # 4-mission campaign specs, exclusivity rules, HUD cues & tests
+│   ├── mechBoss.ts / .test.ts    # Mecha-Vlad MK-Z mini-nuke, table stomp, nova & phase logic
+│   ├── missions.ts / .test.ts    # 5-mission campaign specs, exclusivity rules, HUD cues & tests
 │   ├── rules.ts / .test.ts       # Pure XP curves, pressure, Flannel Fear, rally & ambush logic
 │   ├── save.ts / .test.ts        # LocalStorage persistence with defensive sanitization
 │   ├── types.ts                  # Shared TypeScript type definitions
+│   ├── volokovBoss.ts / .test.ts # General Volokov Katyusha barrage, blinding smoke & phase logic
 │   ├── fx/
 │   │   ├── ExplosionTextures.ts  # Procedural pixel explosion texture sheets
 │   │   └── explosionProfiles.ts  # Per-weapon/enemy explosion palette & scale profiles (+ tests)
@@ -65,7 +68,7 @@ src/
 │   │   ├── PixelArt.ts           # Pixel grid & canvas rendering helpers (+ .test.ts)
 │   │   ├── SpriteFactory.ts      # Atlas/texture registration & mirrored silhouette helpers
 │   │   ├── heroAnim.ts           # Locomotion, muzzle flash & BREN recoil math (+ .test.ts)
-│   │   └── parodyPalettes.ts     # Visual specs, metadata & thumbnails for all 14 hostiles
+│   │   └── parodyPalettes.ts     # Visual specs, metadata & thumbnails for all 16 hostiles
 │   ├── spatial/
 │   │   └── SpatialGrid.ts        # O(N) 2D spatial hash grid for separation (+ .test.ts)
 │   └── systems/

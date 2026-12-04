@@ -299,7 +299,7 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
   },
   prigozhin: {
     kind: "prigozhin",
-    codeName: "Big Zombie Prigožin Clone",
+    codeName: "Big Zombie Prigozhin Clone",
     parodyTitle: "Undead Wagner Warlord Demanding Ammunition with Giant Sledgehammer",
     uniformSummary:
       "Massive zombie warlord with scarred bald head, glowing red-green eyes, roaring mouth, Wagner plate carrier with crossed bullet belts and 'ГДЕ БК?!' stencil, wielding a bloodied sledgehammer and explosive ammo crate.",

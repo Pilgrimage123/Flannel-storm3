@@ -75,9 +75,9 @@ const FIRE_VARIANTS: readonly FireballVariant[] = ["fire_a", "fire_b", "fire_c"]
 const INFANTRY_TINTS: readonly (number | null)[] = [null, 0xffe4a0, 0xffb366];
 const FIREWORK_TINTS: readonly number[] = [0xffd60a, 0x00f5d4, 0xff2a6d, 0x72efdd, 0xb8ff3b];
 
-export function selectExplosionStyleForEnemy(kind: Kind, popped = false): ExplosionStyle {
+export function selectExplosionStyleForEnemy(kind: Kind, _popped = false): ExplosionStyle {
   if (kind === "prigozhin" || kind === "mech" || kind === "volokov") return "finale";
-  if (kind === "boss") return popped ? "inflatable" : "inflatable";
+  if (kind === "boss") return "inflatable";
   if (kind === "turtle" || kind === "mtlb") return "armor";
   if (kind === "bukhanka" || kind === "cart" || kind === "scooter") return "vehicle";
   if (kind === "kamikaze") return "shrapnel";

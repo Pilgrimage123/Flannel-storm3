@@ -142,6 +142,8 @@ describe("game rules", () => {
     assert.equal(canEnemyHarmInStealth("kamikaze"), false);
     assert.equal(canEnemyHarmInStealth("prigozhin"), false);
     assert.equal(canEnemyHarmInStealth("mech"), false);
+    assert.equal(canEnemyHarmInStealth("volokov"), false);
+    assert.equal(canEnemyHarmInStealth("bear"), false);
     assert.equal(canEnemyHarmInStealth("boss"), false);
     assert.equal(canEnemyHarmInStealth("tiktok"), false);
     assert.equal(POST_HIT_INVULN_SEC, 1.05);
@@ -285,6 +287,30 @@ describe("game rules", () => {
     assert.equal(isInsideMudBog(1800, 1800, bp.mudHazards), false);
   });
 
+  it("generates distinct, spawn-safe terrain blueprints for all 5 campaign Deployment Sectors", async () => {
+    const { MISSIONS } = await import("./missions");
+    const { distToPolyline, generateTerrainBlueprint, isInsideMudBog, resolveActiveZone } =
+      await import("./systems/TerrainSystem");
+
+    const seeds = new Set<number>();
+    for (const m of MISSIONS) {
+      seeds.add(m.terrain.seed);
+      const bp = generateTerrainBlueprint(3600, m.terrain.seed, m.terrain);
+      assert.equal(bp.spawnX, m.terrain.spawnX);
+      assert.equal(bp.spawnY, m.terrain.spawnY);
+      assert.equal(resolveActiveZone(bp.spawnX, bp.spawnY, bp.zones)?.id, m.terrain.sectorId);
+      assert.equal(isInsideMudBog(bp.spawnX, bp.spawnY, bp.mudHazards), false);
+      assert.ok(distToPolyline(bp.spawnX, bp.spawnY, bp.river) >= 120);
+      for (const fl of bp.rallyFlags) {
+        assert.ok(Math.hypot(bp.spawnX - fl.x, bp.spawnY - fl.y) > fl.radius);
+      }
+      for (const p of bp.props) {
+        assert.ok(Math.hypot(p.x - bp.spawnX, p.y - bp.spawnY) >= 285);
+      }
+    }
+    assert.equal(seeds.size, MISSIONS.length);
+  });
+
   it("computes Flannel Fear panic susceptibility, ambush terror waves, commander kill morale shock, rout damage bonus, and stampede impacts", async () => {
     const {
       canEnemyPanic,
@@ -311,6 +337,7 @@ describe("game rules", () => {
     assert.equal(canEnemyPanic("kamikaze"), false);
     assert.equal(canEnemyPanic("boss"), false);
     assert.equal(canEnemyPanic("prigozhin"), false);
+    assert.equal(canEnemyPanic("volokov"), false);
 
     // Ambush Fear scaling with Article 5 stacks, Lumberjack physique, and baited crowd size
     const baseFear = computeFlannelFearProfile(0, 0, 0);
@@ -334,6 +361,10 @@ describe("game rules", () => {
     const mechFear = computeCommanderKillFear("mech");
     assert.equal(mechFear.triggersFear, true);
     assert.ok(mechFear.radius >= 300);
+
+    const volokovFear = computeCommanderKillFear("volokov");
+    assert.equal(volokovFear.triggersFear, true);
+    assert.ok(volokovFear.radius >= 300);
 
     const armorFear = computeCommanderKillFear("turtle");
     assert.equal(armorFear.triggersFear, true);

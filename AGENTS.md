@@ -1,6 +1,6 @@
 # Agent Guidelines: Operation: Flannel Storm
 
-Welcome to **Operation: Flannel Storm**, a 16-bit retro parody bullet heaven game featuring General Pavel's one-button flannel ambush and 4-mission campaign.
+Welcome to **Operation: Flannel Storm**, a 16-bit retro parody bullet heaven game featuring General Pavel's one-button flannel ambush and 5-mission campaign. See `GLOSSARY.md` for canonical domain terminology.
 
 ---
 
@@ -24,12 +24,12 @@ The codebase follows a modular, decoupled architecture:
    - Phaser emits `stats-update`, `trigger-level-up`, `level-clear`, `tactical-banner`, `game-over`, and listens to `deploy`, `select-upgrade`, `reroll-upgrade`, `pause-game`, `resume-game`, `continue-endless`, `set-muted`, `set-shake`, `quit`.
    - Never directly mutate React state from Phaser scenes or vice versa.
 
-2. **Campaign Missions (`src/game/missions.ts` & `src/game/missions.test.ts`)**:
-   - Defines all 4 campaign operations (`M1` Decapitation Strike, `M2` Zombie Warlord w/ Zombie Prigozhin at 300s, `M3` Balloon Buster w/ 3x S-400, `M4` Iron Kremlin w/ Mecha-Vlad MK-Z Battle Mech at 180s).
-   - Pure gating helpers (`canSpawnPrigozhin`, `canSpawnPutinMech`, `canRollRandomGeneral`, `getMissionHudCue`, `isCampaignComplete`) keep mission exclusivity and HUD countdowns deterministic and unit-tested.
+2. **Campaign Missions (`src/game/missions.ts`, `src/game/mechBoss.ts`, `src/game/volokovBoss.ts`)**:
+   - Defines all 5 campaign operations (`M1` Decapitation Strike w/ 3 Enemy Generals at 60s/120s/180s, `M2` Balloon Buster w/ 3x Inflatable S-400 Decoys at 55s/115s/175s, `M3` Zombie Warlord w/ Big Zombie Prigozhin Clone at 210s, `M4` Nu, Pogodi! Katyusha w/ General Volokov & Katyusha at 210s, `M5` Iron Kremlin w/ Mecha-Vlad MK-Z Battle Mech at 240s).
+   - Pure data-driven specs & gating helpers (`canSpawnPrigozhin`, `canSpawnPutinMech`, `canSpawnVolokov`, `canRollRandomGeneral`, `rollHostileKind`, `pickMissionSquadRush`, `getDueVanguardSquad`, `getMissionHudCue`, `isCampaignComplete`) keep mission exclusivity, Unit Rosters, Deployment Sectors, and HUD countdowns deterministic and unit-tested.
 
 3. **Game Systems (`src/game/systems/`)**:
-   - `EnemySystem.ts`: Handles 14 hostile archetypes, wave progression, dynamic squad rushes, riot shield mechanics, Prigozhin Clone AI, and **Mecha-Vlad MK-Z** Battle Mech AI (shoulder rocket salvos, rotary Vulcan laser sweeps, overdrive phase).
+   - `EnemySystem.ts`: Handles 16 hostile archetypes, wave progression, dynamic squad rushes, riot shield mechanics, Prigozhin Clone AI, **Mecha-Vlad MK-Z** Battle Mech AI (mini-nuke drops + fallout, 20m table stomps, shoulder rocket salvos, rotary Vulcan laser sweeps, Red-Line Nova), and **General Volokov & Katyusha** AI (Katyusha rocket barrages, blinding/damaging cigarette smoke clouds, drift charges, hurricane salvos).
    - `WeaponSystem.ts`: Manages weapon cooldowns, volleys (CZ BREN 2, 155mm artillery, FPV drones, BMW GS charges, RM-70 MLRS), and pause-safe accumulated simulation timers.
    - `LootSystem.ts`: Controls pickup spawning (dog tags, pilsner kegs, smashing caches), magnetic pull curves, XP consolidation, and the NAFO Shiba companion AI.
    - `TerrainSystem.ts`: Generates multi-biome steppe sectors, Siverskyi River + bridges, Rasputitsa mud bogs, Living Sunflower patches, smashable caches, and the 5 capturable Ukrainian Rally Flags.
@@ -50,7 +50,7 @@ The codebase follows a modular, decoupled architecture:
    - Manages audio timeouts with explicit lifecycle tracking (`timers: number[]`) to prevent dangling audio leaks when muted or destroyed.
 
 8. **Browser Verification Hook (`window.__flannel`)**:
-   - `GameScene.ts` exposes a typed debug/test probe on `window.__flannel` (`spawnEnemy`, `spawnPrigozhin`, `spawnMech`, `advanceTime`, `damageBoss`, etc.) for deterministic headless browser testing via Playwright.
+   - `GameScene.ts` exposes a typed debug/test probe on `window.__flannel` (`spawnEnemy`, `spawnPrigozhin`, `spawnMech`, `triggerMechAttack`, `spawnVolokov`, `triggerVolokovAttack`, `spawnSmokeCloudAt`, `advanceTime`, `damageBoss`, etc.) for deterministic headless browser testing via Playwright.
 
 ---
 

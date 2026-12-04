@@ -1,6 +1,81 @@
 export type MissionId = 1 | 2 | 3 | 4 | 5;
 
-export type MissionObjectiveKind = "generals" | "s400" | "prigozhin" | "mech" | "volokov";
+export type MissionObjectiveKind = "generals" | "s400" | "prigozhin" | "volokov" | "mech";
+
+export type RegularHostileKind =
+  | "conscript"
+  | "tiktok"
+  | "scooter"
+  | "cart"
+  | "bukhanka"
+  | "riot"
+  | "dog"
+  | "kamikaze"
+  | "bear"
+  | "general"
+  | "mtlb"
+  | "turtle";
+
+export const ALL_REGULAR_HOSTILES: readonly RegularHostileKind[] = [
+  "conscript",
+  "tiktok",
+  "scooter",
+  "cart",
+  "bukhanka",
+  "riot",
+  "dog",
+  "kamikaze",
+  "bear",
+  "general",
+  "mtlb",
+  "turtle",
+];
+
+export type SectorId =
+  "crossroads" | "radar_scrapyard" | "bakhmut_line" | "siverskyi_ford" | "sunflower_ridge";
+
+export type SquadRushKind =
+  | "dog_pack"
+  | "kamikaze_swarm"
+  | "cart_motorcade"
+  | "riot_phalanx"
+  | "bear_cavalry"
+  | "turtle_squadron"
+  | "general_assault"
+  | "shock_column"
+  | "mtlb_column";
+
+export type EndlessBossKind = "boss" | "prigozhin" | "volokov" | "mech";
+
+export interface VanguardSquadUnit {
+  kind: RegularHostileKind;
+  count: number;
+  hpMul?: number;
+}
+
+export interface VanguardSquadSpec {
+  timeSec: number;
+  name: string;
+  banner: string;
+  bannerColor: string;
+  units: readonly VanguardSquadUnit[];
+}
+
+export interface MissionTerrainPreset {
+  sectorId: SectorId;
+  sectorName: string;
+  seed: number;
+  spawnX: number;
+  spawnY: number;
+  atmosphereTint: number;
+  atmosphereAlpha: number;
+  extraMudCount: number;
+  extraTrenchCount: number;
+  extraSunflowerCount: number;
+  extraCoverCount: number;
+  extraCrateKind?: "munitions" | "pilsner_cache" | "washer_cache";
+  extraCrateCount: number;
+}
 
 export interface MissionDef {
   id: MissionId;
@@ -17,13 +92,25 @@ export interface MissionDef {
   deployBanner: string;
   victoryTitle: string;
   victoryNote: string;
+  threatTier: string;
+  tacticalTwist: string;
+  unitRoster: readonly RegularHostileKind[];
+  newlyDeployedUnits: readonly string[];
+  openingUnits: readonly { kind: RegularHostileKind; count: number }[];
+  waveWeights: Partial<Record<RegularHostileKind, number>>;
+  preferredRushes: readonly SquadRushKind[];
+  vanguardSquads: readonly VanguardSquadSpec[];
+  pressureMul: number;
+  spawnRateMul: number;
+  xpMul: number;
+  terrain: MissionTerrainPreset;
 }
 
-export const MISSION1_GENERAL_INTERVAL_SEC = 70;
+export const MISSION1_GENERAL_INTERVAL_SEC = 60;
 export const MISSION1_GENERAL_COUNT = 3;
-export const MISSION2_PRIGOZHIN_SPAWN_SEC = 300;
-export const MISSION4_MECH_SPAWN_SEC = 180;
-export const MISSION5_VOLOKOV_SPAWN_SEC = 180;
+export const MISSION3_PRIGOZHIN_SPAWN_SEC = 210;
+export const MISSION4_VOLOKOV_SPAWN_SEC = 210;
+export const MISSION5_MECH_SPAWN_SEC = 240;
 
 export const MISSIONS: readonly MissionDef[] = [
   {
@@ -32,91 +119,527 @@ export const MISSIONS: readonly MissionDef[] = [
     title: "DECAPITATION STRIKE",
     shortObjective: "DEFEAT 3 ENEMY GENERALS",
     description:
-      "3 Enemy Generals deploy one after another every 70 seconds. Hunt down and eliminate all 3.",
+      "3 Enemy Generals deploy one after another every 60 seconds. Hunt down and eliminate all 3.",
     objectiveKind: "generals",
     objectiveLabel: "GENERALS",
     targetCount: MISSION1_GENERAL_COUNT,
     spawnIntervalSec: MISSION1_GENERAL_INTERVAL_SEC,
-    spawnTimesSec: [70, 140, 210],
+    spawnTimesSec: [60, 120, 180],
     targetNames: ["MAJ. GEN. BLYATOV (1/3)", "LT. GEN. KOPEMAX (2/3)", "COL. GEN. WASHINGOV (3/3)"],
-    deployBanner: "MISSION 1: DEFEAT 3 ENEMY GENERALS (SPAWN EVERY 70s)",
+    deployBanner: "MISSION 1: DEFEAT 3 ENEMY GENERALS (SPAWN EVERY 60s)",
     victoryTitle: "MISSION 1 COMPLETE!",
-    victoryNote: "All 3 Enemy Generals neutralized! Ready for Mission 2.",
+    victoryNote: "All 3 Enemy Generals neutralized! Ready for Mission 2: Balloon Buster.",
+    threatTier: "TIER I",
+    tacticalTwist: "LIGHT PATROLS",
+    unitRoster: ["conscript", "tiktok", "scooter", "cart", "bukhanka", "riot"],
+    newlyDeployedUnits: ["INFANTRY", "SCOOTERS", "RIOT SHIELDS"],
+    openingUnits: [
+      { kind: "conscript", count: 6 },
+      { kind: "tiktok", count: 2 },
+      { kind: "scooter", count: 1 },
+      { kind: "bukhanka", count: 1 },
+    ],
+    waveWeights: { conscript: 1.15, scooter: 1.2, cart: 1.15 },
+    preferredRushes: ["cart_motorcade", "riot_phalanx", "shock_column"],
+    vanguardSquads: [],
+    pressureMul: 1.0,
+    spawnRateMul: 1.0,
+    xpMul: 1.0,
+    terrain: {
+      sectorId: "crossroads",
+      sectorName: "PAVEL'S FLANNEL CROSSROADS",
+      seed: 202611,
+      spawnX: 1800,
+      spawnY: 1800,
+      atmosphereTint: 0x000000,
+      atmosphereAlpha: 0,
+      extraMudCount: 0,
+      extraTrenchCount: 0,
+      extraSunflowerCount: 0,
+      extraCoverCount: 0,
+      extraCrateCount: 0,
+    },
   },
   {
     id: 2,
     code: "M2",
-    title: "ZOMBIE WARLORD",
-    shortObjective: "DEFEAT ZOMBIE PRIGOZHIN",
-    description:
-      "Survive the 5-minute onslaught and defeat Big Zombie Prigozhin Clone when he spawns at 05:00.",
-    objectiveKind: "prigozhin",
-    objectiveLabel: "WARLORD",
-    targetCount: 1,
-    spawnIntervalSec: null,
-    spawnTimesSec: [MISSION2_PRIGOZHIN_SPAWN_SEC],
-    targetNames: ["BIG ZOMBIE PRIGOZHIN CLONE"],
-    deployBanner: "MISSION 2: SURVIVE 5 MIN & DEFEAT ZOMBIE PRIGOZHIN!",
-    victoryTitle: "MISSION 2 COMPLETE!",
-    victoryNote: "Big Zombie Prigozhin defeated! Ready for Mission 3.",
-  },
-  {
-    id: 3,
-    code: "M3",
     title: "BALLOON BUSTER",
     shortObjective: "POP 3 INFLATABLE S-400s",
     description:
-      "Locate and puncture 3 Inflatable S-400 Batteries deploying across the front at 60s, 135s, and 210s.",
+      "Locate and puncture 3 Inflatable S-400 Batteries deploying across the radar boneyard at 55s, 115s, and 175s.",
     objectiveKind: "s400",
     objectiveLabel: "S-400s",
     targetCount: 3,
     spawnIntervalSec: null,
-    spawnTimesSec: [60, 135, 210],
+    spawnTimesSec: [55, 115, 175],
     targetNames: ["INFLATABLE S-400 #1", "INFLATABLE S-400 #2", "INFLATABLE S-400 #3"],
-    deployBanner: "MISSION 3: POP 3 INFLATABLE S-400 BATTERIES!",
+    deployBanner: "MISSION 2: POP 3 INFLATABLE S-400 BATTERIES!",
+    victoryTitle: "MISSION 2 COMPLETE!",
+    victoryNote: "All 3 Inflatable S-400 batteries popped! Ready for Mission 3: Zombie Warlord.",
+    threatTier: "TIER II",
+    tacticalTwist: "DRONE & RADAR SCREEN",
+    unitRoster: ["conscript", "tiktok", "scooter", "cart", "bukhanka", "riot", "dog", "kamikaze"],
+    newlyDeployedUnits: ["K-9 HOUND", "KAMIKAZE DRONE"],
+    openingUnits: [
+      { kind: "conscript", count: 4 },
+      { kind: "scooter", count: 2 },
+      { kind: "dog", count: 2 },
+      { kind: "kamikaze", count: 2 },
+    ],
+    waveWeights: { dog: 1.45, kamikaze: 1.5, scooter: 1.15 },
+    preferredRushes: ["dog_pack", "kamikaze_swarm", "riot_phalanx", "cart_motorcade"],
+    vanguardSquads: [],
+    pressureMul: 1.08,
+    spawnRateMul: 1.06,
+    xpMul: 1.0,
+    terrain: {
+      sectorId: "radar_scrapyard",
+      sectorName: "COPE-CAGE & RADAR BONEYARD",
+      seed: 202622,
+      spawnX: 2740,
+      spawnY: 2760,
+      atmosphereTint: 0x38bdf8,
+      atmosphereAlpha: 0.07,
+      extraMudCount: 0,
+      extraTrenchCount: 0,
+      extraSunflowerCount: 0,
+      extraCoverCount: 16,
+      extraCrateKind: "munitions",
+      extraCrateCount: 4,
+    },
+  },
+  {
+    id: 3,
+    code: "M3",
+    title: "ZOMBIE WARLORD",
+    shortObjective: "DEFEAT ZOMBIE PRIGOZHIN",
+    description:
+      "Hold the trench line against Bear Cavalry and defeat Big Zombie Prigozhin Clone when he spawns at 03:30.",
+    objectiveKind: "prigozhin",
+    objectiveLabel: "WARLORD",
+    targetCount: 1,
+    spawnIntervalSec: null,
+    spawnTimesSec: [MISSION3_PRIGOZHIN_SPAWN_SEC],
+    targetNames: ["BIG ZOMBIE PRIGOZHIN CLONE"],
+    deployBanner: "MISSION 3: HOLD THE TRENCHES & DEFEAT ZOMBIE PRIGOZHIN AT 03:30!",
     victoryTitle: "MISSION 3 COMPLETE!",
-    victoryNote: "All 3 Inflatable S-400 batteries popped! Ready for Mission 4.",
+    victoryNote: "Big Zombie Prigozhin defeated! Ready for Mission 4: Nu, Pogodi! Katyusha.",
+    threatTier: "TIER III",
+    tacticalTwist: "MEAT-WAVE ONSLAUGHT",
+    unitRoster: [
+      "conscript",
+      "tiktok",
+      "scooter",
+      "cart",
+      "bukhanka",
+      "riot",
+      "dog",
+      "kamikaze",
+      "bear",
+      "general",
+    ],
+    newlyDeployedUnits: ["BEAR CAVALRY", "FIELD GENERALS"],
+    openingUnits: [
+      { kind: "conscript", count: 5 },
+      { kind: "riot", count: 2 },
+      { kind: "bear", count: 2 },
+      { kind: "bukhanka", count: 1 },
+    ],
+    waveWeights: { conscript: 1.3, bear: 1.45, riot: 1.3, general: 1.25 },
+    preferredRushes: ["bear_cavalry", "riot_phalanx", "general_assault", "dog_pack"],
+    vanguardSquads: [
+      {
+        timeSec: 105,
+        name: "WAGNER SHOCK VANGUARD",
+        banner: "[!] VANGUARD SQUAD: WAGNER SHOCK COLUMN!",
+        bannerColor: "#fb923c",
+        units: [
+          { kind: "general", count: 1, hpMul: 1.5 },
+          { kind: "bear", count: 3 },
+          { kind: "riot", count: 4 },
+        ],
+      },
+    ],
+    pressureMul: 1.15,
+    spawnRateMul: 1.14,
+    xpMul: 1.05,
+    terrain: {
+      sectorId: "bakhmut_line",
+      sectorName: "FORTIFIED TRENCH & BUNKER LINE",
+      seed: 202633,
+      spawnX: 880,
+      spawnY: 2820,
+      atmosphereTint: 0x64748b,
+      atmosphereAlpha: 0.1,
+      extraMudCount: 4,
+      extraTrenchCount: 3,
+      extraSunflowerCount: 0,
+      extraCoverCount: 6,
+      extraCrateKind: "pilsner_cache",
+      extraCrateCount: 4,
+    },
   },
   {
     id: 4,
     code: "M4",
-    title: "IRON KREMLIN",
-    shortObjective: "DESTROY PUTIN BATTLE MECH",
-    description:
-      "Survive to 03:00 and scrap the colossal Putin Battle Robot Mech armed with tactical mini-nukes, 20m table stomps, SARMAT rockets, and rotary Vulcan cannons.",
-    objectiveKind: "mech",
-    objectiveLabel: "MECH",
-    targetCount: 1,
-    spawnIntervalSec: null,
-    spawnTimesSec: [MISSION4_MECH_SPAWN_SEC],
-    targetNames: ["MECHA-VLAD MK-Z (BATTLE MECH)"],
-    deployBanner: "MISSION 4: DESTROY THE COLOSSAL PUTIN BATTLE MECH AT 03:00!",
-    victoryTitle: "MISSION 4 COMPLETE!",
-    victoryNote:
-      "Mecha-Vlad MK-Z scrapped into washing machine parts! Ready for Mission 5: Nu, Pogodi! Katyusha.",
-  },
-  {
-    id: 5,
-    code: "M5",
     title: "NU, POGODI! KATYUSHA",
     shortObjective: "DEFEAT GEN. VOLOKOV & KATYUSHA",
     description:
-      "Ну, погоди! (Jen počkej, zajíci!) Survive to 03:00 and defeat Wolf General Volokov riding his 6x6 Katyusha rocket truck — dodge screaming rocket barrages and escape his damaging, blinding cigarette smoke clouds!",
+      "Ну, погоди! (Jen počkej, zajíci!) Survive the mechanized river blitz to 03:30 and defeat Wolf General Volokov riding his 6x6 Katyusha rocket truck.",
     objectiveKind: "volokov",
     objectiveLabel: "VOLOKOV",
     targetCount: 1,
     spawnIntervalSec: null,
-    spawnTimesSec: [MISSION5_VOLOKOV_SPAWN_SEC],
+    spawnTimesSec: [MISSION4_VOLOKOV_SPAWN_SEC],
     targetNames: ["GEN. VOLOKOV & KATYUSHA (НУ, ПОГОДИ!)"],
-    deployBanner: "MISSION 5: НУ, ПОГОДИ! DEFEAT GEN. VOLOKOV & HIS KATYUSHA TRUCK AT 03:00!",
+    deployBanner: "MISSION 4: НУ, ПОГОДИ! DEFEAT GEN. VOLOKOV & HIS KATYUSHA TRUCK AT 03:30!",
+    victoryTitle: "MISSION 4 COMPLETE!",
+    victoryNote:
+      "General Volokov's Katyusha rocket launcher is toast and his cigarette is out! Ready for Mission 5: Iron Kremlin.",
+    threatTier: "TIER IV",
+    tacticalTwist: "MECHANIZED RIVER BLITZ",
+    unitRoster: [
+      "conscript",
+      "tiktok",
+      "scooter",
+      "cart",
+      "bukhanka",
+      "riot",
+      "dog",
+      "kamikaze",
+      "bear",
+      "general",
+      "mtlb",
+    ],
+    newlyDeployedUnits: ["MT-LB FRANKEN-TANK"],
+    openingUnits: [
+      { kind: "conscript", count: 3 },
+      { kind: "cart", count: 2 },
+      { kind: "bukhanka", count: 2 },
+      { kind: "scooter", count: 2 },
+      { kind: "mtlb", count: 1 },
+    ],
+    waveWeights: { mtlb: 1.55, bukhanka: 1.35, cart: 1.35, scooter: 1.2 },
+    preferredRushes: [
+      "mtlb_column",
+      "cart_motorcade",
+      "bear_cavalry",
+      "kamikaze_swarm",
+      "general_assault",
+    ],
+    vanguardSquads: [
+      {
+        timeSec: 105,
+        name: "MOTORIZED CONVOY AMBUSH",
+        banner: "[!] VANGUARD SQUAD: MOTORIZED MT-LB CONVOY!",
+        bannerColor: "#ffd60a",
+        units: [
+          { kind: "general", count: 1, hpMul: 1.5 },
+          { kind: "mtlb", count: 2 },
+          { kind: "bukhanka", count: 3 },
+        ],
+      },
+    ],
+    pressureMul: 1.22,
+    spawnRateMul: 1.18,
+    xpMul: 1.1,
+    terrain: {
+      sectorId: "siverskyi_ford",
+      sectorName: "SIVERSKYI RIVER PONTOON FORD",
+      seed: 202644,
+      spawnX: 2360,
+      spawnY: 1080,
+      atmosphereTint: 0xf59e0b,
+      atmosphereAlpha: 0.09,
+      extraMudCount: 3,
+      extraTrenchCount: 0,
+      extraSunflowerCount: 8,
+      extraCoverCount: 4,
+      extraCrateKind: "munitions",
+      extraCrateCount: 3,
+    },
+  },
+  {
+    id: 5,
+    code: "M5",
+    title: "IRON KREMLIN",
+    shortObjective: "DESTROY PUTIN BATTLE MECH",
+    description:
+      "Survive full combined arms to 04:00 and scrap the colossal Mecha-Vlad MK-Z armed with mini-nukes, 20m table stomps, SARMAT rockets, and rotary Vulcans.",
+    objectiveKind: "mech",
+    objectiveLabel: "MECH",
+    targetCount: 1,
+    spawnIntervalSec: null,
+    spawnTimesSec: [MISSION5_MECH_SPAWN_SEC],
+    targetNames: ["MECHA-VLAD MK-Z (BATTLE MECH)"],
+    deployBanner: "MISSION 5: DESTROY THE COLOSSAL PUTIN BATTLE MECH AT 04:00!",
     victoryTitle: "CAMPAIGN VICTORY!",
     victoryNote:
-      "Ну, погоди! General Volokov's Katyusha rocket launcher is toast and his cigarette is out! General Pavel liberates the entire front.",
+      "Mecha-Vlad MK-Z scrapped into washing machine parts! General Pavel liberates the entire front.",
+    threatTier: "TIER V",
+    tacticalTwist: "TOTAL COMBINED ARMS",
+    unitRoster: ALL_REGULAR_HOSTILES,
+    newlyDeployedUnits: ["TURTLE TANK", "COMBINED ARMS"],
+    openingUnits: [
+      { kind: "conscript", count: 3 },
+      { kind: "riot", count: 2 },
+      { kind: "dog", count: 2 },
+      { kind: "bear", count: 1 },
+      { kind: "mtlb", count: 1 },
+      { kind: "turtle", count: 1 },
+    ],
+    waveWeights: { turtle: 1.4, mtlb: 1.3, kamikaze: 1.2, general: 1.15 },
+    preferredRushes: [
+      "turtle_squadron",
+      "mtlb_column",
+      "general_assault",
+      "kamikaze_swarm",
+      "dog_pack",
+      "bear_cavalry",
+      "riot_phalanx",
+    ],
+    vanguardSquads: [
+      {
+        timeSec: 95,
+        name: "ARMORED PHALANX",
+        banner: "[!] VANGUARD SQUAD: ARMORED TURTLE PHALANX!",
+        bannerColor: "#72efdd",
+        units: [
+          { kind: "turtle", count: 1, hpMul: 1.25 },
+          { kind: "mtlb", count: 2 },
+          { kind: "kamikaze", count: 4 },
+        ],
+      },
+      {
+        timeSec: 170,
+        name: "KREMLIN GUARD COMMAND",
+        banner: "[!] VANGUARD SQUAD: KREMLIN GUARD COMMAND!",
+        bannerColor: "#ff2e42",
+        units: [
+          { kind: "general", count: 1, hpMul: 1.6 },
+          { kind: "turtle", count: 2 },
+          { kind: "dog", count: 4 },
+        ],
+      },
+    ],
+    pressureMul: 1.3,
+    spawnRateMul: 1.24,
+    xpMul: 1.2,
+    terrain: {
+      sectorId: "sunflower_ridge",
+      sectorName: "GOLDEN SUNFLOWER COLLECTIVE",
+      seed: 202655,
+      spawnX: 720,
+      spawnY: 1040,
+      atmosphereTint: 0xdc2626,
+      atmosphereAlpha: 0.09,
+      extraMudCount: 0,
+      extraTrenchCount: 0,
+      extraSunflowerCount: 12,
+      extraCoverCount: 10,
+      extraCrateKind: "pilsner_cache",
+      extraCrateCount: 4,
+    },
   },
+];
+
+// Pre-allocated base wave weights indexed by ALL_REGULAR_HOSTILES order:
+// [conscript, tiktok, scooter, cart, bukhanka, riot, dog, kamikaze, bear, general, mtlb, turtle]
+const WAVE_WEIGHTS_0_25: readonly number[] = [
+  0.46, 0.21, 0.15, 0.1, 0.06, 0.04, 0.05, 0.05, 0.04, 0.0, 0.04, 0.04,
+];
+const WAVE_WEIGHTS_25_60: readonly number[] = [
+  0.24, 0.1, 0.16, 0.12, 0.14, 0.08, 0.07, 0.06, 0.07, 0.04, 0.05, 0.04,
+];
+const WAVE_WEIGHTS_60_120: readonly number[] = [
+  0.17, 0.04, 0.12, 0.05, 0.14, 0.11, 0.08, 0.1, 0.09, 0.07, 0.12, 0.06,
+];
+const WAVE_WEIGHTS_120_180: readonly number[] = [
+  0.08, 0.02, 0.11, 0.04, 0.15, 0.13, 0.07, 0.12, 0.1, 0.08, 0.15, 0.16,
+];
+const WAVE_WEIGHTS_180_PLUS: readonly number[] = [
+  0.06, 0.02, 0.09, 0.08, 0.13, 0.1, 0.06, 0.12, 0.1, 0.08, 0.14, 0.16,
+];
+
+const KIND_INDEX: Record<RegularHostileKind, number> = {
+  conscript: 0,
+  tiktok: 1,
+  scooter: 2,
+  cart: 3,
+  bukhanka: 4,
+  riot: 5,
+  dog: 6,
+  kamikaze: 7,
+  bear: 8,
+  general: 9,
+  mtlb: 10,
+  turtle: 11,
+};
+
+export const SQUAD_RUSH_REQUIREMENTS: Record<SquadRushKind, readonly RegularHostileKind[]> = {
+  dog_pack: ["dog"],
+  kamikaze_swarm: ["kamikaze"],
+  cart_motorcade: ["cart"],
+  riot_phalanx: ["riot"],
+  bear_cavalry: ["bear"],
+  turtle_squadron: ["turtle", "kamikaze"],
+  general_assault: ["general", "bear", "conscript", "riot"],
+  shock_column: ["bukhanka", "riot", "conscript"],
+  mtlb_column: ["mtlb", "bukhanka", "conscript"],
+};
+
+const ALL_RUSHES: readonly SquadRushKind[] = [
+  "dog_pack",
+  "kamikaze_swarm",
+  "cart_motorcade",
+  "riot_phalanx",
+  "bear_cavalry",
+  "turtle_squadron",
+  "general_assault",
+  "mtlb_column",
+  "shock_column",
+];
+
+export const ENDLESS_BOSS_ROTATION: readonly EndlessBossKind[] = [
+  "boss",
+  "prigozhin",
+  "volokov",
+  "mech",
 ];
 
 export function getMissionDef(id: number | undefined | null): MissionDef {
   return MISSIONS.find((m) => m.id === id) ?? MISSIONS[0]!;
+}
+
+export function getAllowedHostiles(
+  mission: MissionDef,
+  endlessMode: boolean,
+): readonly RegularHostileKind[] {
+  return endlessMode ? ALL_REGULAR_HOSTILES : mission.unitRoster;
+}
+
+export function isHostileAllowed(
+  mission: MissionDef,
+  kind: RegularHostileKind,
+  endlessMode: boolean,
+): boolean {
+  if (endlessMode) return true;
+  return mission.unitRoster.includes(kind);
+}
+
+/**
+ * Zero-allocation weighted hostile picker restricted to the mission's Unit Roster
+ * (or all 12 regular hostiles when Endless Patrol is active).
+ */
+export function rollHostileKind(
+  mission: MissionDef,
+  timeSurvived: number,
+  endlessMode: boolean,
+  rng: () => number = Math.random,
+): RegularHostileKind {
+  const allowed = getAllowedHostiles(mission, endlessMode);
+  const baseTable =
+    timeSurvived < 25
+      ? WAVE_WEIGHTS_0_25
+      : timeSurvived < 60
+        ? WAVE_WEIGHTS_25_60
+        : timeSurvived < 120
+          ? WAVE_WEIGHTS_60_120
+          : timeSurvived < 180
+            ? WAVE_WEIGHTS_120_180
+            : WAVE_WEIGHTS_180_PLUS;
+
+  let totalWeight = 0;
+  for (let i = 0; i < allowed.length; i++) {
+    const kind = allowed[i]!;
+    const base = baseTable[KIND_INDEX[kind]] ?? 0;
+    const mul = endlessMode ? 1 : (mission.waveWeights[kind] ?? 1);
+    totalWeight += base * mul;
+  }
+
+  if (totalWeight <= 0) {
+    return allowed[0] ?? "conscript";
+  }
+
+  let roll = rng() * totalWeight;
+  for (let i = 0; i < allowed.length; i++) {
+    const kind = allowed[i]!;
+    const base = baseTable[KIND_INDEX[kind]] ?? 0;
+    const mul = endlessMode ? 1 : (mission.waveWeights[kind] ?? 1);
+    roll -= base * mul;
+    if (roll <= 0) {
+      return kind;
+    }
+  }
+  return allowed[allowed.length - 1] ?? "conscript";
+}
+
+function isRushEligible(
+  rush: SquadRushKind,
+  mission: MissionDef,
+  timeSurvived: number,
+  endlessMode: boolean,
+): boolean {
+  if (rush === "dog_pack" && timeSurvived < 15) return false;
+  if (rush === "turtle_squadron" && timeSurvived < 60 && !endlessMode) return false;
+  const reqs = SQUAD_RUSH_REQUIREMENTS[rush];
+  for (let i = 0; i < reqs.length; i++) {
+    if (!isHostileAllowed(mission, reqs[i]!, endlessMode)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Selects a roster-safe Specialized Squad Rush without allocating temporary arrays.
+ */
+export function pickMissionSquadRush(
+  mission: MissionDef,
+  timeSurvived: number,
+  rushIndex: number,
+  endlessMode: boolean,
+): SquadRushKind {
+  const pool = endlessMode ? ALL_RUSHES : mission.preferredRushes;
+  let eligibleCount = 0;
+  for (let i = 0; i < pool.length; i++) {
+    if (isRushEligible(pool[i]!, mission, timeSurvived, endlessMode)) {
+      eligibleCount += 1;
+    }
+  }
+  if (eligibleCount === 0) {
+    return "shock_column";
+  }
+  const targetSlot = Math.abs(Math.floor(rushIndex)) % eligibleCount;
+  let seen = 0;
+  for (let i = 0; i < pool.length; i++) {
+    const rush = pool[i]!;
+    if (isRushEligible(rush, mission, timeSurvived, endlessMode)) {
+      if (seen === targetSlot) return rush;
+      seen += 1;
+    }
+  }
+  return "shock_column";
+}
+
+export function getDueVanguardSquad(
+  mission: MissionDef,
+  triggeredCount: number,
+  timeSurvived: number,
+): VanguardSquadSpec | null {
+  if (triggeredCount < 0 || triggeredCount >= mission.vanguardSquads.length) {
+    return null;
+  }
+  const spec = mission.vanguardSquads[triggeredCount];
+  if (!spec || timeSurvived < spec.timeSec) {
+    return null;
+  }
+  return spec;
+}
+
+export function pickEndlessBossKind(bossIndex: number): EndlessBossKind {
+  const idx = Math.abs(Math.floor(bossIndex)) % ENDLESS_BOSS_ROTATION.length;
+  return ENDLESS_BOSS_ROTATION[idx] ?? "boss";
 }
 
 export function getNextMissionSpawnTime(mission: MissionDef, spawnedCount: number): number | null {
@@ -156,9 +679,7 @@ export interface MissionHudCue {
 }
 
 /**
- * Returns the accurate HUD countdown and label for the next major mission target
- * (including Mission 2's 5-minute Zombie Prigozhin timer, Mission 4's Putin Battle Mech,
- * and Mission 5's General Volokov & Katyusha).
+ * Returns the accurate HUD countdown and label for the next major mission target.
  */
 export function getMissionHudCue(
   mission: MissionDef,
@@ -204,32 +725,31 @@ export function computeMissionGeneralHp(zeroBasedIndex: number, pressure: number
 }
 
 /**
- * In Mission 1 ("Defeat 3 Enemy Generals"), random background waves must NOT spawn extra
- * generals—only the 3 mission generals spawn one after another every 70 seconds.
+ * Whether random background Enemy Generals may roll in waves for this mission.
  */
 export function canRollRandomGeneral(missionId: MissionId): boolean {
-  return missionId !== 1;
+  return getMissionDef(missionId).unitRoster.includes("general");
 }
 
 /**
- * Zombie Prigozhin is exclusive to Mission 2 and must never spawn in other missions.
+ * Zombie Prigozhin is exclusive to Mission 3 ("Zombie Warlord") during campaign missions.
  */
 export function canSpawnPrigozhin(missionId: MissionId): boolean {
-  return missionId === 2;
+  return getMissionDef(missionId).objectiveKind === "prigozhin";
 }
 
 /**
- * The colossal Putin Battle Robot Mech is exclusive to Mission 4 during campaign missions.
- */
-export function canSpawnPutinMech(missionId: MissionId): boolean {
-  return missionId === 4;
-}
-
-/**
- * Wolf General Volokov & his Katyusha rocket truck ("Ну, погоди!") is exclusive to Mission 5 during campaign missions.
+ * Wolf General Volokov & his Katyusha rocket truck ("Ну, погоди!") is exclusive to Mission 4.
  */
 export function canSpawnVolokov(missionId: MissionId): boolean {
-  return missionId === 5;
+  return getMissionDef(missionId).objectiveKind === "volokov";
+}
+
+/**
+ * The colossal Putin Battle Robot Mech is exclusive to Mission 5 ("Iron Kremlin") during campaign missions.
+ */
+export function canSpawnPutinMech(missionId: MissionId): boolean {
+  return getMissionDef(missionId).objectiveKind === "mech";
 }
 
 export function isMissionComplete(mission: MissionDef, defeatedCount: number): boolean {

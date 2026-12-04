@@ -105,9 +105,12 @@ const ENEMIES = [
   { key: "turtle", dmg: true },
   { key: "riot", dmg: true },
   { key: "kamikaze", dmg: false },
+  { key: "bear", dmg: true },
   { key: "general", dmg: true },
   { key: "boss", dmg: true },
   { key: "prigozhin", dmg: true },
+  { key: "mech", dmg: true },
+  { key: "volokov", dmg: true },
 ];
 
 for (const { key, dmg } of ENEMIES) {

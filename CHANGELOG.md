@@ -2,6 +2,16 @@
 
 All notable changes to **Operation: Flannel Storm** are documented in this file.
 
+## [Unreleased] - 2026-12-04
+
+### Mission 5, Boss Overhauls & Roster Expansion (`missions.ts`, `volokovBoss.ts`, `mechBoss.ts`, `EnemySpriteBuilder.ts`)
+
+- **Mission 5 — Nu, Pogodi! Katyusha (`M5`)**: Added Mission 5 (`03:00` / `180s`) featuring **General Volokov & Katyusha** (`volokovBoss.ts`), a chain-smoking wolf general atop a 6x6 Katyusha rocket truck launching telegraphed rocket barrages, drift charges, 360° hurricanes, and damaging, screen-blinding cigarette smoke clouds (`smokeBlind` HUD vignette).
+- **Mecha-Vlad MK-Z Arsenal Expansion (`mechBoss.ts`)**: Added tactical **Mini-Nukes** with lingering radioactive fallout zones, **20-Meter Kremlin Table Stomps**, and **Red-Line Reactor Tantrum Novas** alongside SARMAT salvos and rotary Vulcan sweeps.
+- **16-Hostile Parody Roster (`parodyPalettes.ts`, `EnemySpriteBuilder.ts`)**: Added **Cossack Bear Cavalry Rider** (`bear`) and **General Volokov & Katyusha** (`volokov`), bringing the hostile roster to 16 archetypes.
+- **All 5 Rally Flags Start Occupied (`TerrainSystem.ts`, `GameScene.ts`)**: All 5 sector flagpoles (including Crossroads Post) now start occupied and must be liberated by Pavel.
+- **Domain Glossary & Maintenance**: Added root `GLOSSARY.md` with canonical terminology (including ASCII `Prigozhin` and exact `catalog.ts` passive names), fixed `volokov` target indicator/flag surge floaters, cleaned `metadata.json` / `eslint.config.mjs`, updated `scripts/gen_enemy_pngs.mjs`, and removed superseded hero image assets.
+
 ## [Unreleased] - 2026-12-03
 
 ### 4-Mission Campaign & Boss Encounters (`missions.ts`, `EnemySystem.ts`, `GameScene.ts`, `GameApp.tsx`)
@@ -32,13 +42,13 @@ All notable changes to **Operation: Flannel Storm** are documented in this file.
 ### Frontpage-Inspired Gameplay Systems (`rules.ts`, `TerrainSystem.ts`, `EnemySystem.ts`, `GameScene.ts`, `GameApp.tsx`)
 
 - **1. Flannel Fear & Stampede Rout (`rules.ts`, `EnemySystem.ts`, `GameScene.ts`)**:
-  - Detonating an **Article 5 Ambush** or destroying heavy armor/vehicles (`Turtle Tank`, `MT-LB`, `Bukhanka`) and bosses (`Inflatable S-400`, `Big Zombie Prigožin`) unleashes a radial **Flannel Fear** terror shockwave scaled by Article 5 stacks, Lumberjack Flannel rank, and baited crowd size.
+  - Detonating an **Article 5 Ambush** or destroying heavy armor/vehicles (`Turtle Tank`, `MT-LB`, `Bukhanka`) and bosses (`Inflatable S-400`, `Big Zombie Prigozhin`) unleashes a radial **Flannel Fear** terror shockwave scaled by Article 5 stacks, Lumberjack Physique rank, and baited crowd size.
   - Eligible outer-ring survivors (Mobiks, TikTokers, Golf Carts, Storm-Scooters, Riot Police, K-9s) rout away in wide-eyed panic, drop contraband dog tags, lower Riot Shields, take **+35% rout damage**, and bowl through enemy formations in **Stampede collisions** with contagious panic spread.
 - **2. Living Sunflowers & Pocket Seeds Kill-Bloom (`rules.ts`, `TerrainSystem.ts`, `FxSystem.ts`, `GameScene.ts`, `GameApp.tsx`)**:
   - Standing inside golden **Sunflower Patches** (`sunflower_patch`) grants General Pavel tactical **Flannel Camouflage**: `-30%` stealth battery drain, `+35%` loud battery recharge, and `+25%` faster Article 5 stack accumulation, accented by a golden-emerald ground cover ring, zero-GC fluttering petal bursts (`rustlingPetals`), acoustic rustle chimes (`synth.bloom()`), and a `SUNFLOWER COVER` HUD badge.
   - **Pocket Seeds (Kill-Bloom Evolution)**: Kills scored during Article 5 Ambush Overdrive, heavy armor/boss takedowns, and every 4th loud skirmish kill sprout fresh animated sunflower patches across the steppe (capped and spaced cleanly via `canPlaceKillBloom` and kept out of the Siverskyi River).
 - **3. Ukrainian Rally Flags & Sector Liberation (`rules.ts`, `TerrainSystem.ts`, `GameScene.ts`, `GameApp.tsx`)**:
-  - Added 5 tactical battlefield flagpoles rendered with animated 2-frame 16-bit flags (`flag_ua_0/1` and `flag_enemy_0/1`): **Crossroads HQ** (starts liberated as Pavel's home bastion) plus 4 occupied sector outposts (**Sunflower Collective**, **Siverskyi Ford**, **Fortified Trench**, **Armor Boneyard**) guided by a zero-allocation off-screen directional blue-and-gold **Rally Compass**.
+  - Added 5 tactical battlefield flagpoles rendered with animated 2-frame 16-bit flags (`flag_ua_0/1` and `flag_enemy_0/1`): **Crossroads Post** plus 4 sector outposts (**Sunflower Collective**, **Siverskyi Ford**, **Fortified Trench**, **Armor Boneyard**) guided by a zero-allocation off-screen directional blue-and-gold **Rally Compass**.
   - Holding an occupied flagpole perimeter raises the Ukrainian banner (`3.5s` base, `1.45x` faster in Overdrive; detonating an **Article 5 Ambush** inside surges progress by **+55%** immediately). Liberating a stronghold heals `+18 HP`, refills `+45%` stealth battery, drops a Pilsner Keg + high-value Dog Tags, blooms 3 Living Sunflowers around the flagpole, emits a Flannel Fear shockwave, and grants a permanent **+5% global damage** bonus per liberated outpost.
   - Fighting inside any liberated Ukrainian Rally Flag aura activates **Rally Stand** (`+25%` fire rate and `+15%` damage), displayed via animated perimeter rings and HUD `FLAGS X/5` / `RAISING FLAG` indicators.
 
@@ -72,12 +82,12 @@ All notable changes to **Operation: Flannel Storm** are documented in this file.
 ### Gameplay & Grand Finale
 
 - **5-Minute Grand Finale Boss Encounter**:
-  - Scheduled the climactic final boss battle against **Big Zombie Prigožin Clone (Warlord)** to spawn at the 5-minute (300s) mark.
+  - Scheduled the climactic final boss battle against **Big Zombie Prigozhin Clone (Warlord)** to spawn at the 5-minute (300s) mark.
   - Accompanied by Wagner shockguard convoy, iconic quotes ("WHERE IS THE AMMUNITION?!"), sledgehammer ground slams, explosive ammo crate projectiles, and an enraged phase below 50% HP.
   - Defeating the final boss triggers an epic finale sequence: mass enemy retreat, victory fanfare, confetti and fireworks, a grand loot shower, and an victory screen awarding "SUPREME ALLIED FIELD MARSHAL" with an option to continue into **Endless Patrol Mode**.
 - **Boss Scheduling & Escalation**:
   - Paced intermediate boss battles: Inflatable S-400 Decoy Battery at 60s, Hardened S-400 at 135s, and Twin S-400 Batteries at 210s.
-  - Endless mode alternates between Inflatable S-400 Batteries and Prigožin Clones every 60–65 seconds.
+  - Endless mode alternates between Inflatable S-400 Batteries and Prigozhin Clones every 60–65 seconds.
 - **Dynamic Squad Rushes**:
   - Specialized squad rushes cycle dynamically every ~25 seconds: K9 Attack Dog packs, Suicide Drone Kamikaze swarms, Golf Cart motorcades, Riot Shield phalanxes, and Turtle Tank squadrons.
 - **Boss Encounter Health Bar & HUD Indicators**:

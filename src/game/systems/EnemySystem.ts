@@ -26,21 +26,26 @@ import {
   isRiotFrontBlock,
 } from "../rules";
 import {
-  canRollRandomGeneral,
   canSpawnPrigozhin,
   canSpawnPutinMech,
   canSpawnVolokov,
   computeMissionGeneralHp,
   computeSafeBossSpawnPoint,
+  getDueVanguardSquad,
   getMissionDef,
   getMissionHudCue,
   getNextMissionSpawnTime,
+  isHostileAllowed,
   isMissionComplete,
+  pickEndlessBossKind,
+  pickMissionSquadRush,
+  rollHostileKind,
   shouldSpawnNextMissionTarget,
   shouldTriggerIncomingWarning,
   type MissionDef,
   type MissionHudCue,
   type MissionId,
+  type VanguardSquadSpec,
 } from "../missions";
 import { SpatialGrid } from "../spatial/SpatialGrid";
 import {
@@ -181,7 +186,9 @@ export class EnemySystem {
   missionSpawned = 0;
   missionDefeated = 0;
   private missionWarned = 0;
-  private vanguardBossCount = 0;
+  private vanguardTriggered = 0;
+  private rushTickIdx = 0;
+  private endlessBossIdx = 0;
   private eid = 1;
   private initialSpawned = false;
 
@@ -226,7 +233,9 @@ export class EnemySystem {
     this.missionSpawned = 0;
     this.missionDefeated = 0;
     this.missionWarned = 0;
-    this.vanguardBossCount = 0;
+    this.vanguardTriggered = 0;
+    this.rushTickIdx = 0;
+    this.endlessBossIdx = 0;
     this.eid = 1;
     this.initialSpawned = false;
     this.prigozhinSpawned = false;
@@ -599,7 +608,9 @@ export class EnemySystem {
   }
 
   pressure() {
-    return computePressure(this.ctx.getTimeSurvived());
+    const mission = getMissionDef(this.ctx.getMissionId());
+    const mul = this.endlessMode ? 1.25 : mission.pressureMul;
+    return computePressure(this.ctx.getTimeSurvived()) * mul;
   }
 
   damageScale() {
@@ -607,66 +618,8 @@ export class EnemySystem {
   }
 
   rollKind(): Kind {
-    const t = this.ctx.getTimeSurvived();
-    const allowGeneral = this.endlessMode || canRollRandomGeneral(this.ctx.getMissionId());
-    if (t < 25) {
-      // Wave 1 (0-25s): Approachable infantry-led opening with light vehicles
-      const r = Math.random();
-      if (r < 0.48) return "conscript";
-      if (r < 0.7) return "tiktok";
-      if (r < 0.85) return "scooter";
-      if (r < 0.95) return "cart";
-      return "bukhanka";
-    }
-    if (t < 60) {
-      // Wave 2 (25-60s): Motorized infantry + scouting K9s & Cossack Bear Riders
-      const r = Math.random();
-      if (r < 0.24) return "conscript";
-      if (r < 0.4) return "scooter";
-      if (r < 0.54) return "bukhanka";
-      if (r < 0.66) return "cart";
-      if (r < 0.76) return "tiktok";
-      if (r < 0.84) return "riot";
-      if (r < 0.91) return "bear";
-      if (r < 0.95) return allowGeneral ? "general" : "bear";
-      return "dog";
-    }
-    if (t < 120) {
-      // Wave 3 (60-120s): Mechanized push introducing MT-LB Franken-tanks, Bear Cavalry & Kamikaze drones
-      const r = Math.random();
-      if (r < 0.17) return "conscript";
-      if (r < 0.31) return "bukhanka";
-      if (r < 0.43) return "scooter";
-      if (r < 0.55) return "mtlb";
-      if (r < 0.66) return "riot";
-      if (r < 0.76) return "kamikaze";
-      if (r < 0.85) return "bear";
-      if (r < 0.92) return allowGeneral ? "general" : "bear";
-      return "dog";
-    }
-    if (t < 180) {
-      // Wave 4 (120-180s): Heavy Armor, Bear Cavalry & Scooter swarm
-      const r = Math.random();
-      if (r < 0.16) return "turtle";
-      if (r < 0.31) return "mtlb";
-      if (r < 0.46) return "bukhanka";
-      if (r < 0.59) return "riot";
-      if (r < 0.71) return "kamikaze";
-      if (r < 0.81) return "bear";
-      if (r < 0.89) return allowGeneral ? "general" : "bear";
-      return "scooter";
-    }
-    // Wave 5+ (180s - 300s+): Full contemporary parody combined-arms frenzy
-    const r = Math.random();
-    if (r < 0.16) return "turtle";
-    if (r < 0.3) return "mtlb";
-    if (r < 0.43) return "bukhanka";
-    if (r < 0.55) return "kamikaze";
-    if (r < 0.65) return "riot";
-    if (r < 0.75) return "bear";
-    if (r < 0.84) return "scooter";
-    if (r < 0.92) return allowGeneral ? "general" : "bear";
-    return "cart";
+    const mission = getMissionDef(this.ctx.getMissionId());
+    return rollHostileKind(mission, this.ctx.getTimeSurvived(), this.endlessMode);
   }
 
   // Ensure free pool slots for vital spawns (like bosses) by recycling distant grunts
@@ -1785,46 +1738,77 @@ export class EnemySystem {
     shield.setDepth(enemy.depth + 2);
   }
 
+  private spawnVanguardSquad(spec: VanguardSquadSpec, cap: number) {
+    let totalUnits = 0;
+    for (let i = 0; i < spec.units.length; i++) {
+      totalUnits += spec.units[i]!.count;
+    }
+    this.ensureFreeSlots(totalUnits + 4);
+    const baseAngle = Math.random() * Math.PI * 2;
+    let slot = 0;
+    for (let i = 0; i < spec.units.length; i++) {
+      const u = spec.units[i]!;
+      for (let c = 0; c < u.count; c++) {
+        if (this._activeCount >= cap + 16) break;
+        const ang = baseAngle + (slot / Math.max(1, totalUnits)) * Math.PI * 2;
+        const dist = 360 + (slot % 3) * 36;
+        const pt = computeSafeBossSpawnPoint(
+          this.ctx.player.x,
+          this.ctx.player.y,
+          dist,
+          ang,
+          3600,
+          160,
+          280,
+        );
+        const s = this.birth(u.kind, pt.x, pt.y);
+        if (s && u.hpMul && u.hpMul > 1) {
+          const e = this.ed(s);
+          e.hp = Math.round(e.hp * u.hpMul);
+          e.max = Math.round(e.max * u.hpMul);
+        }
+        slot += 1;
+      }
+    }
+    synth.siren();
+    this.ctx.shakeCam(260, 0.014);
+    this.ctx.banner?.(spec.banner, spec.bannerColor);
+    this.ctx.floater(this.ctx.player.x, this.ctx.player.y - 64, spec.name, spec.bannerColor);
+  }
+
   tickSpawns(dt: number) {
+    const mission = getMissionDef(this.ctx.getMissionId());
+
     if (!this.initialSpawned) {
       this.initialSpawned = true;
-      // Crisp opening perimeter patrol: immediate action with fair room to maneuver
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 6) * Math.PI * 2;
-        const dist = 310 + (i % 2) * 40;
-        const x = clamp(this.ctx.player.x + Math.cos(ang) * dist, 140, 3600 - 140);
-        const y = clamp(this.ctx.player.y + Math.sin(ang) * dist, 140, 3600 - 140);
-        this.birth("conscript", x, y);
+      let totalOpening = 0;
+      for (let i = 0; i < mission.openingUnits.length; i++) {
+        totalOpening += mission.openingUnits[i]!.count;
       }
-      for (let i = 0; i < 2; i++) {
-        const ang = (i / 2) * Math.PI * 2 + 0.5;
-        const dist = 365;
-        const x = clamp(this.ctx.player.x + Math.cos(ang) * dist, 140, 3600 - 140);
-        const y = clamp(this.ctx.player.y + Math.sin(ang) * dist, 140, 3600 - 140);
-        this.birth("tiktok", x, y);
+      let idx = 0;
+      for (let i = 0; i < mission.openingUnits.length; i++) {
+        const entry = mission.openingUnits[i]!;
+        for (let c = 0; c < entry.count; c++) {
+          const ang = (idx / Math.max(1, totalOpening)) * Math.PI * 2;
+          const dist = 315 + (idx % 3) * 30;
+          const x = clamp(this.ctx.player.x + Math.cos(ang) * dist, 140, 3460);
+          const y = clamp(this.ctx.player.y + Math.sin(ang) * dist, 140, 3460);
+          this.birth(entry.kind, x, y);
+          idx += 1;
+        }
       }
-      this.birth(
-        "scooter",
-        clamp(this.ctx.player.x - 340, 140, 3460),
-        clamp(this.ctx.player.y + 155, 140, 3460),
-      );
-      this.birth(
-        "bukhanka",
-        clamp(this.ctx.player.x + 360, 140, 3460),
-        clamp(this.ctx.player.y - 120, 140, 3460),
-      );
     }
 
     const timeSurvived = this.ctx.getTimeSurvived();
-    const mission = getMissionDef(this.ctx.getMissionId());
 
     // Mission-driven boss & target scheduling
     if (this.endlessMode) {
       if (timeSurvived >= this.nextBoss) {
         this.nextBoss = timeSurvived + 60;
-        if (canSpawnPrigozhin(mission.id) && Math.random() < 0.5) this.spawnPrigozhin();
-        else if (canSpawnPutinMech(mission.id) && Math.random() < 0.45) this.spawnMech();
-        else if (canSpawnVolokov(mission.id) && Math.random() < 0.5) this.spawnVolokov();
+        const bossKind = pickEndlessBossKind(this.endlessBossIdx++);
+        if (bossKind === "prigozhin") this.spawnPrigozhin();
+        else if (bossKind === "volokov") this.spawnVolokov();
+        else if (bossKind === "mech") this.spawnMech();
         else this.spawnBoss();
       }
     } else {
@@ -1845,84 +1829,41 @@ export class EnemySystem {
         );
       }
 
-      if (mission.objectiveKind === "generals") {
-        // Mission 1: Defeat 3 Enemy Generals. Generals spawn one after another every 70 seconds (70s, 140s, 210s).
-        if (shouldSpawnNextMissionTarget(mission, this.missionSpawned, timeSurvived)) {
-          const idx = this.missionSpawned;
-          this.missionSpawned += 1;
-          this.missionWarned = Math.max(this.missionWarned, this.missionSpawned);
+      if (shouldSpawnNextMissionTarget(mission, this.missionSpawned, timeSurvived)) {
+        const idx = this.missionSpawned;
+        this.missionSpawned += 1;
+        this.missionWarned = Math.max(this.missionWarned, this.missionSpawned);
+        if (mission.objectiveKind === "generals") {
           this.spawnMissionGeneral(idx, mission);
-        }
-      } else if (mission.objectiveKind === "prigozhin") {
-        // Mission 2: Survive 5 minutes (300s) and defeat Big Zombie Prigozhin Clone (exclusive to Mission 2).
-        if (this.vanguardBossCount === 0 && timeSurvived >= 100 && timeSurvived < 280) {
-          this.vanguardBossCount = 1;
-          this.bossCount += 1;
-          this.spawnBoss("VANGUARD S-400 BATTERY", false);
-        } else if (this.vanguardBossCount === 1 && timeSurvived >= 200 && timeSurvived < 280) {
-          this.vanguardBossCount = 2;
-          this.bossCount += 1;
-          this.spawnBoss("ESCORT S-400 BATTERY", false);
-        }
-        if (
-          canSpawnPrigozhin(mission.id) &&
-          !this.prigozhinSpawned &&
-          shouldSpawnNextMissionTarget(mission, this.missionSpawned, timeSurvived)
-        ) {
-          this.missionSpawned += 1;
-          this.missionWarned = Math.max(this.missionWarned, this.missionSpawned);
-          this.prigozhinSpawned = true;
-          this.spawnPrigozhin();
-        }
-      } else if (mission.objectiveKind === "mech") {
-        // Mission 4: Fight through vanguard armor & destroy huge Putin Battle Robot Mech at 180s (03:00).
-        if (this.vanguardBossCount === 0 && timeSurvived >= 85 && timeSurvived < 165) {
-          this.vanguardBossCount = 1;
-          this.bossCount += 1;
-          this.spawnBoss("VANGUARD S-400 BATTERY", false);
-        }
-        if (
-          canSpawnPutinMech(mission.id) &&
-          !this.mechSpawned &&
-          shouldSpawnNextMissionTarget(mission, this.missionSpawned, timeSurvived)
-        ) {
-          this.missionSpawned += 1;
-          this.missionWarned = Math.max(this.missionWarned, this.missionSpawned);
-          this.mechSpawned = true;
-          this.spawnMech();
-        }
-      } else if (mission.objectiveKind === "volokov") {
-        // Mission 5: Fight through vanguard & defeat Wolf General Volokov & his Katyusha truck at 180s (03:00).
-        if (this.vanguardBossCount === 0 && timeSurvived >= 85 && timeSurvived < 165) {
-          this.vanguardBossCount = 1;
-          this.bossCount += 1;
-          this.spawnBoss("VANGUARD S-400 BATTERY", false);
-        }
-        if (
-          canSpawnVolokov(mission.id) &&
-          !this.volokovSpawned &&
-          shouldSpawnNextMissionTarget(mission, this.missionSpawned, timeSurvived)
-        ) {
-          this.missionSpawned += 1;
-          this.missionWarned = Math.max(this.missionWarned, this.missionSpawned);
-          this.volokovSpawned = true;
-          this.spawnVolokov();
-        }
-      } else {
-        // Mission 3: Pop 3 Inflatable S-400 Batteries (60s, 135s, 210s) — Prigozhin & Mech never spawn here
-        if (shouldSpawnNextMissionTarget(mission, this.missionSpawned, timeSurvived)) {
-          const idx = this.missionSpawned;
-          this.missionSpawned += 1;
-          this.missionWarned = Math.max(this.missionWarned, this.missionSpawned);
+        } else if (mission.objectiveKind === "s400") {
           this.bossCount += 1;
           this.spawnBoss(mission.targetNames[idx], true, idx + 1);
+        } else if (mission.objectiveKind === "prigozhin" && !this.prigozhinSpawned) {
+          this.prigozhinSpawned = true;
+          this.spawnPrigozhin();
+        } else if (mission.objectiveKind === "volokov" && !this.volokovSpawned) {
+          this.volokovSpawned = true;
+          this.spawnVolokov();
+        } else if (mission.objectiveKind === "mech" && !this.mechSpawned) {
+          this.mechSpawned = true;
+          this.spawnMech();
         }
       }
     }
 
     this.spawnAcc += dt;
-    const interval = clamp(0.72 - timeSurvived * 0.0019, 0.17, 0.72);
+    const rateMul = this.endlessMode ? 1.2 : mission.spawnRateMul;
+    const baseInterval = clamp(0.72 - timeSurvived * 0.0019, 0.17, 0.72);
+    const interval = clamp(baseInterval / rateMul, 0.15, 0.72);
     const cap = Math.min(440, Math.round(26 + timeSurvived * 1.35));
+
+    if (!this.endlessMode) {
+      const vanguard = getDueVanguardSquad(mission, this.vanguardTriggered, timeSurvived);
+      if (vanguard) {
+        this.vanguardTriggered += 1;
+        this.spawnVanguardSquad(vanguard, cap);
+      }
+    }
 
     if (this.spawnAcc >= interval && this._activeCount < cap) {
       this.spawnAcc = 0;
@@ -1934,16 +1875,17 @@ export class EnemySystem {
       }
     }
 
-    const allowRandomGeneral = this.endlessMode || canRollRandomGeneral(mission.id);
-
-    // Specialized Squad Rushes (cycles dynamically every 7-13 seconds)
+    // Specialized Squad Rushes (strictly filtered to the mission's Unit Roster)
     this.swarmAcc -= dt;
     if (this.swarmAcc <= 0) {
-      this.swarmAcc = clamp(13.0 - timeSurvived * 0.02, 7.0, 13.0);
-      const t = timeSurvived;
-      const rushPhase = Math.floor(t / 25) % 7;
-      if (rushPhase === 0 && t >= 15) {
-        // K9 Attack Dog Pack!
+      this.swarmAcc = clamp((13.0 - timeSurvived * 0.02) / rateMul, 6.5, 13.0);
+      const rushKind = pickMissionSquadRush(
+        mission,
+        timeSurvived,
+        this.rushTickIdx++,
+        this.endlessMode,
+      );
+      if (rushKind === "dog_pack") {
         this.spawnBatch("dog", 4, cap);
         this.ctx.floater(
           this.ctx.player.x,
@@ -1951,8 +1893,7 @@ export class EnemySystem {
           ">> K9 RECON PACK INBOUND!",
           "#ffd6a0",
         );
-      } else if (rushPhase === 1) {
-        // Suicide Drone Kamikaze Swarm!
+      } else if (rushKind === "kamikaze_swarm") {
         this.spawnBatch("kamikaze", 6, cap);
         this.ctx.floater(
           this.ctx.player.x,
@@ -1960,8 +1901,7 @@ export class EnemySystem {
           "[!] KAMIKAZE SWARM DIVE!",
           "#ff4d4d",
         );
-      } else if (rushPhase === 2) {
-        // Golf Cart Motorcade!
+      } else if (rushKind === "cart_motorcade") {
         this.spawnBatch("cart", 5, cap);
         this.ctx.floater(
           this.ctx.player.x,
@@ -1969,8 +1909,7 @@ export class EnemySystem {
           ">> GOLF CART MOTORCADE!",
           "#ffd60a",
         );
-      } else if (rushPhase === 3) {
-        // Shield Wall Phalanx!
+      } else if (rushKind === "riot_phalanx") {
         this.spawnBatch("riot", 4, cap);
         this.ctx.floater(
           this.ctx.player.x,
@@ -1978,8 +1917,7 @@ export class EnemySystem {
           "[#] RIOT SHIELD PHALANX!",
           "#64dfdf",
         );
-      } else if (rushPhase === 4) {
-        // Cossack Bear Cavalry Charge!
+      } else if (rushKind === "bear_cavalry") {
         this.spawnBatch("bear", 4, cap);
         this.ctx.floater(
           this.ctx.player.x,
@@ -1987,8 +1925,7 @@ export class EnemySystem {
           ">> COSSACK BEAR CAVALRY CHARGE!",
           "#fb923c",
         );
-      } else if (rushPhase === 5) {
-        // Turtle Tank Squadron!
+      } else if (rushKind === "turtle_squadron") {
         this.spawnBatch("turtle", 3, cap);
         this.spawnBatch("kamikaze", 4, cap);
         this.ctx.floater(
@@ -1997,8 +1934,7 @@ export class EnemySystem {
           "[!] TURTLE TANK SQUADRON!",
           "#72efdd",
         );
-      } else if (allowRandomGeneral) {
-        // Fat General Commanding Infantry & Bear Cavalry Assault!
+      } else if (rushKind === "general_assault") {
         this.spawnBatch("general", 1, cap);
         this.spawnBatch("bear", 2, cap);
         this.spawnBatch("conscript", 4, cap);
@@ -2009,10 +1945,18 @@ export class EnemySystem {
           "* FAT GENERAL COMMANDING ASSAULT!",
           "#facc15",
         );
-      } else {
-        // Mission 1 keeps Generals strictly on the 70s schedule; send a mechanized shock squad instead
+      } else if (rushKind === "mtlb_column") {
+        this.spawnBatch("mtlb", 2, cap);
         this.spawnBatch("bukhanka", 2, cap);
-        this.spawnBatch("bear", 2, cap);
+        this.spawnBatch("conscript", 3, cap);
+        this.ctx.floater(
+          this.ctx.player.x,
+          this.ctx.player.y - 45,
+          ">> MT-LB MECHANIZED COLUMN!",
+          "#38bdf8",
+        );
+      } else {
+        this.spawnBatch("bukhanka", 2, cap);
         this.spawnBatch("riot", 2, cap);
         this.spawnBatch("conscript", 4, cap);
         this.ctx.floater(
@@ -2024,18 +1968,30 @@ export class EnemySystem {
       }
     }
 
-    // Heavy Shield Wall / Officer / Armor columns
+    // Heavy Shield Wall / Officer / Armor columns (roster-safe)
     this.squadAcc -= dt;
     if (this.squadAcc <= 0) {
-      this.squadAcc = clamp(15 - timeSurvived * 0.02, 7.5, 15);
+      this.squadAcc = clamp((15 - timeSurvived * 0.02) / rateMul, 7.0, 15);
       if (timeSurvived > 35) {
         const roll = Math.random();
-        if (roll < 0.34 && allowRandomGeneral) {
+        if (roll < 0.34 && isHostileAllowed(mission, "general", this.endlessMode)) {
           this.spawnBatch("general", 1, cap);
           this.spawnBatch("conscript", 4, cap);
+        } else if (
+          timeSurvived > 95 &&
+          roll < 0.67 &&
+          isHostileAllowed(mission, "turtle", this.endlessMode)
+        ) {
+          this.spawnBatch("turtle", 3, cap);
+        } else if (
+          timeSurvived > 75 &&
+          roll < 0.67 &&
+          isHostileAllowed(mission, "mtlb", this.endlessMode)
+        ) {
+          this.spawnBatch("mtlb", 2, cap);
+          this.spawnBatch("bukhanka", 2, cap);
         } else {
-          const squadKind: Kind = timeSurvived > 95 && roll < 0.67 ? "turtle" : "riot";
-          this.spawnBatch(squadKind, 3, cap);
+          this.spawnBatch("riot", 3, cap);
         }
       }
     }
@@ -4206,7 +4162,9 @@ export class EnemySystem {
         kind === "bukhanka" ||
         kind === "bear" ||
         kind === "riot";
-      this.ctx.spawnGem(x, y, kind === "general" ? 10 : highValue ? 8 : 4);
+      const baseXp = kind === "general" ? 10 : highValue ? 8 : 4;
+      const xpMul = this.endlessMode ? 1 : getMissionDef(this.ctx.getMissionId()).xpMul;
+      this.ctx.spawnGem(x, y, Math.round(baseXp * xpMul));
       this.killsSinceKeg += 1;
       const kegRoll = Math.random() < (kind === "general" ? 0.24 : highValue ? 0.11 : 0.032);
       if (kegRoll || this.killsSinceKeg >= 42) {

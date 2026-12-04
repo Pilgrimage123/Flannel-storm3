@@ -93,7 +93,7 @@ export type RunResult = {
 };
 
 export type SaveData = {
-  version: 1;
+  version: 2;
   bestTime: number;
   totalKills: number;
   bestLevel: number;

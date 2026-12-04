@@ -25,7 +25,7 @@ describe("save system", () => {
 
   it("returns default save data when localStorage is empty", () => {
     const save = loadSave();
-    expect(save.version).toBe(1);
+    expect(save.version).toBe(2);
     expect(save.bestTime).toBe(0);
     expect(save.totalKills).toBe(0);
     expect(save.bestLevel).toBe(0);
@@ -36,7 +36,7 @@ describe("save system", () => {
 
   it("persists and reloads save data accurately", () => {
     const customSave: SaveData = {
-      version: 1,
+      version: 2,
       bestTime: 245.5,
       totalKills: 890,
       bestLevel: 14,
@@ -63,7 +63,7 @@ describe("save system", () => {
     localStorage.setItem(
       "flannel-storm-v1",
       JSON.stringify({
-        version: 1,
+        version: 2,
         bestTime: -50,
         totalKills: "NaN",
         bestLevel: Infinity,
@@ -198,7 +198,7 @@ describe("save system", () => {
     localStorage.setItem(
       "flannel-storm-v1",
       JSON.stringify({
-        version: 1,
+        version: 2,
         bestTime: 10,
         totalKills: 10,
         bestLevel: 2,
@@ -212,6 +212,48 @@ describe("save system", () => {
     const loaded = loadSave();
     expect(loaded.unlockedMission).toBe(5);
     expect(loaded.completedMissions).toEqual([1, 2]);
+  });
+
+  it("migrates version 1 saves to version 2 and remaps reordered completed missions", () => {
+    localStorage.setItem(
+      "flannel-storm-v1",
+      JSON.stringify({
+        version: 1,
+        bestTime: 312,
+        totalKills: 640,
+        bestLevel: 11,
+        bestWave: 7,
+        bestCombo: 42,
+        runs: 4,
+        muted: true,
+        shake: false,
+        unlockedMission: 5,
+        completedMissions: [1, 2, 4, 99, "bad"],
+      }),
+    );
+    const migrated = loadSave();
+    expect(migrated.version).toBe(2);
+    expect(migrated.bestTime).toBe(312);
+    expect(migrated.totalKills).toBe(640);
+    expect(migrated.muted).toBe(true);
+    expect(migrated.shake).toBe(false);
+    // Old M2 (Prigozhin) -> M3, old M4 (Mech) -> M5
+    expect(migrated.completedMissions).toEqual([1, 3, 5]);
+
+    const persisted = JSON.parse(localStorage.getItem("flannel-storm-v1")!) as SaveData;
+    expect(persisted.version).toBe(2);
+    expect(persisted.completedMissions).toEqual([1, 3, 5]);
+
+    localStorage.setItem(
+      "flannel-storm-v1",
+      JSON.stringify({
+        version: 1,
+        completedMissions: [3, 5],
+      }),
+    );
+    const migratedPair = loadSave();
+    // Old M3 (S-400) -> M2, old M5 (Volokov) -> M4
+    expect(migratedPair.completedMissions).toEqual([2, 4]);
   });
 
   it("does not double-count runs or prior kills when continuing into endless patrol", () => {

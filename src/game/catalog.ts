@@ -145,18 +145,6 @@ export const VETERAN_REQUISITIONS: readonly OverflowUpgradeId[] = [
 const WEAPON_MAX = 5;
 const PASSIVE_MAX = 5;
 
-const MKV_EVOLUTIONS: Record<WeaponId, string> = {
-  bren: "MK.V OVERDRIVE: 5-round depleted-uranium fan + explosive tracer salvo every 3rd burst!",
-  artillery:
-    "MK.V OVERDRIVE: Triple 155mm cluster barrage + massive 12-shell decoy orbital strike!",
-  drone: "MK.V OVERDRIVE: Launches 4 wide-blast hunter-killer quads per volley at hyper turn rate!",
-  moto: "MK.V OVERDRIVE: Triple ghost-bike phalanx sweep + roaring napalm trail on ambush charge!",
-  mlrs: "MK.V OVERDRIVE: 14-rocket aimed saturation salvo that leaves thermobaric fire on impact!",
-  knife: "MK.V OVERDRIVE: 5-blade serrated fan with triple pierce + full 360° ambush knife ring!",
-  spy: "MK.V OVERDRIVE: Chains 3 simultaneous silent neck-snaps within extended reach!",
-  flagpole: "MK.V OVERDRIVE: Extended standard reach + full 360° Banner Whirlwind every 3rd swing!",
-};
-
 export function getWeapons(locale: Locale = getLocale()): WeaponDef[] {
   return WEAPONS.map((w) => {
     const copy = pick(WEAPON_COPY[w.id], locale);

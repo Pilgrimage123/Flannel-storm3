@@ -3,10 +3,12 @@
 Jsi seniorní indie herní vývojář specializující se na žánr bullet heaven (ve stylu Vampire Survivors nebo Brotato). Vytvoř kompletní, hratelný 2D prototyp finálního boss fightu v jediném HTML souboru (HTML5 Canvas + Vanilla JavaScript + CSS), bez nutnosti externích obrázků nebo knihoven.
 
 ### Vizuál
+
 - Styl: Retro pixel-art / čistá arkádová grafika vykreslená přes Canvas.
 - Aréna: Zlatý mramorový sál s horním ukazatelem HP bosse a názvem „Vladimír, Pán Dlouhého Stolu“.
 
 ### Mechaniky bosse (3 fáze)
+
 1. Fáze (100–60 % HP) – Nekonečný stůl a červené linie:
    - Boss sedí uprostřed v křesle s přivařeným dlouhým bílým stolem, který pomalu rotuje kolem své osy jako hodinová ručička a nutí hráče obíhat arénu.
    - Kolem bosse obíhají 3 bílé „pračky“, které fungují jako štít a blokují projektily hráče (lze je zničit).
@@ -24,5 +26,6 @@ Jsi seniorní indie herní vývojář specializující se na žánr bullet heave
    - Na okrajích arény se náhodně zjevují „otevřená okna“, která hráče jemně přitahují k sobě.
 
 ### Konec hry
+
 - Při 0 % HP boss nevybuchne: na obrazovce blikne hláška „Úspěšný přesun na výhodnější pozice!“, boss vystřelí nahoru mimo obrazovku a vypadne z něj zlatá truhla s předmětem „Červené tlačítko (bez baterek) – +50 % zastrašování, nedělá vůbec nic“.
 - Přidej obrazovku Game Over / Vítězství s tlačítkem pro rychlý restart a základní retro zvukové efekty pomocí Web Audio API.

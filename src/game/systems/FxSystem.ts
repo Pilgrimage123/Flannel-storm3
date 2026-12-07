@@ -101,7 +101,7 @@ export class FxSystem {
       const t = this.scene.add
         .text(0, 0, "", {
           fontFamily: '"Pixelify Sans", "Courier New", monospace',
-          fontSize: "13px",
+          fontSize: "18px",
           fontStyle: "bold",
           color: "#ffe66d",
           stroke: "#10140d",

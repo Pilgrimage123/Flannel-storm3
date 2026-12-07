@@ -95,12 +95,9 @@ import {
   VLADIMIR_BEAR_SMOKE_LIFE_SEC,
   VLADIMIR_BUNKER_DISPLAY_HEIGHT,
   VLADIMIR_CHEST_AUTO_COLLECT_SEC,
-  VLADIMIR_CHEST_ITEM_EFFECT,
-  VLADIMIR_CHEST_ITEM_NAME,
   VLADIMIR_CLONE_COUNT,
   VLADIMIR_CLONE_HITS_TO_KILL,
   VLADIMIR_CLONE_RESPAWN_SEC,
-  VLADIMIR_DEFEAT_BANNER,
   VLADIMIR_LONG_TABLE_DAMAGE,
   VLADIMIR_LONG_TABLE_HALF_WIDTH,
   VLADIMIR_LONG_TABLE_LENGTH,
@@ -5918,7 +5915,7 @@ export class EnemySystem {
       this.vladimirRedLine.textObj = this.ctx.player.scene.add
         .text(this.vladimirRedLine.x, this.vladimirRedLine.y, this.vladimirRedLine.label, {
           fontFamily: '"Pixelify Sans", monospace',
-          fontSize: "12px",
+          fontSize: "18px",
           color: "#ffe66d",
           backgroundColor: "#991b1bcc",
           padding: { x: 8, y: 4 },
@@ -6048,7 +6045,7 @@ export class EnemySystem {
     this.vladimirChest.labelObj = this.ctx.player.scene.add
       .text(chestX, chestY - 58, pick(ENEMY_COPY.vladimirGoldenChestLabel, loc), {
         fontFamily: '"Pixelify Sans", monospace',
-        fontSize: "11px",
+        fontSize: "16px",
         color: "#ffd60a",
         backgroundColor: "#141008cc",
         padding: { x: 6, y: 3 },

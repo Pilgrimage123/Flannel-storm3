@@ -238,10 +238,7 @@ export function formatBalloonTankBossTitle(
   return pick(BALLOON_TANK_STAGE_COPY[stage], locale).title;
 }
 
-export function getBalloonTankCrest(
-  stage: BalloonTankStage,
-  locale: Locale = getLocale(),
-): string {
+export function getBalloonTankCrest(stage: BalloonTankStage, locale: Locale = getLocale()): string {
   return pick(BALLOON_TANK_STAGE_COPY[stage], locale).crest;
 }
 

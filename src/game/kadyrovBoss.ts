@@ -178,10 +178,7 @@ export function getKadyrovStationLabel(index: number, locale: Locale = getLocale
   return pick(KADYROV_COPY.stationLabels[safe]!, locale);
 }
 
-export function getKadyrovPhaseLabel(
-  phase: KadyrovPhase,
-  locale: Locale = getLocale(),
-): string {
+export function getKadyrovPhaseLabel(phase: KadyrovPhase, locale: Locale = getLocale()): string {
   return pick(KADYROV_COPY.phaseLabels[phase], locale);
 }
 

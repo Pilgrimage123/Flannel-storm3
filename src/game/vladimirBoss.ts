@@ -104,10 +104,7 @@ export function getVladimirBossTitle(
   return pick(VLADIMIR_COPY.barTitles.phase1, locale);
 }
 
-export function getVladimirPhaseLabel(
-  phase: VladimirPhase,
-  locale: Locale = getLocale(),
-): string {
+export function getVladimirPhaseLabel(phase: VladimirPhase, locale: Locale = getLocale()): string {
   return pick(VLADIMIR_COPY.phaseLabels[phase], locale);
 }
 
@@ -198,12 +195,6 @@ export function computeWasherOrbitPos(
     y: bossY + Math.sin(ang) * radius,
   };
 }
-
-const RED_LINE_LABELS: readonly string[] = [
-  "POSLEDNÍ VAROVÁNÍ!",
-  "TEĎ UŽ OPRAVDU POSLEDNÍ!",
-  "NO DOBŘE, TAK PŘÍŠTĚ!",
-];
 
 export function getRedLineBluffLabel(step: number, locale: Locale = getLocale()): string {
   const idx = Math.max(0, Math.min(VLADIMIR_COPY.redLineLabels.length - 1, Math.floor(step)));
@@ -356,27 +347,6 @@ export function computeOpenWindowPull(opts: {
     onSill: dist <= sillR,
   };
 }
-
-const PHASE1_QUOTES: readonly string[] = [
-  "SEDNI SI NA KONEC STOLU!",
-  "TOHLE JE POSLEDNÍ ČERVENÁ LINIE!",
-  "VŠECHNO JE FAKE NEWS!",
-  "MOJE PRAČKY JSOU NEPRŮSTŘELNÉ!",
-];
-
-const PHASE2_QUOTES: readonly string[] = [
-  "TŘÍDENNÍ OPERACE JDE PODLE PLÁNU!",
-  "MECHA-MEDVĚD VPŘED! NAFTU MÁME!",
-  "POZOR, NĚKDO JEDE TRAKTOREM?!",
-  "ZBÝVAJÍ UŽ JEN TŘI DNY! OPĚT!",
-];
-
-const PHASE3_QUOTES: readonly string[] = [
-  "NECHOĎ KE MNĚ! TO JÁ NEJSEM!",
-  "ZAVŘETE NĚKDO TO OKNO!!",
-  "DVOJNÍCI, KRYJTE MĚ!",
-  "VOLÁM BUNKR! VYTAHUJTE ŽEBŘÍK!",
-];
 
 export function getVladimirQuote(
   phase: VladimirPhase,

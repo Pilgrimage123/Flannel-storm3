@@ -311,11 +311,7 @@ export function generateTerrainBlueprint(
     },
     {
       id: "bakhmut_line",
-      ...zoneCopy(
-        "bakhmut_line",
-        "FORTIFIED TRENCH & BUNKER LINE",
-        "SOUTHWEST ARTILLERY REDOUBT",
-      ),
+      ...zoneCopy("bakhmut_line", "FORTIFIED TRENCH & BUNKER LINE", "SOUTHWEST ARTILLERY REDOUBT"),
       color: "#fb923c",
       cx: 880,
       cy: 2720,

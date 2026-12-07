@@ -1,24 +1,46 @@
 import { getLocale, interpolate, pick, type Locale } from "./i18n";
-import { DEMO_BEATS_COPY, DEMO_DIALOGUE_TEXT, DEMO_EXTRA_COPY, DEMO_SPEAKERS } from "./i18n/demo";
+import {
+  DEMO_BEATS_COPY,
+  DEMO_DIALOGUE_TEXT,
+  DEMO_EXTRA_COPY,
+  DEMO_PANELS_COPY,
+  DEMO_SPEAKERS,
+} from "./i18n/demo";
 
 export type DemoBeatId =
-  "flight" | "newspaper" | "eva_dialogue" | "flannel_jump" | "parachute" | "touchdown";
+  "cabin_headline" | "ekonomika" | "hlas_lidu" | "gastro" | "kultura_overload" | "turn_ukraine";
+
+export type DemoPanelId =
+  "front_page" | "ekonomika" | "hlas_martina" | "hlas_tomas" | "gastro" | "kultura";
 
 export type DemoAudioCueId =
-  | "jet_start"
-  | "page_turn"
+  | "elevator_note"
   | "headline_sting"
+  | "damage_bip"
+  | "page_sust"
+  | "polina_bling"
+  | "overload_boom"
+  | "spy_alert"
+  | "paper_fold_bum"
   | "voice_pavel"
   | "voice_eva"
-  | "flannel_zip"
-  | "door_open"
-  | "chute_snap"
-  | "touchdown"
-  | "fanfare";
+  | "mustache_cink"
+  | "pilot_roger"
+  | "plane_bank"
+  | "sunglasses_click";
 
-export type DemoSpeakerId = "pavel" | "eva";
-export type EvaMood = "calm" | "worried" | "scolding" | "exasperated" | "sigh";
-export type PavelMood = "calm" | "stern" | "flannel";
+export type DemoSpeakerId = "pavel" | "eva" | "pilot";
+export type EvaMood = "bored_sip" | "lowered_glasses" | "storm_cloud" | "bank_shock";
+export type PavelMood =
+  | "calm"
+  | "sweat"
+  | "squint"
+  | "vein"
+  | "twitch"
+  | "overload"
+  | "stern"
+  | "cockpit_turn"
+  | "sunglasses";
 
 export interface DemoBeatSpec {
   readonly index: number;
@@ -39,8 +61,6 @@ export interface DemoDialogueLine {
   readonly text: string;
   readonly pavelMood: PavelMood;
   readonly evaMood: EvaMood;
-  readonly mugSip?: boolean;
-  readonly paperWave?: boolean;
 }
 
 export interface DemoSpeechBubble {
@@ -67,314 +87,200 @@ export interface DemoMovieState {
   readonly transitionAlpha: number;
   readonly cameraShake: number;
   readonly flashAlpha: number;
-  readonly plane: {
-    readonly xNorm: number;
-    readonly yNorm: number;
-    readonly bobPx: number;
-    readonly pitchDeg: number;
+  readonly elevatorMusicActive: boolean;
+  readonly calmMeter: {
+    readonly visible: boolean;
+    readonly pct: number;
+    readonly displayPct: number;
+    readonly hitFlash: number;
+    readonly damagePopAlpha: number;
+    readonly overloaded: boolean;
+    readonly explosionProgress: number;
+  };
+  readonly newspaper: {
+    readonly visible: boolean;
     readonly zoom: number;
-    readonly cloudSpeed: number;
+    readonly panelId: DemoPanelId | null;
+    readonly panelEnter: number;
+    readonly pageTurnProgress: number;
+    readonly crumple: number;
+    readonly foldProgress: number;
+    readonly sectionTitle: string;
+    readonly headline: string;
+    readonly subtext: string;
   };
   readonly cabin: {
     readonly active: boolean;
     readonly breathPx: number;
-    readonly steamPhase: number;
-    readonly pageTurn: number;
-    readonly newspaperZoom: number;
-    readonly headlineReveal: number;
-    readonly glassesGlint: number;
-    readonly flannelSwap: number;
-    readonly doorOpen: number;
-    readonly windStrength: number;
-    readonly leapProgress: number;
+    readonly cloudOffsetPx: number;
+    readonly bankAngleDeg: number;
+    readonly glassSlideProgress: number;
+    readonly catalogFlyProgress: number;
     readonly pavelMood: PavelMood;
     readonly evaMood: EvaMood;
+    readonly sweatDropProgress: number;
+    readonly eyesNarrowed: boolean;
+    readonly foreheadVeinPulse: number;
+    readonly rightEyeTwitch: number;
+    readonly spyExclamationAlpha: number;
+    readonly evaGlassesLowered: number;
+    readonly evaStormCloudAlpha: number;
+    readonly mustacheGlint: number;
+    readonly pavelTurnToCockpit: number;
+    readonly pilotWave: number;
+    readonly sunglassesDrop: number;
     readonly activeSpeaker: DemoSpeakerId | null;
     readonly mouthOpen: boolean;
     readonly dialogueIndex: number;
     readonly dialogueCount: number;
-    readonly dialogueElapsedSec: number;
-    readonly dialogueDurationSec: number;
-  };
-  readonly sky: {
-    readonly active: boolean;
-    readonly freefallProgress: number;
-    readonly chuteDeploy: number;
-    readonly chuteBounce: number;
-    readonly swayDeg: number;
-    readonly altitudeMeters: number;
-    readonly groundZoom: number;
-    readonly reticleAlpha: number;
-  };
-  readonly landing: {
-    readonly active: boolean;
-    readonly descentPx: number;
-    readonly dustBurst: number;
-    readonly chuteDetach: number;
-    readonly readyStance: number;
-    readonly shibaPop: number;
-    readonly titleStamp: number;
   };
 }
 
 export const DEMO_MOVIE_WIDTH = 480;
 export const DEMO_MOVIE_HEIGHT = 270;
 
-export const EVA_DIALOGUE_START_SEC = 9.2;
-export const EVA_DIALOGUE_DURATION_SEC = 75.0;
-export const EVA_DIALOGUE_END_SEC = EVA_DIALOGUE_START_SEC + EVA_DIALOGUE_DURATION_SEC; // 84.2
-
-export const FLANNEL_JUMP_START_SEC = EVA_DIALOGUE_END_SEC; // 84.2
-export const FLANNEL_JUMP_END_SEC = 88.4;
-export const PARACHUTE_START_SEC = 88.4;
-export const PARACHUTE_END_SEC = 92.6;
-export const TOUCHDOWN_START_SEC = 92.6;
-export const DEMO_MOVIE_DURATION_SEC = 95.5;
+export const HEADLINE_ZOOM_START_SEC = 2.8;
+export const CALM_METER_START_SEC = 4.2;
+export const EKONOMIKA_START_SEC = 5.5;
+export const HLAS_LIDU_START_SEC = 10.5;
+export const TOMAS_PANEL_START_SEC = 15.0;
+export const GASTRO_START_SEC = 19.5;
+export const KULTURA_START_SEC = 24.5;
+export const OVERLOAD_HIT_SEC = 28.0;
+export const SPY_ALERT_SEC = 29.3;
+export const PAPER_FOLD_SEC = 30.2;
+export const DIALOGUE_START_SEC = 31.2;
+export const CINK_TURN_SEC = 38.6;
+export const BANK_90_SEC = 43.2;
+export const SUNGLASSES_DROP_SEC = 48.8;
+export const DEMO_MOVIE_DURATION_SEC = 53.0;
 
 /**
- * 75-second comical cabin debate aboard Air Force One Czechia (OK-BYR) between
- * President Petr Pavel and First Lady Eva Pavlová about parachuting into Ukraine.
- * Spans [9.2s, 84.2s] with 18 alternating lines (~3.8s - 4.4s each).
+ * Final dialogue sequence in Scene 1 after Pavel folds the newspaper:
+ * 0. Petr Pavel: "S tím musím něco udělat."
+ * 1. Eva Pavlová: "Neblázni, táto, máme přece právo na odpočinek! Tenhle měsíc už jsi byl jednou u voleb a položil dva věnce."
+ * 2. Petr Pavel (turning to cockpit after mustache glint *CINK!*): "Otočte to na Ukrajinu."
+ * 3. Pilot (garbled 8-bit): "ROGER THAT!" -> 90° bank, glass slides, Paris catalog flies up
+ * 4. Eva Pavlová: "Takže moje nákupy v Paříži zase nebudou. Nestačí, že s tebou dělám tuhle hroznou práci zadarmo?"
+ * 5. Petr Pavel (black pixel sunglasses drop & click): "I’ll be back."
  */
 export const DEMO_DIALOGUE_LINES: readonly DemoDialogueLine[] = [
   {
     index: 0,
-    startSec: 9.2,
-    endSec: 13.0,
+    startSec: 31.2,
+    endSec: 34.0,
     speaker: "pavel",
     speakerName: "PETR PAVEL",
-    text: "EVA, LOOK AT THIS! THEY ARE STEALING WASHING MACHINES IN UKRAINE!",
+    text: "S tím musím něco udělat.",
     pavelMood: "stern",
-    evaMood: "calm",
-    paperWave: true,
+    evaMood: "lowered_glasses",
   },
   {
     index: 1,
-    startSec: 13.0,
-    endSec: 17.2,
+    startSec: 34.0,
+    endSec: 38.6,
     speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "PETR, PUT THE PAPER DOWN. WE ARE FLYING TO A NATO SUMMIT IN BRUSSELS.",
+    speakerName: "EVA PAVLOVÁ",
+    text: "Neblázni, táto, máme přece právo na odpočinek! Tenhle měsíc už jsi byl jednou u voleb a položil dva věnce.",
     pavelMood: "stern",
-    evaMood: "worried",
+    evaMood: "storm_cloud",
   },
   {
     index: 2,
-    startSec: 17.2,
-    endSec: 21.4,
+    startSec: 39.6,
+    endSec: 42.0,
     speaker: "pavel",
     speakerName: "PETR PAVEL",
-    text: "BRUSSELS HAS CROISSANTS. UKRAINE NEEDS 155MM SHELLS AND ONE FLANNEL SHIRT.",
-    pavelMood: "stern",
-    evaMood: "worried",
+    text: "Otočte to na Ukrajinu.",
+    pavelMood: "cockpit_turn",
+    evaMood: "storm_cloud",
   },
   {
     index: 3,
-    startSec: 21.4,
-    endSec: 25.8,
-    speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "YOU ARE THE PRESIDENT OF CZECHIA! YOU CANNOT JUMP OUT OF AIR FORCE ONE!",
-    pavelMood: "calm",
-    evaMood: "scolding",
+    startSec: 42.0,
+    endSec: 43.8,
+    speaker: "pilot",
+    speakerName: "PILOT",
+    text: "ROGER THAT!",
+    pavelMood: "cockpit_turn",
+    evaMood: "bank_shock",
   },
   {
     index: 4,
-    startSec: 25.8,
-    endSec: 30.0,
-    speaker: "pavel",
-    speakerName: "PETR PAVEL",
-    text: "TECHNICALLY IT IS AN AIRBUS A319. AND I PACKED A VERY RELIABLE PARACHUTE.",
-    pavelMood: "calm",
-    evaMood: "exasperated",
-    mugSip: true,
+    startSec: 44.2,
+    endSec: 48.6,
+    speaker: "eva",
+    speakerName: "EVA PAVLOVÁ",
+    text: "Takže moje nákupy v Paříži zase nebudou. Nestačí, že s tebou dělám tuhle hroznou práci zadarmo?",
+    pavelMood: "stern",
+    evaMood: "bank_shock",
   },
   {
     index: 5,
-    startSec: 30.0,
-    endSec: 34.4,
-    speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "YOU PROMISED A QUIET STATE VISIT! NO MOTORCYCLES, NO SKYDIVING, NO TANKS!",
-    pavelMood: "calm",
-    evaMood: "scolding",
-  },
-  {
-    index: 6,
-    startSec: 34.4,
-    endSec: 38.6,
+    startSec: 49.7,
+    endSec: 52.8,
     speaker: "pavel",
     speakerName: "PETR PAVEL",
-    text: "I LEFT THE BMW BIKE AT HOME! I ONLY BROUGHT MY CZ BREN 2 AND AVIATORS.",
-    pavelMood: "stern",
-    evaMood: "exasperated",
-  },
-  {
-    index: 7,
-    startSec: 38.6,
-    endSec: 43.0,
-    speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "IS THAT WHY MY SUITCASE WAS FULL OF AMMO CRATES INSTEAD OF MY SHOES?!",
-    pavelMood: "calm",
-    evaMood: "scolding",
-  },
-  {
-    index: 8,
-    startSec: 43.0,
-    endSec: 47.0,
-    speaker: "pavel",
-    speakerName: "PETR PAVEL",
-    text: "CZECH AMMUNITION INITIATIVE, DEAR. VERY TACTICAL CARRY-ON LUGGAGE.",
-    pavelMood: "calm",
-    evaMood: "exasperated",
-  },
-  {
-    index: 9,
-    startSec: 47.0,
-    endSec: 51.4,
-    speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "PETR, BE SERIOUS! THERE ARE DRONES, ARTILLERY, AND GENERALS DOWN THERE!",
-    pavelMood: "stern",
-    evaMood: "worried",
-  },
-  {
-    index: 10,
-    startSec: 51.4,
-    endSec: 55.6,
-    speaker: "pavel",
-    speakerName: "PETR PAVEL",
-    text: "AND BRAVE UKRAINIANS HOLDING THE LINE FOR EUROPE. I CANNOT JUST WATCH.",
-    pavelMood: "stern",
-    evaMood: "worried",
-  },
-  {
-    index: 11,
-    startSec: 55.6,
-    endSec: 60.0,
-    speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "SEND MORE HOWITZERS! DO NOT SEND MY HUSBAND OUT A HATCH AT 10,000 METERS!",
-    pavelMood: "stern",
-    evaMood: "scolding",
-  },
-  {
-    index: 12,
-    startSec: 60.0,
-    endSec: 64.2,
-    speaker: "pavel",
-    speakerName: "PETR PAVEL",
-    text: "THEIR 3-DAY PLAN IS ON DAY 1,400. SOMEONE HAS TO FILE THE PAPERWORK.",
-    pavelMood: "stern",
-    evaMood: "exasperated",
-  },
-  {
-    index: 13,
-    startSec: 64.2,
-    endSec: 68.4,
-    speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "WHAT ABOUT PROTOCOL?! WHAT WILL I TELL THE PRESS CORPS BACK IN PRAGUE?!",
-    pavelMood: "calm",
-    evaMood: "exasperated",
-  },
-  {
-    index: 14,
-    startSec: 68.4,
-    endSec: 72.4,
-    speaker: "pavel",
-    speakerName: "PETR PAVEL",
-    text: "TELL THEM THE PRESIDENT STEPPED OUT FOR FRESH AIR AND SUNFLOWERS.",
-    pavelMood: "calm",
-    evaMood: "scolding",
-  },
-  {
-    index: 15,
-    startSec: 72.4,
-    endSec: 76.6,
-    speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "PETR PAVEL! IF YOU RUIN THAT SUIT, YOU ARE SLEEPING ON THE COUCH!",
-    pavelMood: "calm",
-    evaMood: "scolding",
-  },
-  {
-    index: 16,
-    startSec: 76.6,
-    endSec: 80.4,
-    speaker: "pavel",
-    speakerName: "PETR PAVEL",
-    text: "SMART THINKING, EVA. THAT IS WHY I AM CHANGING INTO THE RED FLANNEL.",
-    pavelMood: "stern",
-    evaMood: "exasperated",
-  },
-  {
-    index: 17,
-    startSec: 80.4,
-    endSec: 84.2,
-    speaker: "eva",
-    speakerName: "EVA PAVLOVA",
-    text: "OH BOZE... AT LEAST CALL ME WHEN YOU LAND. AND DON'T FORGET YOUR SCARF!",
-    pavelMood: "stern",
-    evaMood: "sigh",
+    text: "I’ll be back.",
+    pavelMood: "sunglasses",
+    evaMood: "bank_shock",
   },
 ] as const;
 
 export const DEMO_MOVIE_BEATS: readonly DemoBeatSpec[] = [
   {
     index: 0,
-    id: "flight",
+    id: "cabin_headline",
     code: "01/06",
-    title: "AIR FORCE ONE · CZECHIA",
+    title: "INTERIÉR SPECIÁLU · DEN",
     startSec: 0.0,
-    endSec: 4.2,
-    subtitle: "ALTITUDE 10,000 M · PRAGUE -> EASTERN FLANK",
+    endSec: EKONOMIKA_START_SEC,
+    subtitle: "TITULEK: „ČEŠI JSOU UŽ UNAVENÍ Z VÁLKY NA UKRAJINĚ“",
   },
   {
     index: 1,
-    id: "newspaper",
+    id: "ekonomika",
     code: "02/06",
-    title: "MORNING BRIEFING",
-    startSec: 4.2,
-    endSec: EVA_DIALOGUE_START_SEC,
-    subtitle: "HEADLINE: 'WASHING MACHINES STOLEN AT THE FRONT!'",
+    title: "RUBRIKA EKONOMIKA · KLID 80 %",
+    startSec: EKONOMIKA_START_SEC,
+    endSec: HLAS_LIDU_START_SEC,
+    subtitle: "VYSOKÉ CENY ROPY A PLYNU – NA CHALUPU SE LETOS JEDE NA KOLE!",
   },
   {
     index: 2,
-    id: "eva_dialogue",
+    id: "hlas_lidu",
     code: "03/06",
-    title: "EVA'S VETO (75S)",
-    startSec: EVA_DIALOGUE_START_SEC,
-    endSec: EVA_DIALOGUE_END_SEC,
-    subtitle: "CABIN DEBATE · FIRST LADY EVA PAVLOVA VS. GENERAL PAVEL",
+    title: "SLOUPEK HLAS LIDU · KLID 40 %",
+    startSec: HLAS_LIDU_START_SEC,
+    endSec: GASTRO_START_SEC,
+    subtitle: "MARTINA (31): VÁLKA V TV JE NUDA! · TOMÁŠ (48): VYSBÍRANÉ HOUBY A GRILY!",
   },
   {
     index: 3,
-    id: "flannel_jump",
+    id: "gastro",
     code: "04/06",
-    title: "GOING FLANNEL",
-    startSec: FLANNEL_JUMP_START_SEC,
-    endSec: FLANNEL_JUMP_END_SEC,
-    subtitle: "GENERAL PAVEL: 'HOLD MY PILSNER. TAKING THE SHORTCUT.'",
+    title: "RUBRIKA GASTRO · KLID 15 %",
+    startSec: GASTRO_START_SEC,
+    endSec: KULTURA_START_SEC,
+    subtitle: "ČECHŮM UŽ SE BORŠČ A VARENIKY ZAJÍDAJÍ! KRIZE SVÍČKOVÉ.",
   },
   {
     index: 4,
-    id: "parachute",
+    id: "kultura_overload",
     code: "05/06",
-    title: "HALO DROP · UKRAINE",
-    startSec: PARACHUTE_START_SEC,
-    endSec: PARACHUTE_END_SEC,
-    subtitle: "CHUTE DEPLOYED · TARGETING UKRAINIAN CROSSROADS",
+    title: "RUBRIKA KULTURA · OVERLOAD 0 %",
+    startSec: KULTURA_START_SEC,
+    endSec: DIALOGUE_START_SEC,
+    subtitle: "ŠOK! POLINA OVLÁDLA SUPERSTAR A ZABÍRÁ MÍSTO PRAVÝM ČESKÝM SLOVÁKŮM!",
   },
   {
     index: 5,
-    id: "touchdown",
+    id: "turn_ukraine",
     code: "06/06",
-    title: "TOUCHDOWN",
-    startSec: TOUCHDOWN_START_SEC,
+    title: "OTOČTE TO NA UKRAJINU · 90°",
+    startSec: DIALOGUE_START_SEC,
     endSec: DEMO_MOVIE_DURATION_SEC,
-    subtitle: "GENERAL PAVEL HAS LANDED · OPERATION: FLANNEL STORM",
+    subtitle: "PETR PAVEL: „I’LL BE BACK.“ · OPERATION: FLANNEL STORM",
   },
 ] as const;
 
@@ -383,19 +289,37 @@ interface CuePoint {
   readonly cue: DemoAudioCueId;
 }
 
+function buildElevatorLoopCues(): CuePoint[] {
+  const notes: CuePoint[] = [];
+  // Gentle 8-bit elevator music loop plays from 0.1s until 29.0s (right when spy alert cuts it off!)
+  for (let t = 0.12; t < SPY_ALERT_SEC - 0.35; t += 0.65) {
+    notes.push({ timeSec: Number(t.toFixed(2)), cue: "elevator_note" });
+  }
+  return notes;
+}
+
 const DEMO_AUDIO_CUES: readonly CuePoint[] = [
-  { timeSec: 0.05, cue: "jet_start" },
-  { timeSec: 5.2, cue: "page_turn" },
-  { timeSec: 6.4, cue: "headline_sting" },
-  ...DEMO_DIALOGUE_LINES.map((line): CuePoint => ({
-    timeSec: Number((line.startSec + 0.06).toFixed(2)),
-    cue: line.speaker === "eva" ? "voice_eva" : "voice_pavel",
-  })),
-  { timeSec: FLANNEL_JUMP_START_SEC + 0.25, cue: "flannel_zip" },
-  { timeSec: FLANNEL_JUMP_START_SEC + 2.0, cue: "door_open" },
-  { timeSec: PARACHUTE_START_SEC + 1.4, cue: "chute_snap" },
-  { timeSec: TOUCHDOWN_START_SEC + 0.05, cue: "touchdown" },
-  { timeSec: TOUCHDOWN_START_SEC + 1.0, cue: "fanfare" },
+  ...buildElevatorLoopCues(),
+  { timeSec: HEADLINE_ZOOM_START_SEC + 0.1, cue: "headline_sting" },
+  { timeSec: EKONOMIKA_START_SEC + 0.15, cue: "damage_bip" },
+  { timeSec: HLAS_LIDU_START_SEC + 0.15, cue: "damage_bip" },
+  { timeSec: TOMAS_PANEL_START_SEC + 0.15, cue: "damage_bip" },
+  { timeSec: GASTRO_START_SEC + 0.05, cue: "page_sust" },
+  { timeSec: GASTRO_START_SEC + 0.45, cue: "damage_bip" },
+  { timeSec: KULTURA_START_SEC + 0.25, cue: "polina_bling" },
+  { timeSec: OVERLOAD_HIT_SEC, cue: "damage_bip" },
+  { timeSec: OVERLOAD_HIT_SEC + 0.12, cue: "overload_boom" },
+  { timeSec: SPY_ALERT_SEC, cue: "spy_alert" },
+  { timeSec: PAPER_FOLD_SEC, cue: "paper_fold_bum" },
+  { timeSec: 31.26, cue: "voice_pavel" },
+  { timeSec: 34.06, cue: "voice_eva" },
+  { timeSec: CINK_TURN_SEC + 0.1, cue: "mustache_cink" },
+  { timeSec: 39.66, cue: "voice_pavel" },
+  { timeSec: 42.06, cue: "pilot_roger" },
+  { timeSec: BANK_90_SEC, cue: "plane_bank" },
+  { timeSec: 44.26, cue: "voice_eva" },
+  { timeSec: SUNGLASSES_DROP_SEC + 0.55, cue: "sunglasses_click" },
+  { timeSec: 49.76, cue: "voice_pavel" },
 ];
 
 function clamp01(v: number): number {
@@ -435,7 +359,7 @@ function resolveDialogueLine(
   timeSec: number,
   locale: Locale = getLocale(),
 ): DemoDialogueLine | null {
-  if (timeSec < EVA_DIALOGUE_START_SEC || timeSec >= EVA_DIALOGUE_END_SEC) return null;
+  if (timeSec < DIALOGUE_START_SEC) return null;
   for (let i = 0; i < DEMO_DIALOGUE_LINES.length; i++) {
     const line = DEMO_DIALOGUE_LINES[i]!;
     if (timeSec >= line.startSec && timeSec < line.endSec) {
@@ -446,13 +370,7 @@ function resolveDialogueLine(
       };
     }
   }
-  const last = DEMO_DIALOGUE_LINES[DEMO_DIALOGUE_LINES.length - 1];
-  if (!last) return null;
-  return {
-    ...last,
-    speakerName: pick(DEMO_SPEAKERS[last.speaker], locale),
-    text: pick(DEMO_DIALOGUE_TEXT[last.index]!, locale),
-  };
+  return null;
 }
 
 export function getDemoMovieBeats(locale: Locale = getLocale()): DemoBeatSpec[] {
@@ -475,13 +393,14 @@ export function formatMovieClock(sec: number): string {
 }
 
 /**
- * Pure, deterministic choreography state machine for the 16-bit Demo Movie:
- * 1. President Pavel flying in Czech Presidential Jet (OK-BYR)
- * 2. Reading newspaper in cabin & spotting washing-machine theft headline
- * 3. 75-second comical debate with First Lady Eva Pavlová who tries to stop him
- * 4. Swapping into Red Flannel + Aviators + CZ BREN 2 & jumping out the cabin door
- * 5. Skydiving & deploying blue-and-gold parachute over Ukraine
- * 6. Touchdown on the Ukrainian steppe ready for combat
+ * Pure, deterministic choreography state machine for Scene 1 ("INTERIÉR PREZIDENTSKÉHO SPECIÁLU – DEN"):
+ * 1. Cabin interior with oval windows, scrolling square clouds, 8-bit elevator music, Pavel reading newspaper & Eva with sunglasses, drink & "Pařížské butiky" catalog.
+ *    Sharp zoom onto front page headline: "ČEŠI JSOU UŽ UNAVENÍ Z VÁLKY NA UKRAJINĚ" + retro gauge "PREZIDENTSKÝ KLID: 100 %".
+ * 2. Arcade jump to Ekonomika (steep chart breaking border + smoking gas station totem) -> sweat drop (KLID: 80 %).
+ * 3. Hlas lidu: Martina (31) with remote, Zzz & mini TV explosions (KLID: 60 %) + Tomáš (48) in plaid & socks-in-sandals with empty mushroom basket & grill -> forehead vein (KLID: 40 %).
+ * 4. Page turn (*ŠUST!*) to Gastro: crying 8-bit dumpling attacked by Space Invaders borscht & varenyky -> right eye twitch & crumpled newspaper edges (KLID: 15 %).
+ * 5. Kultura neon banner: 16-bit Polina popstar aura (*BLING-BLING!*) + grayed-out Žilina/Košice acoustic guitarists -> KLID drops to 0 % ("CRITICAL HIT! OVERLOAD!"), explodes in pixel fireworks, giant red "!" spy alert cuts elevator music, Pavel folds paper (*ŠUST-BUM!*).
+ * 6. Dialogue: "S tím musím něco udělat." -> Eva lowers glasses with storm cloud -> Pavel mustache glint (*CINK!*), turns to cockpit PILOT: "Otočte to na Ukrajinu." -> "ROGER THAT!" -> 90° bank, glass slides off table, Paris catalog flies to ceiling -> Eva complains -> Black pixel sunglasses drop & click onto Pavel's eyes: "I’ll be back."
  */
 export function computeDemoMovieState(
   rawTimeSec: number,
@@ -494,145 +413,239 @@ export function computeDemoMovieState(
   const beat = resolveBeat(timeSec, locale);
   const beatProgress = segment(timeSec, beat.startSec, beat.endSec);
 
-  // Smooth cross-beat iris/scan transition pulse around hard scene cuts (4.2, 88.4, 92.6)
-  // Note: cabin stays continuous from Newspaper -> Eva Dialogue -> Flannel Jump!
-  const cuts = [4.2, PARACHUTE_START_SEC, TOUCHDOWN_START_SEC];
+  // Subtle arcade scan pulse when jumping between newspaper columns
+  const panelCuts = [
+    HEADLINE_ZOOM_START_SEC,
+    EKONOMIKA_START_SEC,
+    HLAS_LIDU_START_SEC,
+    TOMAS_PANEL_START_SEC,
+    GASTRO_START_SEC,
+    KULTURA_START_SEC,
+    PAPER_FOLD_SEC,
+  ];
   let transitionAlpha = 0;
-  for (const cut of cuts) {
+  for (const cut of panelCuts) {
     const dist = Math.abs(timeSec - cut);
-    if (dist < 0.22) {
-      transitionAlpha = Math.max(transitionAlpha, 1 - dist / 0.22);
+    if (dist < 0.14) {
+      transitionAlpha = Math.max(transitionAlpha, (1 - dist / 0.14) * 0.45);
     }
   }
 
-  // Beat 1: Presidential Jet Exterior
-  const flightT = segment(timeSec, 0.0, 4.2);
-  const planeEnter = easeOutCubic(segment(timeSec, 0.0, 1.4));
-  const planePush = easeInOutCubic(segment(timeSec, 2.7, 4.2));
-  const planeXNorm = 0.22 + planeEnter * 0.28 + flightT * 0.08;
-  const planeYNorm = 0.5 + Math.sin(timeSec * 2.3) * 0.015;
+  // 8-bit elevator music plays until the giant red "!" spy alert at 29.3s cuts it off
+  const elevatorMusicActive = timeSec < SPY_ALERT_SEC;
 
-  // Beat 2, 3 & 4: Cabin Interior, Newspaper, 75s Eva Debate & Flannel Jump
-  const cabinActive = timeSec >= 4.2 && timeSec < PARACHUTE_START_SEC;
-  const pageTurn = easeInOutCubic(segment(timeSec, 5.1, 5.9));
-  const newspaperZoomIn = easeOutCubic(segment(timeSec, 5.8, 6.5));
-  const newspaperZoomOut = easeInOutCubic(segment(timeSec, 8.3, 8.95));
-  const newspaperZoom = clamp01(newspaperZoomIn - newspaperZoomOut);
-  const headlineReveal = easeOutCubic(segment(timeSec, 5.95, 6.75));
+  // PREZIDENTSKÝ KLID (Presidential Calm) gauge state
+  const calmVisible = timeSec >= CALM_METER_START_SEC && timeSec < DIALOGUE_START_SEC;
+  let targetCalmPct = 100;
+  let prevCalmPct = 100;
+  let hitStartSec = -10;
 
-  const dialogueLine = resolveDialogueLine(timeSec, locale);
-  const jumpLocal = timeSec - FLANNEL_JUMP_START_SEC;
-
-  const glassesGlint =
-    timeSec >= 7.6 && timeSec <= 8.5
-      ? Math.sin(segment(timeSec, 7.6, 8.5) * Math.PI)
-      : jumpLocal >= 1.0 && jumpLocal <= 1.8
-        ? Math.sin(segment(jumpLocal, 1.0, 1.8) * Math.PI)
-        : 0;
-  const flannelSwap = easeOutCubic(
-    segment(timeSec, FLANNEL_JUMP_START_SEC + 0.2, FLANNEL_JUMP_START_SEC + 1.3),
-  );
-  const doorOpen = easeOutCubic(
-    segment(timeSec, FLANNEL_JUMP_START_SEC + 1.95, FLANNEL_JUMP_START_SEC + 2.95),
-  );
-  const windStrength = doorOpen > 0 ? 0.35 + doorOpen * 0.65 : 0;
-  const leapProgress = easeInOutCubic(
-    segment(timeSec, FLANNEL_JUMP_START_SEC + 3.25, FLANNEL_JUMP_END_SEC),
-  );
-
-  let pavelMood: PavelMood = "calm";
-  let evaMood: EvaMood = "calm";
-  if (flannelSwap >= 0.45) {
-    pavelMood = "flannel";
-    evaMood = doorOpen > 0.15 ? "exasperated" : "sigh";
-  } else if (dialogueLine) {
-    pavelMood = dialogueLine.pavelMood;
-    evaMood = dialogueLine.evaMood;
-  } else if (timeSec >= 7.3) {
-    pavelMood = "stern";
-    evaMood = "worried";
+  if (timeSec >= OVERLOAD_HIT_SEC) {
+    targetCalmPct = 0;
+    prevCalmPct = 15;
+    hitStartSec = OVERLOAD_HIT_SEC;
+  } else if (timeSec >= GASTRO_START_SEC + 0.4) {
+    targetCalmPct = 15;
+    prevCalmPct = 40;
+    hitStartSec = GASTRO_START_SEC + 0.4;
+  } else if (timeSec >= TOMAS_PANEL_START_SEC + 0.1) {
+    targetCalmPct = 40;
+    prevCalmPct = 60;
+    hitStartSec = TOMAS_PANEL_START_SEC + 0.1;
+  } else if (timeSec >= HLAS_LIDU_START_SEC + 0.1) {
+    targetCalmPct = 60;
+    prevCalmPct = 80;
+    hitStartSec = HLAS_LIDU_START_SEC + 0.1;
+  } else if (timeSec >= EKONOMIKA_START_SEC + 0.1) {
+    targetCalmPct = 80;
+    prevCalmPct = 100;
+    hitStartSec = EKONOMIKA_START_SEC + 0.1;
   }
 
-  // Beat 5: Skydiving & Parachute Deployment
-  const skyActive = timeSec >= PARACHUTE_START_SEC && timeSec < TOUCHDOWN_START_SEC;
-  const freefallProgress = segment(timeSec, PARACHUTE_START_SEC, PARACHUTE_START_SEC + 1.4);
-  const chuteDeploy = easeOutCubic(
-    segment(timeSec, PARACHUTE_START_SEC + 1.4, PARACHUTE_START_SEC + 2.15),
+  const dropLerp = easeOutCubic(segment(timeSec, hitStartSec, hitStartSec + 0.45));
+  const displayPct = Math.round(prevCalmPct + (targetCalmPct - prevCalmPct) * dropLerp);
+  const hitElapsed = timeSec - hitStartSec;
+  const hitFlash = hitElapsed >= 0 && hitElapsed <= 0.55 ? 1 - hitElapsed / 0.55 : 0;
+  const damagePopAlpha = hitElapsed >= 0 && hitElapsed <= 1.1 ? 1 - hitElapsed / 1.1 : 0;
+  const overloaded = timeSec >= OVERLOAD_HIT_SEC;
+  const explosionProgress = overloaded ? clamp01((timeSec - OVERLOAD_HIT_SEC) / 2.2) : 0;
+
+  // Newspaper Zoom & Active Article Panel
+  const zoomIn = easeOutCubic(
+    segment(timeSec, HEADLINE_ZOOM_START_SEC, HEADLINE_ZOOM_START_SEC + 0.55),
   );
-  const chuteBounce =
-    timeSec >= PARACHUTE_START_SEC + 1.4 && timeSec <= PARACHUTE_START_SEC + 2.3
+  const foldProgress = easeInOutCubic(segment(timeSec, PAPER_FOLD_SEC, PAPER_FOLD_SEC + 0.75));
+  const newspaperZoom = clamp01(zoomIn * (1 - foldProgress));
+  const newspaperVisible = timeSec < PAPER_FOLD_SEC + 0.85;
+
+  let panelId: DemoPanelId | null = null;
+  let panelEnter = 0;
+  if (newspaperZoom > 0.02) {
+    if (timeSec < EKONOMIKA_START_SEC) {
+      panelId = "front_page";
+      panelEnter = easeOutCubic(
+        segment(timeSec, HEADLINE_ZOOM_START_SEC, HEADLINE_ZOOM_START_SEC + 0.6),
+      );
+    } else if (timeSec < HLAS_LIDU_START_SEC) {
+      panelId = "ekonomika";
+      panelEnter = easeOutCubic(segment(timeSec, EKONOMIKA_START_SEC, EKONOMIKA_START_SEC + 0.5));
+    } else if (timeSec < TOMAS_PANEL_START_SEC) {
+      panelId = "hlas_martina";
+      panelEnter = easeOutCubic(segment(timeSec, HLAS_LIDU_START_SEC, HLAS_LIDU_START_SEC + 0.5));
+    } else if (timeSec < GASTRO_START_SEC) {
+      panelId = "hlas_tomas";
+      panelEnter = easeOutCubic(
+        segment(timeSec, TOMAS_PANEL_START_SEC, TOMAS_PANEL_START_SEC + 0.5),
+      );
+    } else if (timeSec < KULTURA_START_SEC) {
+      panelId = "gastro";
+      panelEnter = easeOutCubic(segment(timeSec, GASTRO_START_SEC + 0.25, GASTRO_START_SEC + 0.75));
+    } else {
+      panelId = "kultura";
+      panelEnter = easeOutCubic(segment(timeSec, KULTURA_START_SEC, KULTURA_START_SEC + 0.5));
+    }
+  }
+
+  const pageTurnProgress =
+    timeSec >= GASTRO_START_SEC && timeSec <= GASTRO_START_SEC + 0.55
+      ? easeInOutCubic(segment(timeSec, GASTRO_START_SEC, GASTRO_START_SEC + 0.55))
+      : 0;
+  const crumple =
+    timeSec >= GASTRO_START_SEC + 0.4
+      ? easeOutCubic(segment(timeSec, GASTRO_START_SEC + 0.4, GASTRO_START_SEC + 2.0))
+      : 0;
+
+  const panelCopy = panelId
+    ? pick(DEMO_PANELS_COPY[panelId], locale)
+    : pick(DEMO_PANELS_COPY.front_page, locale);
+
+  // Pavel & Eva cumulative physical reactions
+  const sweatDropProgress =
+    timeSec >= EKONOMIKA_START_SEC + 0.25
+      ? clamp01((timeSec - (EKONOMIKA_START_SEC + 0.25)) / 2.4)
+      : 0;
+  const eyesNarrowed = timeSec >= HLAS_LIDU_START_SEC + 0.2 && timeSec < OVERLOAD_HIT_SEC;
+  const foreheadVeinPulse =
+    timeSec >= TOMAS_PANEL_START_SEC + 0.2 && timeSec < DIALOGUE_START_SEC
+      ? 0.5 + 0.5 * Math.sin(timeSec * 14)
+      : 0;
+  const rightEyeTwitch =
+    timeSec >= GASTRO_START_SEC + 0.45 && timeSec < DIALOGUE_START_SEC
+      ? Math.floor(timeSec * 11) % 2 === 0
+        ? 1
+        : 0.25
+      : 0;
+
+  const spyExclamationAlpha =
+    timeSec >= SPY_ALERT_SEC && timeSec <= PAPER_FOLD_SEC + 0.8
+      ? Math.min(1, segment(timeSec, SPY_ALERT_SEC, SPY_ALERT_SEC + 0.15)) *
+        (1 - segment(timeSec, PAPER_FOLD_SEC + 0.2, PAPER_FOLD_SEC + 0.8))
+      : 0;
+
+  const evaGlassesLowered = easeOutCubic(segment(timeSec, 33.4, 34.1));
+  const evaStormCloudAlpha = timeSec >= 33.5 ? easeOutCubic(segment(timeSec, 33.5, 34.1)) : 0;
+
+  const mustacheGlint =
+    timeSec >= CINK_TURN_SEC && timeSec <= CINK_TURN_SEC + 1.1
+      ? Math.sin(segment(timeSec, CINK_TURN_SEC, CINK_TURN_SEC + 1.1) * Math.PI)
+      : 0;
+
+  const pavelTurnToCockpit =
+    timeSec >= CINK_TURN_SEC + 0.45 && timeSec < 44.2
+      ? easeOutCubic(segment(timeSec, CINK_TURN_SEC + 0.45, CINK_TURN_SEC + 0.95)) *
+        (1 - easeInOutCubic(segment(timeSec, 43.6, 44.2)))
+      : 0;
+
+  const pilotWave =
+    timeSec >= 41.8 && timeSec <= 44.0 ? Math.sin(segment(timeSec, 41.8, 44.0) * Math.PI) : 0;
+
+  // 90-degree airplane bank & flying props!
+  const bankProgress = easeOutCubic(segment(timeSec, BANK_90_SEC, BANK_90_SEC + 0.9));
+  const bankAngleDeg = bankProgress * 90;
+  const glassSlideProgress = easeInOutCubic(
+    segment(timeSec, BANK_90_SEC + 0.05, BANK_90_SEC + 0.95),
+  );
+  const catalogFlyProgress = easeOutCubic(segment(timeSec, BANK_90_SEC + 0.08, BANK_90_SEC + 1.05));
+
+  // Black pixel sunglasses drop from top edge & click onto Pavel's eyes
+  const sunglassesDrop = easeOutCubic(
+    segment(timeSec, SUNGLASSES_DROP_SEC, SUNGLASSES_DROP_SEC + 0.58),
+  );
+
+  const dialogueLine = resolveDialogueLine(timeSec, locale);
+
+  let pavelMood: PavelMood = "calm";
+  if (sunglassesDrop >= 0.95 || timeSec >= SUNGLASSES_DROP_SEC + 0.5) {
+    pavelMood = "sunglasses";
+  } else if (pavelTurnToCockpit > 0.35) {
+    pavelMood = "cockpit_turn";
+  } else if (dialogueLine) {
+    pavelMood = dialogueLine.pavelMood;
+  } else if (timeSec >= PAPER_FOLD_SEC) {
+    pavelMood = "stern";
+  } else if (timeSec >= OVERLOAD_HIT_SEC) {
+    pavelMood = "overload";
+  } else if (timeSec >= GASTRO_START_SEC + 0.4) {
+    pavelMood = "twitch";
+  } else if (timeSec >= TOMAS_PANEL_START_SEC + 0.15) {
+    pavelMood = "vein";
+  } else if (timeSec >= HLAS_LIDU_START_SEC + 0.15) {
+    pavelMood = "squint";
+  } else if (timeSec >= EKONOMIKA_START_SEC + 0.15) {
+    pavelMood = "sweat";
+  }
+
+  let evaMood: EvaMood = "bored_sip";
+  if (timeSec >= BANK_90_SEC) {
+    evaMood = "bank_shock";
+  } else if (timeSec >= 33.6) {
+    evaMood = "storm_cloud";
+  } else if (timeSec >= 31.2) {
+    evaMood = "lowered_glasses";
+  }
+
+  // Camera shake on damage hits, overload explosion, newspaper slam, and 90-degree plane bank
+  const hitShake = hitFlash * 0.45;
+  const overloadShake =
+    timeSec >= OVERLOAD_HIT_SEC && timeSec <= OVERLOAD_HIT_SEC + 1.1
+      ? (1 - (timeSec - OVERLOAD_HIT_SEC) / 1.1) * 0.95
+      : 0;
+  const foldShake =
+    timeSec >= PAPER_FOLD_SEC + 0.25 && timeSec <= PAPER_FOLD_SEC + 0.75
+      ? (1 - (timeSec - (PAPER_FOLD_SEC + 0.25)) / 0.5) * 0.65
+      : 0;
+  const bankShake =
+    timeSec >= BANK_90_SEC && timeSec <= BANK_90_SEC + 0.95
+      ? (1 - (timeSec - BANK_90_SEC) / 0.95) * 0.85
+      : 0;
+  const glassesClickShake =
+    timeSec >= SUNGLASSES_DROP_SEC + 0.54 && timeSec <= SUNGLASSES_DROP_SEC + 0.78
+      ? (1 - (timeSec - (SUNGLASSES_DROP_SEC + 0.54)) / 0.24) * 0.45
+      : 0;
+  const cameraShake = Math.max(hitShake, overloadShake, foldShake, bankShake, glassesClickShake);
+
+  // Brief flash on headline zoom, overload explosion, and sunglasses click
+  const headlineFlash =
+    timeSec >= HEADLINE_ZOOM_START_SEC && timeSec <= HEADLINE_ZOOM_START_SEC + 0.25
       ? Math.sin(
-          segment(timeSec, PARACHUTE_START_SEC + 1.4, PARACHUTE_START_SEC + 2.3) * Math.PI * 2.5,
-        ) *
-        (1 - segment(timeSec, PARACHUTE_START_SEC + 1.4, PARACHUTE_START_SEC + 2.3))
+          segment(timeSec, HEADLINE_ZOOM_START_SEC, HEADLINE_ZOOM_START_SEC + 0.25) * Math.PI,
+        ) * 0.35
       : 0;
-  const altitudeMeters =
-    timeSec < PARACHUTE_START_SEC
-      ? 10000
-      : timeSec < PARACHUTE_START_SEC + 1.4
-        ? Math.round(10000 - freefallProgress * 6200)
-        : timeSec < TOUCHDOWN_START_SEC
-          ? Math.round(
-              3800 *
-                (1 -
-                  easeInOutCubic(segment(timeSec, PARACHUTE_START_SEC + 1.4, TOUCHDOWN_START_SEC))),
-            )
-          : 0;
-
-  // Beat 6: Touchdown
-  const landingActive = timeSec >= TOUCHDOWN_START_SEC;
-  const descentFrac =
-    1 - easeOutCubic(segment(timeSec, TOUCHDOWN_START_SEC, TOUCHDOWN_START_SEC + 0.65));
-  const dustBurst = segment(timeSec, TOUCHDOWN_START_SEC + 0.58, TOUCHDOWN_START_SEC + 1.6);
-  const chuteDetach = easeOutCubic(
-    segment(timeSec, TOUCHDOWN_START_SEC + 0.65, TOUCHDOWN_START_SEC + 1.75),
-  );
-  const readyStance = easeOutCubic(
-    segment(timeSec, TOUCHDOWN_START_SEC + 0.7, TOUCHDOWN_START_SEC + 1.3),
-  );
-  const shibaPop = easeOutCubic(
-    segment(timeSec, TOUCHDOWN_START_SEC + 1.15, TOUCHDOWN_START_SEC + 1.75),
-  );
-  const titleStamp = easeOutCubic(
-    segment(timeSec, TOUCHDOWN_START_SEC + 1.35, TOUCHDOWN_START_SEC + 2.05),
-  );
-
-  // Subtle camera shake on dramatic beats (cabin door blow, chute snap, boot touchdown)
-  const doorShake =
-    jumpLocal >= 1.95 && jumpLocal <= 2.65 ? (1 - segment(jumpLocal, 1.95, 2.65)) * 0.55 : 0;
-  const chuteShake =
-    timeSec >= PARACHUTE_START_SEC + 1.4 && timeSec <= PARACHUTE_START_SEC + 1.95
-      ? (1 - segment(timeSec, PARACHUTE_START_SEC + 1.4, PARACHUTE_START_SEC + 1.95)) * 0.75
+  const overloadFlash =
+    timeSec >= OVERLOAD_HIT_SEC && timeSec <= OVERLOAD_HIT_SEC + 0.35
+      ? Math.sin(segment(timeSec, OVERLOAD_HIT_SEC, OVERLOAD_HIT_SEC + 0.35) * Math.PI) * 0.55
       : 0;
-  const landShake =
-    timeSec >= TOUCHDOWN_START_SEC + 0.58 && timeSec <= TOUCHDOWN_START_SEC + 1.1
-      ? (1 - segment(timeSec, TOUCHDOWN_START_SEC + 0.58, TOUCHDOWN_START_SEC + 1.1)) * 0.85
-      : 0;
-  const cameraShake = Math.max(doorShake, chuteShake, landShake);
-
-  // Brief 16-bit flash on flannel transformation & parachute snap
-  const flannelFlash =
-    jumpLocal >= 0.45 && jumpLocal <= 0.75
-      ? Math.sin(segment(jumpLocal, 0.45, 0.75) * Math.PI) * 0.45
-      : 0;
-  const chuteFlash =
-    timeSec >= PARACHUTE_START_SEC + 1.4 && timeSec <= PARACHUTE_START_SEC + 1.65
+  const clickFlash =
+    timeSec >= SUNGLASSES_DROP_SEC + 0.52 && timeSec <= SUNGLASSES_DROP_SEC + 0.72
       ? Math.sin(
-          segment(timeSec, PARACHUTE_START_SEC + 1.4, PARACHUTE_START_SEC + 1.65) * Math.PI,
-        ) * 0.38
+          segment(timeSec, SUNGLASSES_DROP_SEC + 0.52, SUNGLASSES_DROP_SEC + 0.72) * Math.PI,
+        ) * 0.35
       : 0;
-  const flashAlpha = Math.max(flannelFlash, chuteFlash);
+  const flashAlpha = Math.max(headlineFlash, overloadFlash, clickFlash);
 
-  // Letterbox slides open on Touchdown
-  const letterboxPx = landingActive
-    ? Math.round(
-        18 *
-          (1 -
-            easeOutCubic(segment(timeSec, TOUCHDOWN_START_SEC + 0.7, TOUCHDOWN_START_SEC + 1.5))),
-      )
-    : 18;
+  const letterboxPx = 16;
 
-  // Dynamic speech bubble across newspaper gasp, 75s Pavel-Eva debate, flannel leap, and HALO drop
+  // Speech bubble & subtitle
   let speechBubble: DemoSpeechBubble | null = null;
   let activeSpeaker: DemoSpeakerId | null = null;
   let mouthOpen = false;
@@ -641,15 +654,15 @@ export function computeDemoMovieState(
   if (dialogueLine) {
     const lineElapsed = timeSec - dialogueLine.startSec;
     const lineDur = dialogueLine.endSec - dialogueLine.startSec;
-    const fadeIn = segment(lineElapsed, 0, 0.16);
-    const fadeOut = 1 - segment(lineElapsed, lineDur - 0.18, lineDur) * 0.35;
-    const revealFrac = segment(lineElapsed, 0, Math.min(0.95, lineDur * 0.34));
+    const fadeIn = segment(lineElapsed, 0, 0.14);
+    const fadeOut = 1 - segment(lineElapsed, lineDur - 0.16, lineDur) * 0.25;
+    const revealFrac = segment(lineElapsed, 0, Math.min(0.85, lineDur * 0.36));
     const visibleChars = Math.max(
       1,
       Math.min(dialogueLine.text.length, Math.ceil(dialogueLine.text.length * revealFrac)),
     );
     activeSpeaker = dialogueLine.speaker;
-    mouthOpen = lineElapsed < lineDur - 0.45 && Math.floor(timeSec * 8.5) % 2 === 0;
+    mouthOpen = lineElapsed < lineDur - 0.35 && Math.floor(timeSec * 8.5) % 2 === 0;
     speechBubble = {
       speakerId: dialogueLine.speaker,
       speaker: dialogueLine.speakerName,
@@ -659,43 +672,11 @@ export function computeDemoMovieState(
     };
     const lineNum = String(dialogueLine.index + 1).padStart(2, "0");
     const totalLines = String(DEMO_DIALOGUE_LINES.length).padStart(2, "0");
-    subtitle = interpolate(pick(DEMO_EXTRA_COPY.debateSubtitle, locale), {
+    subtitle = interpolate(pick(DEMO_EXTRA_COPY.dialogueSubtitle, locale), {
       speaker: dialogueLine.speakerName,
       line: lineNum,
       total: totalLines,
     });
-  } else if (timeSec >= 7.6 && timeSec < 9.0) {
-    const text = pick(DEMO_EXTRA_COPY.bubbleWashers, locale);
-    activeSpeaker = "pavel";
-    mouthOpen = Math.floor(timeSec * 8.5) % 2 === 0;
-    speechBubble = {
-      speakerId: "pavel",
-      speaker: pick(DEMO_SPEAKERS.pavel, locale),
-      text,
-      visibleChars: text.length,
-      alpha: Math.min(1, segment(timeSec, 7.6, 7.85) * (1 - segment(timeSec, 8.75, 9.0) * 0.8)),
-    };
-  } else if (jumpLocal >= 2.15 && jumpLocal < 3.95) {
-    const text = pick(DEMO_EXTRA_COPY.bubbleShortcut, locale);
-    activeSpeaker = "pavel";
-    mouthOpen = Math.floor(timeSec * 9) % 2 === 0;
-    speechBubble = {
-      speakerId: "pavel",
-      speaker: pick(DEMO_SPEAKERS.pavel, locale),
-      text,
-      visibleChars: text.length,
-      alpha: Math.min(1, segment(jumpLocal, 2.15, 2.4)),
-    };
-  } else if (timeSec >= PARACHUTE_START_SEC + 1.7 && timeSec < TOUCHDOWN_START_SEC - 0.4) {
-    const text = pick(DEMO_EXTRA_COPY.bubbleAirmail, locale);
-    activeSpeaker = "pavel";
-    speechBubble = {
-      speakerId: "pavel",
-      speaker: pick(DEMO_SPEAKERS.pavel, locale),
-      text,
-      visibleChars: text.length,
-      alpha: Math.min(1, segment(timeSec, PARACHUTE_START_SEC + 1.7, PARACHUTE_START_SEC + 1.95)),
-    };
   }
 
   return {
@@ -714,57 +695,52 @@ export function computeDemoMovieState(
     transitionAlpha: clamp01(transitionAlpha),
     cameraShake,
     flashAlpha,
-    plane: {
-      xNorm: planeXNorm,
-      yNorm: planeYNorm,
-      bobPx: Math.sin(timeSec * 3.1) * 2.5,
-      pitchDeg: Math.sin(timeSec * 1.9) * 1.6 - planePush * 1.5,
-      zoom: 1 + planePush * 0.55,
-      cloudSpeed: 1 + planePush * 0.6,
+    elevatorMusicActive,
+    calmMeter: {
+      visible: calmVisible,
+      pct: targetCalmPct,
+      displayPct,
+      hitFlash,
+      damagePopAlpha,
+      overloaded,
+      explosionProgress,
+    },
+    newspaper: {
+      visible: newspaperVisible,
+      zoom: newspaperZoom,
+      panelId,
+      panelEnter,
+      pageTurnProgress,
+      crumple,
+      foldProgress,
+      sectionTitle: panelCopy.section,
+      headline: panelCopy.headline,
+      subtext: panelCopy.subtext,
     },
     cabin: {
-      active: cabinActive,
-      breathPx: Math.sin(timeSec * 3.5) * 1,
-      steamPhase: (timeSec * 1.8) % 1,
-      pageTurn,
-      newspaperZoom,
-      headlineReveal,
-      glassesGlint,
-      flannelSwap,
-      doorOpen,
-      windStrength,
-      leapProgress,
+      active: true,
+      breathPx: Math.sin(timeSec * 3.4) * 1,
+      cloudOffsetPx: (timeSec * 52) % 240,
+      bankAngleDeg,
+      glassSlideProgress,
+      catalogFlyProgress,
       pavelMood,
       evaMood,
+      sweatDropProgress,
+      eyesNarrowed,
+      foreheadVeinPulse,
+      rightEyeTwitch,
+      spyExclamationAlpha,
+      evaGlassesLowered,
+      evaStormCloudAlpha,
+      mustacheGlint,
+      pavelTurnToCockpit,
+      pilotWave,
+      sunglassesDrop,
       activeSpeaker,
       mouthOpen,
       dialogueIndex: dialogueLine ? dialogueLine.index : -1,
       dialogueCount: DEMO_DIALOGUE_LINES.length,
-      dialogueElapsedSec:
-        timeSec >= EVA_DIALOGUE_START_SEC
-          ? Math.min(EVA_DIALOGUE_DURATION_SEC, Math.max(0, timeSec - EVA_DIALOGUE_START_SEC))
-          : 0,
-      dialogueDurationSec: EVA_DIALOGUE_DURATION_SEC,
-    },
-    sky: {
-      active: skyActive,
-      freefallProgress,
-      chuteDeploy,
-      chuteBounce,
-      swayDeg:
-        chuteDeploy > 0 ? Math.sin(timeSec * 3.2) * (9 * chuteDeploy) : Math.sin(timeSec * 14) * 3,
-      altitudeMeters,
-      groundZoom: easeInOutCubic(segment(timeSec, PARACHUTE_START_SEC + 1.5, TOUCHDOWN_START_SEC)),
-      reticleAlpha: segment(timeSec, PARACHUTE_START_SEC + 2.1, PARACHUTE_START_SEC + 3.0),
-    },
-    landing: {
-      active: landingActive,
-      descentPx: Math.round(descentFrac * 150),
-      dustBurst,
-      chuteDetach,
-      readyStance,
-      shibaPop,
-      titleStamp,
     },
   };
 }

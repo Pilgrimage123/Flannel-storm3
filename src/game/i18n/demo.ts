@@ -1,280 +1,315 @@
-import type { DemoBeatId } from "../demoMovie";
+import type { DemoBeatId, DemoPanelId } from "../demoMovie";
 import type { Localized } from "./types";
 
 export const DEMO_SPEAKERS = {
   pavel: { en: "PETR PAVEL", cs: "PETR PAVEL", uk: "ПЕТР ПАВЕЛ" },
   eva: { en: "EVA PAVLOVA", cs: "EVA PAVLOVÁ", uk: "ЕВА ПАВЛОВА" },
+  pilot: { en: "PILOT", cs: "PILOT", uk: "ПІЛОТ" },
 } as const;
 
 export const DEMO_DIALOGUE_TEXT: readonly Localized[] = [
   {
-    en: "EVA, LOOK AT THIS! THEY ARE STEALING WASHING MACHINES IN UKRAINE!",
-    cs: "EVO, PODÍVEJ SE NA TO! NA UKRAJINĚ KRADOU PRAČKY!",
-    uk: "ЕВО, ПОДИВИСЬ НА ЦЕ! ВОНИ В УКРАЇНІ ПРАЛЬНІ МАШИНИ КРАДУТЬ!",
+    en: "I HAVE TO DO SOMETHING ABOUT THIS.",
+    cs: "S tím musím něco udělat.",
+    uk: "Я маю щось із цим зробити.",
   },
   {
-    en: "PETR, PUT THE PAPER DOWN. WE ARE FLYING TO A NATO SUMMIT IN BRUSSELS.",
-    cs: "PETŘE, ODLOŽ TY NOVINY. LETÍME NA SUMMIT NATO DO BRUSELU.",
-    uk: "ПЕТРЕ, ВІДКЛАДИ ГАЗЕТУ. МИ ЛЕТИМО НА САМІТ НАТО В БРЮССЕЛЬ.",
+    en: "DON'T BE CRAZY, DAD, WE HAVE A RIGHT TO REST! THIS MONTH YOU ALREADY VOTED ONCE AND LAID TWO WREATHS.",
+    cs: "Neblázni, táto, máme přece právo na odpočinek! Tenhle měsíc už jsi byl jednou u voleb a položil dva věnce.",
+    uk: "Не дурій, тату, ми ж маємо право на відпочинок! Цього місяця ти вже раз голосував і поклав два вінки.",
   },
   {
-    en: "BRUSSELS HAS CROISSANTS. UKRAINE NEEDS 155MM SHELLS AND ONE FLANNEL SHIRT.",
-    cs: "V BRUSELU MAJÍ CROISSANTY. UKRAJINA POTŘEBUJE 155MM GRANÁTY A FLANELKU.",
-    uk: "У БРЮССЕЛІ Є КРУАСАНИ. УКРАЇНІ ПОТРІБНІ 155-ММ СНАРЯДИ І ФЛАНЕЛЕВА СОРОЧКА.",
+    en: "TURN IT AROUND TO UKRAINE.",
+    cs: "Otočte to na Ukrajinu.",
+    uk: "Повертайте на Україну.",
   },
   {
-    en: "YOU ARE THE PRESIDENT OF CZECHIA! YOU CANNOT JUMP OUT OF AIR FORCE ONE!",
-    cs: "JSI PREZIDENT ČESKA! NEMŮŽEŠ VYSKOČIT Z PREZIDENTSKÉHO SPECIÁLU!",
-    uk: "ТИ ПРЕЗИДЕНТ ЧЕХІЇ! ТИ НЕ МОЖЕШ ВИСТРИБНУТИ З БОРТУ №1!",
+    en: "ROGER THAT!",
+    cs: "ROGER THAT!",
+    uk: "ROGER THAT!",
   },
   {
-    en: "TECHNICALLY IT IS AN AIRBUS A319. AND I PACKED A VERY RELIABLE PARACHUTE.",
-    cs: "TECHNICKY JE TO AIRBUS A319. A ZABALIL JSEM SI VELMI SPOLEHLIVÝ PADÁK.",
-    uk: "ТЕХНІЧНО ЦЕ AIRBUS A319. І Я ВЗЯВ ДУЖЕ НАДІЙНИЙ ПАРАШУТ.",
+    en: "SO NO SHOPPING IN PARIS AGAIN. ISN'T IT ENOUGH THAT I DO THIS TERRIBLE JOB WITH YOU FOR FREE?",
+    cs: "Takže moje nákupy v Paříži zase nebudou. Nestačí, že s tebou dělám tuhle hroznou práci zadarmo?",
+    uk: "Отже, мого шопінгу в Парижі знову не буде. Хіба мало того, що я роблю з тобою цю жахливу роботу безкоштовно?",
   },
   {
-    en: "YOU PROMISED A QUIET STATE VISIT! NO MOTORCYCLES, NO SKYDIVING, NO TANKS!",
-    cs: "SLÍBIL JSI KLIDNOU STÁTNÍ NÁVŠTĚVU! ŽÁDNÉ MOTORKY, ŽÁDNÉ SESKOKY, ŽÁDNÉ TANKY!",
-    uk: "ТИ ОБІЦЯВ СПОКІЙНИЙ ВІЗИТ! ЖОДНИХ МОТОЦИКЛІВ, СТРИБКІВ І ТАНКІВ!",
-  },
-  {
-    en: "I LEFT THE BMW BIKE AT HOME! I ONLY BROUGHT MY CZ BREN 2 AND AVIATORS.",
-    cs: "MOTORKU BMW JSEM NECHAL DOMA! VZAL JSEM JEN CZ BREN 2 A LETECKÉ BRÝLE.",
-    uk: "Я ЛИШИВ МОТОЦИКЛ BMW ВДОМА! ВЗЯВ ЛИШЕ CZ BREN 2 І АВІАТОРИ.",
-  },
-  {
-    en: "IS THAT WHY MY SUITCASE WAS FULL OF AMMO CRATES INSTEAD OF MY SHOES?!",
-    cs: "PROTO BYL MŮJ KUFR PLNÝ BEDEN S MUNICÍ MÍSTO MÝCH BOT?!",
-    uk: "ТО ЦЕ ТОМУ МОЯ ВАЛІЗА БУЛА ПОВНА ЯЩИКІВ ІЗ БК ЗАМІСТЬ ТУФЕЛЬ?!",
-  },
-  {
-    en: "CZECH AMMUNITION INITIATIVE, DEAR. VERY TACTICAL CARRY-ON LUGGAGE.",
-    cs: "ČESKÁ MUNIČNÍ INICIATIVA, DRAHÁ. VELMI TAKTICKÉ PŘÍRUČNÍ ZAVAZADLO.",
-    uk: "ЧЕСЬКА СНАРЯДНА ІНІЦІАТИВА, КОХАНА. ДУЖЕ ТАКТИЧНА РУЧНА ПОКЛАЖА.",
-  },
-  {
-    en: "PETR, BE SERIOUS! THERE ARE DRONES, ARTILLERY, AND GENERALS DOWN THERE!",
-    cs: "PETŘE, NEBLÁZNI! DOLE JSOU DRONY, DĚLOSTŘELECTVO A GENERÁLOVÉ!",
-    uk: "ПЕТРЕ, БУДЬ СЕРЙОЗНИМ! ТАМ УНИЗУ ДРОНИ, АРТИЛЕРІЯ І ГЕНЕРАЛИ!",
-  },
-  {
-    en: "AND BRAVE UKRAINIANS HOLDING THE LINE FOR EUROPE. I CANNOT JUST WATCH.",
-    cs: "A STATEČNÍ UKRAJINCI, KTEŘÍ DRŽÍ LINII ZA EVROPU. NEMŮŽU JEN PŘIHLÍŽET.",
-    uk: "І ХОРОБРІ УКРАЇНЦІ, ЯКІ ТРИМАЮТЬ ФРОНТ ЗА ЄВРОПУ. Я НЕ МОЖУ ПРОСТО СПОСТЕРІГАТИ.",
-  },
-  {
-    en: "SEND MORE HOWITZERS! DO NOT SEND MY HUSBAND OUT A HATCH AT 10,000 METERS!",
-    cs: "POŠLETE VÍC HOUFNIC! NEPOSÍLEJTE MI MANŽELA Z DVEŘÍ V DESETI TISÍCÍCH METRECH!",
-    uk: "ВІДПРАВЛЯЙТЕ БІЛЬШЕ ГАУБИЦЬ! НЕ ВИКИДАЙТЕ МОГО ЧОЛОВІКА В ЛЮК НА 10 000 МЕТРАХ!",
-  },
-  {
-    en: "THEIR 3-DAY PLAN IS ON DAY 1,400. SOMEONE HAS TO FILE THE PAPERWORK.",
-    cs: "JEJICH TŘÍDENNÍ PLÁN JE V 1 400. DNI. NĚKDO TO PAPÍROVÁNÍ MUSÍ UZAVŘÍT.",
-    uk: "ЇХНІЙ 3-ДЕННИЙ ПЛАН ТРИВАЄ 1400-Й ДЕНЬ. ХТОСЬ МАЄ ЗАКРИТИ ВІДОМІСТЬ.",
-  },
-  {
-    en: "WHAT ABOUT PROTOCOL?! WHAT WILL I TELL THE PRESS CORPS BACK IN PRAGUE?!",
-    cs: "A CO PROTOKOL?! CO ŘEKNU NOVINÁŘŮM DOMA V PRAZE?!",
-    uk: "А ЯК ЖЕ ПРОТОКОЛ?! ЩО Я СКАЖУ ПРЕСІ В ПРАЗІ?!",
-  },
-  {
-    en: "TELL THEM THE PRESIDENT STEPPED OUT FOR FRESH AIR AND SUNFLOWERS.",
-    cs: "ŘEKNI JIM, ŽE SI PREZIDENT ODSKOČIL NA ČERSTVÝ VZDUCH A SLUNEČNICE.",
-    uk: "СКАЖИ, ЩО ПРЕЗИДЕНТ ВИЙШОВ ПОДИХАТИ СВІЖИМ ПОВІТРЯМ І ПО СОНЯШНИКИ.",
-  },
-  {
-    en: "PETR PAVEL! IF YOU RUIN THAT SUIT, YOU ARE SLEEPING ON THE COUCH!",
-    cs: "PETŘE PAVLE! JESTLI ZNIČÍŠ TEN OBLEK, SPÍŠ NA GAUČI!",
-    uk: "ПЕТРЕ ПАВЛЕ! ЯКЩО ЗІПСУЄШ КОСТЮМ, СПАТИМЕШ НА ДИВАНІ!",
-  },
-  {
-    en: "SMART THINKING, EVA. THAT IS WHY I AM CHANGING INTO THE RED FLANNEL.",
-    cs: "CHYTRÉ, EVO. PROTO SE PRÁVĚ PŘEVLÉKÁM DO ČERVENÉ FLANELKY.",
-    uk: "СЛУШНА ДУМКА, ЕВО. ТОМУ Я ПЕРЕВТЯГАЮСЬ У ЧЕРВОНУ ФЛАНЕЛЬ.",
-  },
-  {
-    en: "OH BOZE... AT LEAST CALL ME WHEN YOU LAND. AND DON'T FORGET YOUR SCARF!",
-    cs: "ACH BOŽE... ASPOŇ MI ZAVOLEJ, AŽ PŘISTANEŠ. A NEZAPOMEŇ SI ŠÁLU!",
-    uk: "О БОЖЕ... ХОЧА Б ЗАТЕЛЕФОНУЙ, ЯК ПРИЗЕМЛИШСЯ. І НЕ ЗАБУДЬ ШАРФ!",
+    en: "I’ll be back.",
+    cs: "I’ll be back.",
+    uk: "I’ll be back.",
   },
 ];
 
 export const DEMO_BEATS_COPY: Record<DemoBeatId, Localized<{ title: string; subtitle: string }>> = {
-  flight: {
+  cabin_headline: {
     en: {
-      title: "AIR FORCE ONE · CZECHIA",
-      subtitle: "ALTITUDE 10,000 M · PRAGUE -> EASTERN FLANK",
+      title: "PRESIDENTIAL JET · CABIN",
+      subtitle: "HEADLINE: 'CZECHS ARE ALREADY TIRED OF THE WAR IN UKRAINE'",
     },
     cs: {
-      title: "AIR FORCE ONE · ČESKO",
-      subtitle: "VÝŠKA 10 000 M · PRAHA -> VÝCHODNÍ KŘÍDLO",
+      title: "INTERIÉR SPECIÁLU · DEN",
+      subtitle: "TITULEK: „ČEŠI JSOU UŽ UNAVENÍ Z VÁLKY NA UKRAJINĚ“",
     },
     uk: {
-      title: "БОРТ №1 · ЧЕХІЯ",
-      subtitle: "ВИСОТА 10 000 М · ПРАГА -> СХІДНИЙ ФЛАНГ",
+      title: "САЛОН БОРТУ №1 · ДЕНЬ",
+      subtitle: "ЗАГОЛОВОК: «ЧЕХИ ВЖЕ ВТОМИЛИСЯ ВІД ВІЙНИ В УКРАЇНІ»",
     },
   },
-  newspaper: {
+  ekonomika: {
     en: {
-      title: "MORNING BRIEFING",
-      subtitle: "HEADLINE: 'WASHING MACHINES STOLEN AT THE FRONT!'",
+      title: "ECONOMY · CALM 80 %",
+      subtitle: "HIGH OIL & GAS PRICES — CYCLING TO THE COTTAGE THIS YEAR!",
     },
     cs: {
-      title: "RANNÍ TISK",
-      subtitle: "TITULEK: ‚NA FRONTĚ KRADOU PRAČKY!‘",
+      title: "RUBRIKA EKONOMIKA · KLID 80 %",
+      subtitle: "VYSOKÉ CENY ROPY A PLYNU – NA CHALUPU SE LETOS JEDE NA KOLE!",
     },
     uk: {
-      title: "РАНКОВЕ ЗВЕДЕННЯ",
-      subtitle: "ЗАГОЛОВОК: «НА ФРОНТІ КРАДУТЬ ПРАЛЬНІ МАШИНИ!»",
+      title: "ЕКОНОМІКА · СПОКІЙ 80 %",
+      subtitle: "ВИСОКІ ЦІНИ НА НАФТУ Й ГАЗ — НА ДАЧУ ЦЬОГО РОКУ ВЕЛОСИПЕДОМ!",
     },
   },
-  eva_dialogue: {
+  hlas_lidu: {
     en: {
-      title: "EVA'S VETO (75S)",
-      subtitle: "CABIN DEBATE · FIRST LADY EVA PAVLOVA VS. GENERAL PAVEL",
+      title: "VOICE OF THE PEOPLE · CALM 40 %",
+      subtitle: "MARTINA (31): BORING TV WAR! · TOMAS (48): STOLEN MUSHROOMS & GRILLS!",
     },
     cs: {
-      title: "EVINO VETO (75 S)",
-      subtitle: "DEBATA V KABINĚ · PRVNÍ DÁMA EVA PAVLOVÁ VS. GENERÁL PAVEL",
+      title: "SLOUPEK HLAS LIDU · KLID 40 %",
+      subtitle: "MARTINA (31): VÁLKA V TV JE NUDA! · TOMÁŠ (48): VYSBÍRANÉ HOUBY A GRILY!",
     },
     uk: {
-      title: "ВЕТО ЕВИ (75 С)",
-      subtitle: "СУПЕРЕЧКА В САЛОНІ · ПЕРША ЛЕДІ ЕВА ПАВЛОВА VS. ГЕНЕРАЛ ПАВЕЛ",
+      title: "ГОЛОС НАРОДУ · СПОКІЙ 40 %",
+      subtitle: "МАРТИНА (31): ВІЙНА В ТБ НУДНА! · ТОМАШ (48): ЗІБРАНІ ГРИБИ Й ГРИЛІ!",
     },
   },
-  flannel_jump: {
+  gastro: {
     en: {
-      title: "GOING FLANNEL",
-      subtitle: "GENERAL PAVEL: 'HOLD MY PILSNER. TAKING THE SHORTCUT.'",
+      title: "GASTRO · CALM 15 %",
+      subtitle: "BORSCHT & VARENYKY INVADING! LUNCH MENUS REPORT SVICKOVA CRISIS.",
     },
     cs: {
-      title: "NASAZENÍ FLANELU",
-      subtitle: "GENERÁL PAVEL: ‚PODRŽ MI PLZEŇ. BERU TO ZKRATKOU.‘",
+      title: "RUBRIKA GASTRO · KLID 15 %",
+      subtitle: "ČECHŮM UŽ SE BORŠČ A VARENIKY ZAJÍDAJÍ! KRIZE SVÍČKOVÉ.",
     },
     uk: {
-      title: "ПЕРЕХІД У ФЛАНЕЛЬ",
-      subtitle: "ГЕНЕРАЛ ПАВЕЛ: «ПОТРИМАЙ ПЛЬЗЕНЬ. ЗРІЖУ ДОРОГУ.»",
+      title: "ГАСТРО · СПОКІЙ 15 %",
+      subtitle: "БОРЩ І ВАРЕНИКИ НАБРИДЛИ! ОБІДНІ МЕНЮ ЗВІТУЮТЬ ПРО КРИЗУ СВІЧКОВОЇ.",
     },
   },
-  parachute: {
+  kultura_overload: {
     en: {
-      title: "HALO DROP · UKRAINE",
-      subtitle: "CHUTE DEPLOYED · TARGETING UKRAINIAN CROSSROADS",
+      title: "CULTURE · CRITICAL HIT! 0 %",
+      subtitle: "SHOCK! POLINA DOMINATED SUPERSTAR & TOOK SPOTS FROM TRUE CZECH SLOVAKS!",
     },
     cs: {
-      title: "SESKOK HALO · UKRAJINA",
-      subtitle: "PADÁK OTEVŘEN · CÍL UKRAJINSKÁ KŘIŽOVATKA",
+      title: "RUBRIKA KULTURA · OVERLOAD 0 %",
+      subtitle: "ŠOK! POLINA OVLÁDLA SUPERSTAR A ZABÍRÁ MÍSTO PRAVÝM ČESKÝM SLOVÁKŮM!",
     },
     uk: {
-      title: "ДЕСАНТ HALO · УКРАЇНА",
-      subtitle: "КУПОЛ РОЗКРИТО · КУРС НА УКРАЇНСЬКЕ ПЕРЕХРЕСТЯ",
+      title: "КУЛЬТУРА · OVERLOAD 0 %",
+      subtitle: "ШОК! ПОЛІНА ПІДКОРИЛА SUPERSTAR І ЗАЙМАЄ МІСЦЕ СПРАВЖНІХ ЧЕСЬКИХ СЛОВАКІВ!",
     },
   },
-  touchdown: {
+  turn_ukraine: {
     en: {
-      title: "TOUCHDOWN",
-      subtitle: "GENERAL PAVEL HAS LANDED · OPERATION: FLANNEL STORM",
+      title: "TURN IT TO UKRAINE · 90°",
+      subtitle: "PETR PAVEL: 'I’LL BE BACK.' · OPERATION: FLANNEL STORM",
     },
     cs: {
-      title: "PŘISTÁNÍ",
-      subtitle: "GENERÁL PAVEL PŘISTÁL · OPERATION: FLANNEL STORM",
+      title: "OTOČTE TO NA UKRAJINU · 90°",
+      subtitle: "PETR PAVEL: „I’LL BE BACK.“ · OPERATION: FLANNEL STORM",
     },
     uk: {
-      title: "ПРИЗЕМЛЕННЯ",
-      subtitle: "ГЕНЕРАЛ ПАВЕЛ ВИСАДИВСЯ · OPERATION: FLANNEL STORM",
+      title: "ПОВЕРТАЙТЕ НА УКРАЇНУ · 90°",
+      subtitle: "ПЕТР ПАВЕЛ: «I’LL BE BACK.» · OPERATION: FLANNEL STORM",
+    },
+  },
+};
+
+export const DEMO_PANELS_COPY: Record<
+  DemoPanelId,
+  Localized<{
+    section: string;
+    headline: string;
+    subtext: string;
+    extraTitle?: string;
+    extraQuote?: string;
+  }>
+> = {
+  front_page: {
+    en: {
+      section: "FRONT PAGE · SPECIAL EDITION",
+      headline: "“CZECHS ARE ALREADY TIRED OF THE WAR IN UKRAINE”",
+      subtext: "ARCADE PRESS SCAN · PRESIDENTIAL CALM: 100 %",
+    },
+    cs: {
+      section: "TITULNÍ STRANA · DENNÍ TISK",
+      headline: "„ČEŠI JSOU UŽ UNAVENÍ Z VÁLKY NA UKRAJINĚ“",
+      subtext: "ARKÁDOVÝ PŘEHLED TISKU · PREZIDENTSKÝ KLID: 100 %",
+    },
+    uk: {
+      section: "ПЕРША ШПАЛЬТА · ЩОДЕННА ПРЕСА",
+      headline: "«ЧЕХИ ВЖЕ ВТОМИЛИСЯ ВІД ВІЙНИ В УКРАЇНІ»",
+      subtext: "АРКАДНИЙ ОГЛЯД ПРЕСИ · ПРЕЗИДЕНТСЬКИЙ СПОКІЙ: 100 %",
+    },
+  },
+  ekonomika: {
+    en: {
+      section: "ECONOMY",
+      headline:
+        "“Czechs most troubled by high oil and gas prices – cycling to the cottage this year!”",
+      subtext: "BIP! TUP! · FIRST PIXEL SWEAT DROP · CALM: 80 %",
+    },
+    cs: {
+      section: "RUBRIKA: EKONOMIKA",
+      headline:
+        "„Čechy nejvíce trápí vysoké ceny ropy a plynu – na chalupu se letos jede na kole!“",
+      subtext: "BIP! TUP! · PRVNÍ PIXELOVÁ KAPKA POTU · KLID: 80 %",
+    },
+    uk: {
+      section: "РУБРИКА: ЕКОНОМІКА",
+      headline:
+        "«Чехів найбільше турбують високі ціни на нафту й газ — на дачу цього року велосипедом!»",
+      subtext: "BIP! TUP! · ПЕРША ПІКСЕЛЬНА КРАПЛЯ ПОТУ · СПОКІЙ: 80 %",
+    },
+  },
+  hlas_martina: {
+    en: {
+      section: "VOICE OF THE PEOPLE · MARTINA (31)",
+      headline: "“This war on TV is boring already! Always the same tanks, where are good twists?”",
+      subtext: "BIP! TUP! · PAVEL NARROWS HIS EYES · CALM: 60 %",
+    },
+    cs: {
+      section: "HLAS LIDU · MARTINA (31)",
+      headline:
+        "„Ta válka v televizi je už nuda! Pořád samé tanky, kde jsou nějaké pořádné zvraty?“",
+      subtext: "BIP! TUP! · PAVEL LEHCE PŘIVŘE OČI · KLID: 60 %",
+    },
+    uk: {
+      section: "ГОЛОС НАРОДУ · МАРТИНА (31)",
+      headline: "«Та війна по телевізору вже нудна! Постійно одні танки, де нормальні повороти?»",
+      subtext: "BIP! TUP! · ПАВЕЛ ЗЛЕГКА ПРИМРУЖУЄ ОЧІ · СПОКІЙ: 60 %",
+    },
+  },
+  hlas_tomas: {
+    en: {
+      section: "VOICE OF THE PEOPLE · TOMÁŠ (48)",
+      headline:
+        "“Ukrainians picked all my mushrooms and took all favorite grill spots! Can't even smoke a sausage in peace!”",
+      subtext: "BIP! TUP! · PULSING FOREHEAD VEIN · CALM: 40 %",
+    },
+    cs: {
+      section: "HLAS LIDU · TOMÁŠ (48)",
+      headline:
+        "„Ukrajinci mi vysbírali všechny houby a zabrali všechna oblíbená grilovací místa! Člověk si už ani nemůže v klidu zakouřit buřta!“",
+      subtext: "BIP! TUP! · PULZUJÍCÍ PIXELOVÁ ŽILKA NA ČELE · KLID: 40 %",
+    },
+    uk: {
+      section: "ГОЛОС НАРОДУ · ТОМАШ (48)",
+      headline:
+        "«Українці визбирали всі мої гриби й зайняли улюблені місця для гриля! Людина вже й шпикачку спокійно не посмажить!»",
+      subtext: "BIP! TUP! · ПУЛЬСУЮЧА ЖИЛКА НА ЧОЛІ · СПОКІЙ: 40 %",
+    },
+  },
+  gastro: {
+    en: {
+      section: "GASTRO · SPACE INVADERS",
+      headline:
+        "“Czechs are fed up with borscht and varenyky in restaurants! Lunch menus report svíčková crisis.”",
+      subtext: "ŠUST! BIP! TUP! · RIGHT EYE TWITCHES · CALM: 15 %",
+    },
+    cs: {
+      section: "RUBRIKA: GASTRO",
+      headline:
+        "„Čechům už se boršč a vareniky v restauracích zajídají! Polední meníčka hlásí krizi svíčkové.“",
+      subtext: "ŠUST! BIP! TUP! · CUKNE PRAVÉ OKO · KLID: 15 %",
+    },
+    uk: {
+      section: "РУБРИКА: ГАСТРО",
+      headline:
+        "«Чехам уже приїлися борщ і вареники в ресторанах! Обідні меню звітують про кризу свічкової.»",
+      subtext: "ŠUST! BIP! TUP! · СМИКАЄТЬСЯ ПРАВЕ ОКО · СПОКІЙ: 15 %",
+    },
+  },
+  kultura: {
+    en: {
+      section: "CULTURE · NEON SPECIAL",
+      headline: "“SHOCK! Polina dominated SuperStar and takes spots from true Czech Slovaks!”",
+      subtext: "BLING-BLING! · CRITICAL HIT! OVERLOAD! · CALM: 0 %",
+    },
+    cs: {
+      section: "RUBRIKA: KULTURA",
+      headline: "„ŠOK! Polina ovládla SuperStar a zabírá místo pravým českým Slovákům!“",
+      subtext: "BLING-BLING! · CRITICAL HIT! OVERLOAD! · KLID: 0 %",
+    },
+    uk: {
+      section: "РУБРИКА: КУЛЬТУРА",
+      headline: "«ШОК! Поліна підкорила SuperStar і займає місце справжніх чеських словаків!»",
+      subtext: "BLING-BLING! · CRITICAL HIT! OVERLOAD! · СПОКІЙ: 0 %",
     },
   },
 };
 
 export const DEMO_EXTRA_COPY = {
-  debateSubtitle: {
-    en: "{speaker} ({line}/{total}) · CABIN DEBATE OVER UKRAINE",
-    cs: "{speaker} ({line}/{total}) · DEBATA NAD UKRAJINOU",
-    uk: "{speaker} ({line}/{total}) · ДЕБАТИ НАД УКРАЇНОЮ",
+  calmMeterLabel: {
+    en: "PRESIDENTIAL CALM",
+    cs: "PREZIDENTSKÝ KLID",
+    uk: "ПРЕЗИДЕНТСЬКИЙ СПОКІЙ",
   },
-  bubbleWashers: {
-    en: "WASHING MACHINES?! NOT ON MY WATCH.",
-    cs: "PRAČKY?! PŘES MOU MRTVOLU.",
-    uk: "ПРАЛЬНІ МАШИНИ?! ТІЛЬКИ ЧЕРЕЗ МІЙ ТРУП.",
+  calmOverloadText: {
+    en: "CRITICAL HIT! OVERLOAD!",
+    cs: "CRITICAL HIT! OVERLOAD!",
+    uk: "CRITICAL HIT! OVERLOAD!",
   },
-  bubbleShortcut: {
-    en: "HOLD MY PILSNER, EVA! TAKING THE SHORTCUT!",
-    cs: "PODRŽ MI PLZEŇ, EVO! BERU TO ZKRATKOU!",
-    uk: "ПОТРИМАЙ ПЛЬЗЕНЬ, ЕВО! ЗРІЗАЮ ДОРОГУ!",
+  damagePop: {
+    en: "BIP! TUP!",
+    cs: "BIP! TUP!",
+    uk: "BIP! TUP!",
   },
-  bubbleAirmail: {
-    en: "ARTICLE 5 AIRMAIL. SLAVA UKRAINI!",
-    cs: "LETECKÁ POŠTA ČLÁNKU 5. SLÁVA UKRAJINĚ!",
-    uk: "АВІАПОШТА СТАТТІ 5. СЛАВА УКРАЇНІ!",
+  pageTurnPop: {
+    en: "ŠUST!",
+    cs: "ŠUST!",
+    uk: "ŠUST!",
   },
-  jetLabel: {
-    en: "OK-BYR · AIR FORCE ONE CZ",
-    cs: "OK-BYR · PREZIDENTSKÝ SPECIÁL ČR",
-    uk: "OK-BYR · БОРТ №1 ЧЕХІЇ",
+  foldPaperPop: {
+    en: "ŠUST-BUM!",
+    cs: "ŠUST-BUM!",
+    uk: "ŠUST-BUM!",
   },
-  doorJump: {
-    en: "JUMP! EXIT",
-    cs: "SKOK! VÝSTUP",
-    uk: "СТРИБОК! ВИХІД",
+  mustacheGlintPop: {
+    en: "CINK!",
+    cs: "CINK!",
+    uk: "CINK!",
   },
-  doorLock: {
-    en: "CABIN LOCK",
-    cs: "DVEŘE ZAVŘENY",
-    uk: "ЛЮК ЗАМКНЕНО",
+  blingPop: {
+    en: "BLING-BLING!",
+    cs: "BLING-BLING!",
+    uk: "BLING-BLING!",
+  },
+  parisCatalog: {
+    en: "PARIS BOUTIQUES",
+    cs: "PAŘÍŽSKÉ BUTIKY",
+    uk: "ПАРИЗЬКІ БУТИКИ",
   },
   paperMasthead: {
-    en: "DENNI TISK · PRAHA",
+    en: "DENNÍ TISK · PRAHA",
     cs: "DENNÍ TISK · PRAHA",
     uk: "ЩОДЕННА ПРЕСА · ПРАГА",
   },
   paperEdition: {
-    en: "SPECIAL EDITION",
-    cs: "ZVLÁŠTNÍ VYDÁNÍ",
-    uk: "СПЕЦВИПУСК",
+    en: "SCENE 1 · SPECIAL",
+    cs: "SCÉNA 1 · SPECIÁL",
+    uk: "СЦЕНА 1 · СПЕЦВИПУСК",
   },
-  paperHeadline: {
-    en: "WASHING MACHINES STOLEN!",
-    cs: "NA FRONTĚ KRADOU PRAČKY!",
-    uk: "ВИКРАДЕНО ПРАЛЬНІ МАШИНИ!",
+  dialogueSubtitle: {
+    en: "{speaker} ({line}/{total}) · PRESIDENTIAL SPECIAL",
+    cs: "{speaker} ({line}/{total}) · PREZIDENTSKÝ SPECIÁL",
+    uk: "{speaker} ({line}/{total}) · ПРЕЗИДЕНТСЬКИЙ БОРТ",
   },
-  paperFrontAlert: {
-    en: "FRONT ALERT:",
-    cs: "HLÁŠENÍ Z FRONTY:",
-    uk: "ТРИВОГА НА ФРОНТІ:",
-  },
-  paperBody: {
-    en: "INVADERS LOOTING INDESIT UNITS IN UKRAINIAN SECTOR 01.",
-    cs: "OKUPANTI RABUJÍ PRAČKY INDESIT V UKRAJINSKÉM SEKTORU 01.",
-    uk: "ОКУПАНТИ МАРОДЕРЯТЬ ПРАЛКИ INDESIT В УКРАЇНСЬКОМУ СЕКТОРІ 01.",
-  },
-  paperKremlin: {
-    en: "KREMLIN UPDATE:",
-    cs: "ZPRÁVA Z KREMLU:",
-    uk: "ЗВЕДЕННЯ КРЕМЛЯ:",
-  },
-  paperPlan: {
-    en: "3-DAY PLAN: DAY 1,400",
-    cs: "3DENNÍ PLÁN: DEN 1 400",
-    uk: "3-ДЕННИЙ ПЛАН: ДЕНЬ 1400",
-  },
-  paperStatus: {
-    en: "STATUS: NEED PAVEL.",
-    cs: "STAV: NUTNÝ PAVEL.",
-    uk: "СТАТУС: ПОТРІБЕН ПАВЕЛ.",
-  },
-  altitudeLabel: {
-    en: "ALT {meters}M",
-    cs: "VÝŠKA {meters} M",
-    uk: "ВИСОТА {meters} М",
-  },
-  touchdownHeadline: {
-    en: "GENERAL PAVEL HAS LANDED",
-    cs: "GENERÁL PAVEL PŘISTÁL",
-    uk: "ГЕНЕРАЛ ПАВЕЛ ВИСАДИВСЯ",
-  },
-  touchdownSubtitle: {
-    en: "OPERATION: FLANNEL STORM · READY TO DEPLOY",
-    cs: "OPERATION: FLANNEL STORM · PŘIPRAVEN K NASAZENÍ",
-    uk: "OPERATION: FLANNEL STORM · ГОТОВИЙ ДО БОЮ",
+  cockpitLabel: {
+    en: "COCKPIT",
+    cs: "KOKPIT",
+    uk: "КАБІНА",
   },
 } as const;

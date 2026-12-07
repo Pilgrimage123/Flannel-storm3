@@ -762,7 +762,7 @@ export function PostMissionLevelUp({
           words.splice(i, 1);
           continue;
         }
-        const pxSize = Math.round(11 * w.scale);
+        const pxSize = Math.round(19 * w.scale);
         ctx.font = `bold ${pxSize}px "Press Start 2P", monospace`;
         ctx.globalAlpha = Math.max(0, Math.min(1, w.life / w.maxLife));
         ctx.fillStyle = "#070a06";

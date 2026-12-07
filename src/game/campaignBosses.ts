@@ -423,10 +423,7 @@ export function clampS400VariantIndex(idx?: number): S400VariantIndex {
   return 1;
 }
 
-export function getS400VariantSpec(
-  idx?: number,
-  locale: Locale = getLocale(),
-): S400VariantSpec {
+export function getS400VariantSpec(idx?: number, locale: Locale = getLocale()): S400VariantSpec {
   const safeIdx = clampS400VariantIndex(idx);
   const base = S400_VARIANTS[safeIdx];
   const copy = pick(S400_COPY[safeIdx], locale);

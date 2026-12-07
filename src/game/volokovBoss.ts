@@ -90,44 +90,6 @@ export const VOLOKOV_STAGGER_COOLDOWN_SEC = 8.0;
 export const VOLOKOV_STAGGER_BATTERY_REFUND = 0.35;
 export const VOLOKOV_WRECK_DURATION_SEC = 2.5;
 
-const VOLOKOV_QUOTES: Record<VolokovAttackKind, readonly string[]> = {
-  katyusha_barrage: [
-    "НУ, ПОГОДИ! JEN POČKEJ, ZAJÍCI! КАТЮША, ОГОНЬ!",
-    "STALIN'S ORGAN PLAYS FOR YOU, FLANNEL HARE!",
-    "ROLLING KATYUSHA CARPET! НУ, ПАВЕЛ, ПОГОДИ!",
-  ],
-  blinding_smoke: [
-    "*PUFF* CHOKE ON SOVIET BELOMORKANAL SMOKE!",
-    "WHERE ARE YOUR GLASSES NOW, ZAJÍCI?! *COUGH*",
-    "SMOKESCREEN! TRY DODGING THROUGH MY TOBACCO FOG!",
-  ],
-  wolf_dash_salvo: [
-    "6x6 KATYUSHA DRIFT! OUT OF MY WAY, ZAJÍCI!",
-    "FULL THROTTLE! NO HARE OUTRUNS GENERAL VOLOKOV!",
-    "BEEP BEEP! SOVIET CARTOON EXPRESS COMING THROUGH!",
-  ],
-  nu_pogodi_hurricane: [
-    "НУ, ПОГОДИИИ!! ALL RAILS FIRE AT ONCE!",
-    "360° KATYUSHA HURRICANE & DOUBLE CIGARETTE OVERDRIVE!",
-    "THIS EPISODE ENDS WITH BOOM, ZAJÍCI!",
-  ],
-  cigar_toss: [
-    "*PUFF* CATCH MY BELOMORKANAL CIGARS, ZAJÍCI!",
-    "NO TRUCK? NO PROBLEM — EAT LIT TOBACCO BOMBS!",
-    "SMOKING SECTION ONLY! *COUGH* НУ, ПОГОДИ!",
-  ],
-  shoulder_tube: [
-    "SHOULDER-FIRED KATYUSHA TUBE! HOLD STILL, HARE!",
-    "PORTABLE STALIN'S ORGAN! THREE RAILS TO YOUR FACE!",
-    "JEN POČKEJ, ZAJÍCI! DIRECT ROCKET SALVO!",
-  ],
-  wolf_pounce: [
-    "НУ, ПОГОДИИИ! WOLF POUNCE EXPRESS!",
-    "I'LL CATCH YOU ON FOOT, FLANNEL HARE!",
-    "GRRR! NO WASHING MACHINE CAN STOP ME!",
-  ],
-};
-
 export function resolveVolokovPhase(hp: number, maxHp: number): VolokovPhase {
   const safeMax = Math.max(1, maxHp);
   const ratio = Math.max(0, hp) / safeMax;

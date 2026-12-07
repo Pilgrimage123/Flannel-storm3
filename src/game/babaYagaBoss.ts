@@ -96,44 +96,6 @@ export const CHICKEN_STOMP_OUTER_RADIUS = 204;
 export const CHIMNEY_EMBER_RADIUS = 86;
 export const CHIMNEY_EMBER_MIN_DELAY = 1.0;
 
-const BABA_QUOTES: Record<BabaYagaAttackKind, readonly string[]> = {
-  tree_maze_prison: [
-    "Z-LES OŽÍVÁ! NEUTEČEŠ Z BLUDIŠTĚ, PAVLE!",
-    "MY LIVING BIRCH MAZE WILL SWALLOW YOUR FLANNEL!",
-    "RISE, CURSED ROOTS! NO EXIT FOR GENERAL PAVEL!",
-  ],
-  mortar_swoop: [
-    "HMOŽDÍŘ NA PLNÝ PLYN! CATCH ME IF YOU CAN!",
-    "SUPERSONIC MORTAR BLITZ! EAT BIRCH DUST!",
-    "FLYING Z-WITCH COMING THROUGH! *CACKLE*",
-  ],
-  pestle_hex: [
-    "TASTE MY PESTLE HEX BOLTS, LUMBERJACK!",
-    "CURSED TAIGA MAGIC! DODGE THIS VOLLEY!",
-    "Z-RUNE HEXES! YOUR FLANNEL CANNOT SAVE YOU!",
-  ],
-  hut_maze_crush: [
-    "IZBUSHKA MK-Z! SEAL THE LABYRINTH AROUND HIM!",
-    "CHICKEN LEGS STOMP! LIVING WALLS CLOSE IN!",
-    "CRUSH THE LUMBERJACK INSIDE MY ENCHANTED GROVE!",
-  ],
-  chicken_stomp: [
-    "CHICKEN-LEG SHOCKWAVE! FEEL THE TALONS OF MK-Z!",
-    "IZBUSHKA STOMP! TURN YOUR BACK TO THE WOODS!",
-    "KVOČNA SLAM! FLAT AS A PANCAKE, PAVLE!",
-  ],
-  chimney_barrage: [
-    "STOVE CHIMNEY MORTARS! ROAST HIM ALIVE!",
-    "CURSED CAULDRON EMBERS FROM THE ROOFTOP!",
-    "FIRE THE BRICK STOVE! BURN THE CLEARINGS!",
-  ],
-  sapling_summon: [
-    "WAKE UP, MY LITTLE Z-SAPLINGS! HUNT HIM DOWN!",
-    "UPROOT AND CHARGE! TEAR HIS FLANNEL TO SHREDS!",
-    "MARCH, ENCHANTED BIRCHWOOD! SWARM THE GENERAL!",
-  ],
-};
-
 export function resolveBabaYagaPhase(hp: number, maxHp: number): BabaYagaPhase {
   const safeMax = Math.max(1, maxHp);
   const ratio = Math.max(0, hp) / safeMax;

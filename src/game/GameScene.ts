@@ -28,7 +28,6 @@ import {
 } from "./catherineBoss";
 import { applyBrainRotMovementVector, type KadyrovAttackKind } from "./kadyrovBoss";
 import type { BalloonTankAttackKind } from "./balloonTankBoss";
-import { VLADIMIR_CHEST_ITEM_EFFECT, VLADIMIR_CHEST_ITEM_NAME } from "./vladimirBoss";
 import {
   computeGhostBossStrikeDamage,
   computeGhostFlightCorridor,
@@ -502,7 +501,7 @@ export class GameScene extends Phaser.Scene {
     this.stealthHudText = this.add
       .text(WORLD / 2, WORLD / 2 - 64, "", {
         fontFamily: '"Pixelify Sans", monospace',
-        fontSize: "9px",
+        fontSize: "15px",
         color: "#00f5d4",
         stroke: "#071014",
         strokeThickness: 4,
@@ -513,7 +512,7 @@ export class GameScene extends Phaser.Scene {
     this.compassLabelText = this.add
       .text(0, 0, "", {
         fontFamily: '"Pixelify Sans", monospace',
-        fontSize: "8px",
+        fontSize: "14px",
         color: "#ffd60a",
         stroke: "#071014",
         strokeThickness: 4,
@@ -524,7 +523,7 @@ export class GameScene extends Phaser.Scene {
     this.targetLabelText = this.add
       .text(0, 0, "", {
         fontFamily: '"Pixelify Sans", monospace',
-        fontSize: "8px",
+        fontSize: "14px",
         color: "#ff6b6b",
         stroke: "#071014",
         strokeThickness: 4,

@@ -153,44 +153,6 @@ export const MONUMENT_IMPACT_DELAY_SEC = 1.15;
 export const MONUMENT_MAX_LIFE_SEC = 14;
 export const MONUMENT_POOL_MAX = 8;
 
-const CATHERINE_QUOTES: Record<CatherineAttackKind, readonly string[]> = {
-  royal_fan: [
-    "KRÁLOVSKÝ VĚJÍŘ! POKLEKNI PŘED CARS-BOTEM 3000!",
-    "IMPERIAL ROCOCO SALVO! DANCE BETWEEN THE PEARLS!",
-    "ROYAL COURT BULLET FAN! NO PEASANT ESCAPES!",
-  ],
-  faberge_bombs: [
-    "FABERGÉHO KLASTROVÁ VEJCE! DRAHOKAMY SMRTI!",
-    "GILDED FABERGÉ CLUSTER BOMBS! CATCH MY JEWELS!",
-    "IMPERIAL EGG BARRAGE! WATCH THE SPIRAL BLOOM!",
-  ],
-  governor_laser: [
-    "GUBERNÁTORSKÝ HNĚV! LASEROVÉ ŽEZLO PÁLÍ!",
-    "SCEPTER BEAM LOCKED! FEEL IMPERIAL ABSOLUTISM!",
-    "CRIMSON AUTOCRACY RAY! NOWHERE TO HIDE!",
-  ],
-  imperial_artillery: [
-    "IMPERIÁLNÍ DĚLOSTŘELECTVO! SALVA NA PETROHRAD!",
-    "CARS-BOT MORTAR BATTERY! CLEAR THE BOULEVARD!",
-    "BAROQUE BARRAGE! RAIN IRON ON THE PAVEMENT!",
-  ],
-  crinoline_saw_rush: [
-    "KRINOLÍNOVÁ CIRKULÁRKA! ROZDRTÍM TĚ NA PRACH!",
-    "ROCOCO BUZZSAW CHARGE! OUT OF THE BALLROOM!",
-    "SPINNING STEEL SKIRT! CHOP THE REBELS!",
-  ],
-  potemkin_drop: [
-    "POTĚMKINOVY VESNICE Z NEBE! FALEŠNÉ PALÁCE VPŘED!",
-    "POTEMKIN MOBILIZATION! BEHOLD MY CARDBOARD FORTRESSES!",
-    "DROP THE FAKE VILLAGES! BOX HIM IN!",
-  ],
-  absolute_autocracy: [
-    "ABSOLUTNÍ SAMODĚRŽAVÍ! PŘETÍŽENÍ A ANEXE!",
-    "OVERDRIVE AUTOCRACY! GOLDEN RINGS & MONUMENTS!",
-    "CARS-BOT 3000 MAXIMUM ANNEXATION! WITNESS MY STATUES!",
-  ],
-};
-
 export function resolveCatherinePhase(hp: number, maxHp: number): CatherinePhase {
   const safeMax = Math.max(1, maxHp);
   const ratio = Math.max(0, hp) / safeMax;

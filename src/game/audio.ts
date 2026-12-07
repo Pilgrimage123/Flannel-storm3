@@ -973,6 +973,127 @@ export class Synth {
     });
   }
 
+  private elevatorStep = 0;
+
+  /** Demo Movie: soft 8-bit elevator music loop note */
+  movieElevatorNote() {
+    if (this.muted || typeof window === "undefined") return;
+    const melody = [392.0, 440.0, 493.88, 523.25, 587.33, 523.25, 493.88, 440.0];
+    const bass = [196.0, 196.0, 220.0, 220.0, 246.94, 246.94, 261.63, 196.0];
+    const idx = this.elevatorStep % melody.length;
+    this.elevatorStep++;
+    this.tone(melody[idx]!, 0.22, "triangle", 0.035, melody[idx]!);
+    this.tone(bass[idx]!, 0.26, "sine", 0.028, bass[idx]!);
+  }
+
+  /** Demo Movie: retro platformer damage sound (*BIP! TUP!*) */
+  movieDamageBip() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(540, 0.075, "square", 0.1, 480);
+    const id = window.setTimeout(() => {
+      this.tone(165, 0.14, "square", 0.12, 92);
+      this.noise(0.08, 0.09, 900, 240);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 85);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: Polina popstar sparkle (*BLING-BLING!*) */
+  moviePolinaBling() {
+    if (this.muted || typeof window === "undefined") return;
+    const notes = [1046.5, 1318.51, 1567.98, 2093.0];
+    notes.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.13, "triangle", 0.085, f * 1.03);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 70);
+      this.timers.push(id);
+    });
+  }
+
+  /** Demo Movie: Presidential Calm 0% CRITICAL HIT! OVERLOAD! pixel firework explosion */
+  movieOverloadBoom() {
+    if (this.muted || typeof window === "undefined") return;
+    this.boom(true);
+    this.noise(0.55, 0.24, 2200, 180);
+    this.tone(240, 0.35, "sawtooth", 0.12, 55);
+    const id = window.setTimeout(() => {
+      this.tone(180, 0.28, "square", 0.1, 48);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 160);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: classic retro spy game exclamation alert (!) */
+  movieSpyAlert() {
+    if (this.muted || typeof window === "undefined") return;
+    const freqs = [784, 987.77, 1174.66, 1567.98];
+    freqs.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, idx === 3 ? 0.24 : 0.055, "sawtooth", 0.11, f * 1.02);
+        this.tone(f * 0.5, idx === 3 ? 0.24 : 0.055, "square", 0.07, f * 0.5);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 52);
+      this.timers.push(id);
+    });
+  }
+
+  /** Demo Movie: dramatic newspaper fold & slam (*ŠUST-BUM!*) */
+  moviePaperFoldBum() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.18, 0.16, 3600, 1100);
+    const id = window.setTimeout(() => {
+      this.tone(135, 0.24, "sine", 0.16, 42);
+      this.noise(0.16, 0.18, 800, 140);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 140);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: white pixel sparkle on Petr Pavel's gray mustache (*CINK!*) */
+  movieMustacheCink() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(2093, 0.08, "triangle", 0.09, 2637);
+    const id = window.setTimeout(() => {
+      this.tone(3135.96, 0.2, "sine", 0.085, 3135.96);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 70);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: garbled 8-bit cockpit radio "ROGER THAT!" */
+  moviePilotRoger() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.32, 0.08, 1900, 1400);
+    const pattern = [420, 310, 520, 290, 480];
+    pattern.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.06, "square", 0.085, f * 0.9);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 58);
+      this.timers.push(id);
+    });
+  }
+
+  /** Demo Movie: 90-degree aircraft bank & sliding glass/catalog whoosh */
+  moviePlaneBank() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(340, 0.65, "sawtooth", 0.11, 110);
+    this.noise(0.65, 0.16, 1800, 420);
+    const id = window.setTimeout(() => {
+      this.tone(920, 0.12, "triangle", 0.08, 480);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 240);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: sharp click as black pixel sunglasses land on Pavel's eyes */
+  movieSunglassesClick() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(1280, 0.04, "square", 0.11, 420);
+    this.noise(0.05, 0.12, 3200, 1200);
+  }
+
   /** Demo Movie: high-altitude twin-turbofan hum & telemetry radar ping */
   movieJetHum() {
     if (this.muted || typeof window === "undefined") return;
@@ -992,7 +1113,7 @@ export class Synth {
     this.tone(320, 0.07, "triangle", 0.04, 190);
   }
 
-  /** Demo Movie: dramatic 16-bit newsflash brass sting when reading the washing machine headline */
+  /** Demo Movie: dramatic 16-bit newsflash brass sting when reading the front-page headline */
   movieHeadlineSting() {
     if (this.muted || typeof window === "undefined") return;
     this.tone(220, 0.22, "sawtooth", 0.1, 215);
@@ -1002,42 +1123,6 @@ export class Synth {
       this.tone(98, 0.48, "square", 0.09, 92);
       this.timers = this.timers.filter((t) => t !== id);
     }, 170);
-    this.timers.push(id);
-  }
-
-  /** Demo Movie: flannel jacket snap + gold aviator glasses glint chime */
-  movieFlannelZip() {
-    if (this.muted || typeof window === "undefined") return;
-    this.noise(0.16, 0.12, 2600, 950);
-    this.tone(280, 0.14, "sawtooth", 0.08, 720);
-    const id = window.setTimeout(() => {
-      this.tone(1567.98, 0.12, "triangle", 0.08, 2093);
-      this.timers = this.timers.filter((t) => t !== id);
-    }, 150);
-    this.timers.push(id);
-  }
-
-  /** Demo Movie: cabin airstair hatch unlatch + rushing high-altitude slipstream */
-  movieDoorOpen() {
-    if (this.muted || typeof window === "undefined") return;
-    this.tone(160, 0.18, "square", 0.11, 70);
-    this.noise(1.1, 0.17, 1800, 720);
-    const id = window.setTimeout(() => {
-      this.tone(640, 0.14, "sine", 0.07, 420);
-      this.timers = this.timers.filter((t) => t !== id);
-    }, 180);
-    this.timers.push(id);
-  }
-
-  /** Demo Movie: loud canvas parachute canopy crack & wind fill */
-  movieChuteSnap() {
-    if (this.muted || typeof window === "undefined") return;
-    this.boom(true);
-    this.noise(0.45, 0.24, 2400, 460);
-    const id = window.setTimeout(() => {
-      this.tone(523.25, 0.14, "triangle", 0.08, 659.25);
-      this.timers = this.timers.filter((t) => t !== id);
-    }, 220);
     this.timers.push(id);
   }
 
@@ -1063,7 +1148,19 @@ export class Synth {
     this.timers.push(id);
   }
 
-  /** Demo Movie: heavy commando boot touchdown + CZ BREN 2 bolt rack */
+  /** Parachute arrival: loud canvas parachute canopy crack & wind fill */
+  movieChuteSnap() {
+    if (this.muted || typeof window === "undefined") return;
+    this.boom(true);
+    this.noise(0.45, 0.24, 2400, 460);
+    const id = window.setTimeout(() => {
+      this.tone(523.25, 0.14, "triangle", 0.08, 659.25);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 220);
+    this.timers.push(id);
+  }
+
+  /** Parachute arrival: heavy commando boot touchdown + CZ BREN 2 bolt rack */
   movieTouchdown() {
     if (this.muted || typeof window === "undefined") return;
     this.boom(true);

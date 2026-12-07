@@ -72,10 +72,7 @@ export const GHOST_FLAVOR_QUOTES: readonly string[] = [
   "Born from defiance, faster than sound. No one has ever seen the pilot's face.",
 ];
 
-export function getGhostFlavorQuote(
-  strikeCount: number,
-  locale: Locale = getLocale(),
-): string {
+export function getGhostFlavorQuote(strikeCount: number, locale: Locale = getLocale()): string {
   const idx = Math.max(0, Math.floor(strikeCount)) % GHOST_FLAVOR_QUOTES_I18N.length;
   return pick(GHOST_FLAVOR_QUOTES_I18N[idx]!, locale);
 }

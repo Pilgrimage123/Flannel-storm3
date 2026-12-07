@@ -36,14 +36,29 @@ interface DemoMovieModalProps {
 
 function playMovieCue(cue: DemoAudioCueId) {
   switch (cue) {
-    case "jet_start":
-      synth.movieJetHum();
-      break;
-    case "page_turn":
-      synth.moviePaperTurn();
+    case "elevator_note":
+      synth.movieElevatorNote();
       break;
     case "headline_sting":
       synth.movieHeadlineSting();
+      break;
+    case "damage_bip":
+      synth.movieDamageBip();
+      break;
+    case "page_sust":
+      synth.moviePaperTurn();
+      break;
+    case "polina_bling":
+      synth.moviePolinaBling();
+      break;
+    case "overload_boom":
+      synth.movieOverloadBoom();
+      break;
+    case "spy_alert":
+      synth.movieSpyAlert();
+      break;
+    case "paper_fold_bum":
+      synth.moviePaperFoldBum();
       break;
     case "voice_pavel":
       synth.movieVoicePavel();
@@ -51,20 +66,17 @@ function playMovieCue(cue: DemoAudioCueId) {
     case "voice_eva":
       synth.movieVoiceEva();
       break;
-    case "flannel_zip":
-      synth.movieFlannelZip();
+    case "mustache_cink":
+      synth.movieMustacheCink();
       break;
-    case "door_open":
-      synth.movieDoorOpen();
+    case "pilot_roger":
+      synth.moviePilotRoger();
       break;
-    case "chute_snap":
-      synth.movieChuteSnap();
+    case "plane_bank":
+      synth.moviePlaneBank();
       break;
-    case "touchdown":
-      synth.movieTouchdown();
-      break;
-    case "fanfare":
-      synth.fanfare();
+    case "sunglasses_click":
+      synth.movieSunglassesClick();
       break;
   }
 }

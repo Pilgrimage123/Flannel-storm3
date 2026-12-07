@@ -814,6 +814,30 @@ export class Synth {
     this.noise(0.06, 0.07, 1900, 520);
   }
 
+  /** Crisp steel whoosh for Throwing Rambo Knife */
+  knifeThrow() {
+    if (this.muted) return;
+    const j = 0.94 + Math.random() * 0.14;
+    this.noise(0.08, 0.085, 4200 * j, 1600);
+    this.tone(920 * j, 0.07, "triangle", 0.07, 460 * j);
+  }
+
+  /** Sharp close-range neck-snap crack for Spy Special Move */
+  neckSnap() {
+    if (this.muted) return;
+    this.noise(0.055, 0.16, 2600, 700);
+    this.tone(240, 0.065, "square", 0.11, 88);
+    this.tone(540, 0.035, "sawtooth", 0.08, 190);
+  }
+
+  /** Resonant polearm stab / banner swipe for Presidential Flagpole */
+  flagSwipe() {
+    if (this.muted) return;
+    const j = 0.95 + Math.random() * 0.1;
+    this.noise(0.11, 0.1, 1800 * j, 620);
+    this.tone(320 * j, 0.11, "triangle", 0.09, 175 * j);
+  }
+
   /** Long wobbling rubber-balloon deflation squeal + loud air rush when HP hits 0 */
   balloonDeflate() {
     if (this.muted || typeof window === "undefined") return;

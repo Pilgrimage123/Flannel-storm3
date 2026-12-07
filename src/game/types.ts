@@ -20,15 +20,17 @@ import type { VladimirAttackKind, VladimirPhase } from "./vladimirBoss";
 import type { GhostStrikePhase } from "./ghostOfKyiv";
 import type { VolokovAttackKind, VolokovPhase, VolokovStage } from "./volokovBoss";
 
-export type WeaponId = "bren" | "artillery" | "drone" | "moto" | "mlrs";
-export type PassiveId = "lumberjack" | "pilsner" | "nafo" | "ghost";
-export type UpgradeId = WeaponId | PassiveId;
+export type WeaponId =
+  "bren" | "artillery" | "drone" | "moto" | "mlrs" | "knife" | "spy" | "flagpole";
+export type PassiveId = "lumberjack" | "pilsner" | "nafo" | "ghost" | "optics" | "logistics";
+export type OverflowUpgradeId = "vet_rations" | "vet_munitions" | "vet_loader" | "vet_vest";
+export type UpgradeId = WeaponId | PassiveId | OverflowUpgradeId;
 
 export type UpgradeRarity = "tactical" | "elite" | "legendary";
 
 export type UpgradeOffer = {
   id: UpgradeId;
-  kind: "weapon" | "passive";
+  kind: "weapon" | "passive" | "overflow";
   name: string;
   blurb: string;
   detail: string;
@@ -127,6 +129,7 @@ export type Stats = {
   maxCombo: number;
   beerRage: number;
   rerolls: number;
+  canReroll?: boolean;
   panickedCount?: number;
   inSunflower?: boolean;
   sunflowerCount?: number;
@@ -499,6 +502,10 @@ export type EData = {
   missionTarget?: boolean;
   missionTargetName?: string;
   missionTargetIdx?: number;
+  entranceGraceT?: number;
+  phaseGateInvulnT?: number;
+  phaseGatesCrossed?: number;
+  rollingDmg1s?: number;
   ninjaDashCd?: number;
   ninjaDashT?: number;
   ninjaDashVx?: number;

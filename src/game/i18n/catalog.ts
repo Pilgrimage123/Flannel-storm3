@@ -1,4 +1,4 @@
-import type { PassiveId, WeaponId } from "../types";
+import type { OverflowUpgradeId, PassiveId, WeaponId } from "../types";
 import type { FakeStatId } from "../vanityProgression";
 import type { ExplosionStyle } from "../fx/explosionProfiles";
 import type { Localized } from "./types";
@@ -152,6 +152,86 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       mkv: "MK.V ФОРСАЖ: прицільний залп із 14 ракет, що залишає термобаричний вогонь після влучання!",
     },
   },
+  knife: {
+    en: {
+      name: "Throwing Rambo Knife",
+      blurb: "Serrated covert blade",
+      loud: "Hurls high-velocity piercing Rambo knives at nearby hostiles (fans up to 5 blades).",
+      ambush: "Radial 12-blade steel tornado erupts around Pavel on ambush exit.",
+      stealth:
+        "Stays active in Flannel Stealth dealing 2× damage to K-9s, NK Ninjas, Generals & Mission Targets.",
+      mkv: "MK.V OVERDRIVE: 5-blade serrated fan with triple pierce + full 360° ambush knife ring!",
+    },
+    cs: {
+      name: "Vrhací Rambo nůž",
+      blurb: "Zubatá tichá čepel",
+      loud: "Vrhá rychlé průrazné nože Rambo na blízké nepřátele (vějíř až 5 čepelí).",
+      ambush: "Kruhové ocelové tornádo 12 nožů vybuchne kolem Pavla při přepadu.",
+      stealth:
+        "Aktivní ve Flanelovém maskování s 2× poškozením proti psům K-9, nindžům, generálům a cílům.",
+      mkv: "MK.V PŘETÍŽENÍ: 5čepelový zubatý vějíř s trojitým průrazem + 360° prstenec nožů při přepadu!",
+    },
+    uk: {
+      name: "Метальний ніж Рембо",
+      blurb: "Зубчастий тихий клинок",
+      loud: "Кидає швидкі пробивні ножі Рембо в ближніх ворогів (віяло до 5 лез).",
+      ambush: "Кільцеве сталеве торнадо з 12 ножів розлітається навколо Павела під час засідки.",
+      stealth: "Працює у Фланелевій невидимості з 2× шкодою по K-9, ніндзя, генералах і босах.",
+      mkv: "MK.V ФОРСАЖ: віяло з 5 зубчастих ножів із потрійним пробиттям + 360° кільце в засідці!",
+    },
+  },
+  spy: {
+    en: {
+      name: "Spy Special Move",
+      blurb: "Close-range neck-snap",
+      loud: "Instant close-quarters neck-snap takedown on adjacent invaders (0.5× vs. vehicles/armor).",
+      ambush: "Chains rapid takedowns across nearby enemies on ambush exit.",
+      stealth:
+        "Lethal covert neck-snap dealing 3× damage in Flannel Stealth (0.5× vs. armored/vehicles/mechs).",
+      mkv: "MK.V OVERDRIVE: Chains 3 simultaneous silent neck-snaps within extended reach!",
+    },
+    cs: {
+      name: "Špionský chvat",
+      blurb: "Zlámaní vazu zblízka",
+      loud: "Okamžitý chvat zblízka lámající vaz nejbližším nepřátelům (0,5× proti technice a pancíři).",
+      ambush: "Zřetězí bleskové zneškodnění okolních nepřátel při výstupu ze stealthu.",
+      stealth:
+        "Smrtící tichý chvat s 3× poškozením ve Flanelovém maskování (0,5× proti vozidlům a mechům).",
+      mkv: "MK.V PŘETÍŽENÍ: Zřetězí 3 blesková tichá zlámaní vazu najednou v prodlouženém dosahu!",
+    },
+    uk: {
+      name: "Шпигунський прийом",
+      blurb: "Ближній злам шиї",
+      loud: "Миттєвий ближній прийом зі зламом шиї найближчим ворогам (0,5× по техніці й броні).",
+      ambush: "Ланцюгова серія знешкоджень поблизу на виході із засідки.",
+      stealth:
+        "Смертельний тихий прийом із 3× шкодою у Фланелевій невидимості (0,5× по техніці й мехах).",
+      mkv: "MK.V ФОРСАЖ: ланцюг із 3 миттєвих тихих зламів шиї в розширеному радіусі!",
+    },
+  },
+  flagpole: {
+    en: {
+      name: "Presidential Flagpole",
+      blurb: '"PRAVDA VÍTĚZÍ" polearm',
+      loud: "Loud-only heraldic standard alternating a piercing forward stab and a wide knockback swipe.",
+      ambush: "360° Banner Whirlwind sweeps all surrounding invaders back in glorious Czech style.",
+      mkv: "MK.V OVERDRIVE: Extended standard reach + full 360° Banner Whirlwind every 3rd swing!",
+    },
+    cs: {
+      name: "Prezidentská standarta",
+      blurb: "Žerď „PRAVDA VÍTĚZÍ“",
+      loud: "Hlasitá bojová standarta střídající průrazný výpad vpřed a široký švih s odhozením.",
+      ambush: "360° Vichr standarty smete okolní okupanty při spuštění přepadu.",
+      mkv: "MK.V PŘETÍŽENÍ: Prodloužený dosah žerdi + plný 360° Vichr standarty každý 3. švih!",
+    },
+    uk: {
+      name: "Президентський штандарт",
+      blurb: "Древко «PRAVDA VÍTĚZÍ»",
+      loud: "Гучний бойовий штандарт, що чергує пробивний випад уперед і широкий змах із відкиданням.",
+      ambush: "360° Вихор штандарта змітає всіх ворогів навколо під час засідки.",
+      mkv: "MK.V ФОРСАЖ: подовжена дистанція + повний 360° Вихор штандарта кожен 3-й удар!",
+    },
+  },
 };
 
 export const PASSIVE_COPY: Record<PassiveId, Localized<LocalizedPassiveCopy>> = {
@@ -229,6 +309,123 @@ export const PASSIVE_COPY: Record<PassiveId, Localized<LocalizedPassiveCopy>> = 
       blurb: "Надзвуковий удар і Останній рубіж",
       detail:
         "Піднімає примарні МіГ-29 (1→3 літаки), що випаровують рядових ворогів і кулі, знімають шмат HP босам (15–22%), стягують жетони, лишають сповільнюючий слід і дають мораль +Рух/+Вогонь. Автовиліт при <25% HP чи критичному натовпі! «Кажуть, це лише легенда. Скажіть це порожньому небу.»",
+    },
+  },
+  optics: {
+    en: {
+      name: "Czech Optics",
+      blurb: "+6% crit & +14% crit dmg",
+      detail:
+        "Meopta tactical glass boosts critical hit chance (+6%) and critical hit damage (+14%) per rank.",
+    },
+    cs: {
+      name: "Česká optika",
+      blurb: "+6 % krit a +14 % krit. zásah",
+      detail:
+        "Taktická optika Meopta zvyšuje šanci na kritický zásah (+6 %) a kritické poškození (+14 %) za stupeň.",
+    },
+    uk: {
+      name: "Чеська оптика",
+      blurb: "+6% крит і +14% крит. шкода",
+      detail:
+        "Тактична оптика Meopta підвищує шанс криту (+6%) та критичну шкоду (+14%) за кожен рівень.",
+    },
+  },
+  logistics: {
+    en: {
+      name: "Field Logistics",
+      blurb: "+9% fire rate cadence",
+      detail:
+        "Streamlined Czech ammo supply speeds up all weapon cooldowns and volley cadence (+9% per rank).",
+    },
+    cs: {
+      name: "Polní logistika",
+      blurb: "+9 % kadence palby",
+      detail:
+        "Plynulé české zásobování zrychluje přebíjení a kadenci všech zbraní (+9 % za stupeň).",
+    },
+    uk: {
+      name: "Польова логістика",
+      blurb: "+9% темпу стрільби",
+      detail:
+        "Налагоджене чеське постачання прискорює перезарядку й темп стрільби всієї зброї (+9% за рівень).",
+    },
+  },
+};
+
+export interface LocalizedOverflowCopy {
+  name: string;
+  blurb: string;
+  detail: string;
+}
+
+export const OVERFLOW_COPY: Record<OverflowUpgradeId, Localized<LocalizedOverflowCopy>> = {
+  vet_rations: {
+    en: {
+      name: "Field Rations",
+      blurb: "VETERAN REQUISITION",
+      detail: "Restores 35 HP immediately and triggers 3.5s Pilsner Rage!",
+    },
+    cs: {
+      name: "Polní dávky",
+      blurb: "VETERÁNSKÁ REKVIZICE",
+      detail: "Okamžitě obnoví 35 HP a spustí 3,5s Plzeňský amok!",
+    },
+    uk: {
+      name: "Польовий сухпайок",
+      blurb: "ВЕТЕРАНСЬКИЙ ЗАПИТ",
+      detail: "Миттєво відновлює 35 HP і вмикає 3,5 с Пльзенської люті!",
+    },
+  },
+  vet_munitions: {
+    en: {
+      name: "NATO Munitions",
+      blurb: "VETERAN REQUISITION",
+      detail: "Permanently increases all weapon damage by +6% for this run.",
+    },
+    cs: {
+      name: "Munice NATO",
+      blurb: "VETERÁNSKÁ REKVIZICE",
+      detail: "Trvale zvyšuje poškození všech zbraní o +6 % do konce mise.",
+    },
+    uk: {
+      name: "Боєприпаси НАТО",
+      blurb: "ВЕТЕРАНСЬКИЙ ЗАПИТ",
+      detail: "Назавжди збільшує шкоду всієї зброї на +6% у цьому бою.",
+    },
+  },
+  vet_loader: {
+    en: {
+      name: "Overclocked Loader",
+      blurb: "VETERAN REQUISITION",
+      detail: "Permanently increases fire rate by +5% (up to +50% from requisitions).",
+    },
+    cs: {
+      name: "Přetaktovaný podavač",
+      blurb: "VETERÁNSKÁ REKVIZICE",
+      detail: "Trvale zvyšuje kadenci palby o +5 % (až +50 % z rekvizic).",
+    },
+    uk: {
+      name: "Форсований досилач",
+      blurb: "ВЕТЕРАНСЬКИЙ ЗАПИТ",
+      detail: "Назавжди прискорює темп стрільби на +5% (до +50% від запитів).",
+    },
+  },
+  vet_vest: {
+    en: {
+      name: "Tactical Vest",
+      blurb: "VETERAN REQUISITION",
+      detail: "Adds +15 Max HP and heals 15 HP immediately.",
+    },
+    cs: {
+      name: "Taktická vesta",
+      blurb: "VETERÁNSKÁ REKVIZICE",
+      detail: "Přidá +15 max. HP a okamžitě vyléčí 15 HP.",
+    },
+    uk: {
+      name: "Тактичний бронежилет",
+      blurb: "ВЕТЕРАНСЬКИЙ ЗАПИТ",
+      detail: "Додає +15 макс. HP і миттєво лікує 15 HP.",
     },
   },
 };

@@ -443,7 +443,7 @@ export function GameApp() {
           bus.emit("select-upgrade", offers[index]!.id);
           return;
         }
-        if (event.code === "KeyR" && (stats?.rerolls ?? 0) > 0) {
+        if (event.code === "KeyR" && (stats?.rerolls ?? 0) > 0 && stats?.canReroll !== false) {
           event.preventDefault();
           bus.emit("reroll-upgrade", null);
         }
@@ -477,6 +477,7 @@ export function GameApp() {
     fakeEndingPhase,
     paused,
     stats?.rerolls,
+    stats?.canReroll,
     deploy,
     toggleMute,
     returnToMenu,
@@ -2287,7 +2288,7 @@ function PlayChrome({
             <button
               type="button"
               className="reroll-btn"
-              disabled={(stats?.rerolls ?? 0) <= 0}
+              disabled={(stats?.rerolls ?? 0) <= 0 || stats?.canReroll === false}
               onClick={() => bus.emit("reroll-upgrade", null)}
             >
               <Dices className="hud-inline-svg" />{" "}
@@ -2604,12 +2605,28 @@ function PlayChrome({
   );
 }
 
-const WEAPON_IDS: WeaponId[] = ["bren", "artillery", "drone", "moto", "mlrs"];
-const PASSIVE_IDS: PassiveId[] = ["lumberjack", "pilsner", "nafo", "ghost"];
+const WEAPON_IDS: WeaponId[] = [
+  "bren",
+  "artillery",
+  "drone",
+  "moto",
+  "mlrs",
+  "knife",
+  "spy",
+  "flagpole",
+];
+const PASSIVE_IDS: PassiveId[] = ["lumberjack", "pilsner", "nafo", "ghost", "optics", "logistics"];
 
 function LoadoutDock({ stats, locale }: { stats: Stats | null; locale: Locale }) {
   const weaponRanks = stats?.weaponRanks ?? { bren: 1 };
-  const passiveRanks = stats?.passiveRanks ?? { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 };
+  const passiveRanks = stats?.passiveRanks ?? {
+    lumberjack: 0,
+    pilsner: 0,
+    nafo: 0,
+    ghost: 0,
+    optics: 0,
+    logistics: 0,
+  };
   const ownedWeapons = WEAPON_IDS.filter((id) => (weaponRanks[id] ?? 0) > 0);
   const ownedPassives = PASSIVE_IDS.filter((id) => (passiveRanks[id] ?? 0) > 0);
 
@@ -2629,7 +2646,7 @@ function LoadoutDock({ stats, locale }: { stats: Stats | null; locale: Locale })
       })}
       {ownedPassives.map((id) => {
         const rank = passiveRanks[id] ?? 0;
-        const isMax = rank >= 3;
+        const isMax = rank >= 5;
         return (
           <div key={id} className={`loadout-slot passive ${isMax ? "maxed" : ""}`}>
             <span className="loadout-name">{pick(APP_UI_COPY.passiveShort[id], locale)}</span>

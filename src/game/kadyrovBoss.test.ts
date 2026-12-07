@@ -13,9 +13,11 @@ import {
   getKadyrovPhaseLabel,
   isKadyrovGasStationRevealed,
   KADYROV_BRAIN_ROT_DURATION_SEC,
+  KADYROV_CYBERTRUCK_DISPLAY_HEIGHT,
   KADYROV_CYBERTRUCK_RIDE_DURATION_SEC,
   KADYROV_CYBERTRUCK_TRAPPED_DMG_MULT,
   KADYROV_CYBERTRUCK_TRAPPED_DURATION_SEC,
+  KADYROV_DISPLAY_HEIGHT,
   KADYROV_DON_SHOUT_INTERVAL_SEC,
   KADYROV_PRADA_SLIP_CHANCE,
   KADYROV_PRADA_SLIP_SELF_DMG_RATIO,
@@ -28,6 +30,10 @@ import {
 } from "./kadyrovBoss";
 
 describe("kadyrovBoss pure logic (Generálplukovník Ramzan 'Don' Kadyrov, Ničitel semaforů)", () => {
+  it("keeps Kadyrov's Cybertruck larger than Kadyrov on foot", () => {
+    expect(KADYROV_CYBERTRUCK_DISPLAY_HEIGHT).toBeGreaterThan(KADYROV_DISPLAY_HEIGHT);
+  });
+
   it("resolves 3 phases at 100%-65% (Phase 1), 65%-30% (Phase 2), and <=30% (Phase 3)", () => {
     expect(resolveKadyrovPhase(4200, 4200)).toBe("phase1");
     expect(resolveKadyrovPhase(2731, 4200)).toBe("phase1");

@@ -66,7 +66,7 @@ export interface VolokovTruckWreck {
 /** Display height for General Volokov's 6x6 Katyusha BM-13 truck & Wolf Commander */
 export const VOLOKOV_DISPLAY_HEIGHT = 232;
 export const VOLOKOV_HITBOX_RATIO = 0.44;
-export const VOLOKOV_DISMOUNT_DISPLAY_HEIGHT = 136;
+export const VOLOKOV_DISMOUNT_DISPLAY_HEIGHT = 128;
 export const VOLOKOV_DISMOUNT_HITBOX_RATIO = 0.56;
 
 export const VOLOKOV_OVERDRIVE_RATIO = 0.65;

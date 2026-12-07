@@ -26,7 +26,7 @@ export interface MechAttackTuning {
   color: string;
 }
 
-export const MECH_DISPLAY_HEIGHT = 256;
+export const MECH_DISPLAY_HEIGHT = 264;
 export const MECH_HITBOX_RATIO = 0.44;
 export const MECH_OVERDRIVE_HP_RATIO = 0.55;
 export const MECH_CRITICAL_HP_RATIO = 0.25;

@@ -69,6 +69,15 @@ A temporary combat frenzy triggered by picking up Pilsner kegs or Field Rations,
 **Resistance Shield (`Odporový štít`)**:
 Mission 8's stackable defensive barrier (up to 2 charges) fueled by collecting **Sunflower Seeds** scattered around the ruined Petrograd plaza and dropped by Potemkin barricades or gear stuns; each charge absorbs an incoming hit cleanly with brief invulnerability.
 
+**Entrance Grace**:
+The brief mutual arrival window after a non-prank Mission Target deploys on-screen during which the boss cannot take or deal damage, ensuring its banner, silhouette, and opening telegraph land cleanly before combat begins.
+
+**Phase Gate**:
+A hard health threshold on multi-stage or multi-phase Mission Targets that clamps incoming burst damage at the transition boundary, clears nearby hostile bullets, and grants brief transition invulnerability so no attack can skip an entire phase.
+
+**Veteran Requisition**:
+The repeatable three-card overflow requisition pool offered on level-up once all core weapons and passives reach maximum rank, rolling from Field Rations, NATO Munitions, Overclocked Loader, and Tactical Vest.
+
 ### Post-Mission Vanity Progression
 
 **Vanity Level**:
@@ -84,7 +93,7 @@ _Avoid_: combat attributes, passive buffs
 ### Arsenal & Allies
 
 **Covert Weapon**:
-An arsenal weapon (`CZ BREN 2`, `FPV Drone Swarm`) capable of firing precision pick-off attacks during Flannel Stealth without breaking camouflage or pulling enemy aggro off the Washing Machine Decoy.
+An arsenal weapon (`CZ BREN 2`, `FPV Drone Swarm`, `Throwing Rambo Knife`, `Spy Special Move`) capable of firing precision pick-off attacks during Flannel Stealth without breaking camouflage or pulling enemy aggro off the Washing Machine Decoy.
 _Avoid_: stealth weapon, silent weapon, suppressed weapon
 
 **CZ BREN 2**:
@@ -101,6 +110,21 @@ _Avoid_: Pilsner Urquell Rage
 **NAFO Fella**:
 Allied tracksuit Shiba companion passive that extends dog-tag magnet range and hurls scaling red bricks at nearby invaders.
 _Avoid_: NAFO Shiba companion, allied dog
+
+**Throwing Rambo Knife**:
+A Covert Weapon that hurls high-velocity piercing serrated combat blades (fanning up to 5 blades at maximum rank and unleashing a radial blade ring on Article 5 Ambush), dealing double damage during Flannel Stealth.
+
+**Spy Special Move**:
+A close-quarters Covert Weapon that executes an instant neck-snap takedown on adjacent invaders, dealing triple damage during Flannel Stealth and half damage in both modes against armored, mechanical, and vehicle targets.
+
+**Presidential Flagpole**:
+A loud-only heraldic polearm bearing the motto `"PRAVDA VÍTĚZÍ"` that alternates a piercing forward stab with a wide knockback banner swipe at shorter-medium range and unleashes a full whirlwind on Article 5 Ambush.
+
+**Czech Optics**:
+Passive upgrade that increases critical hit chance and critical hit damage across all weapons.
+
+**Field Logistics**:
+Passive upgrade that accelerates weapon reload and volley cadence across the arsenal.
 
 ### Hostiles
 

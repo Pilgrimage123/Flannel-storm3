@@ -1,7 +1,14 @@
-import { offerFor, PASSIVE_MAX_RANK, PASSIVES, WEAPON_MAX_RANK, WEAPONS } from "./catalog";
+import {
+  offerFor,
+  PASSIVE_MAX_RANK,
+  PASSIVES,
+  VETERAN_REQUISITIONS,
+  WEAPON_MAX_RANK,
+  WEAPONS,
+} from "./catalog";
 import { getLocale, pick, type Locale } from "./i18n";
-import { CATALOG_UI_COPY, RANK_TITLES } from "./i18n/catalog";
-import type { Kind, PassiveId, UpgradeOffer, WeaponId } from "./types";
+import { RANK_TITLES } from "./i18n/catalog";
+import type { Kind, PassiveId, UpgradeId, UpgradeOffer, WeaponId } from "./types";
 
 export const HARDCORE_BASE_HP = 135;
 export const HARDCORE_BASE_BATTERY = 4.8;
@@ -24,7 +31,10 @@ export const COVERT_TARGET_MAX_RANGE = 520;
 
 export function nextXpNeed(level: number): number {
   const safeLevel = Math.max(1, level);
-  return Math.round(12 + safeLevel * 11 + Math.floor(safeLevel * safeLevel * 0.9));
+  const base = 12 + safeLevel * 11 + Math.floor(safeLevel * safeLevel * 0.9);
+  if (safeLevel <= 15) return Math.round(base);
+  const extra = safeLevel - 15;
+  return Math.round(base + Math.floor(extra * extra * 2.2));
 }
 
 export function computeWave(timeSurvived: number): number {
@@ -66,7 +76,7 @@ export function canEnterStealth(battery: number, stealthCd: number, dashT: numbe
  * without breaking camouflage or pulling regular enemy aggro off the Washing Machine Decoy.
  */
 export function isCovertWeapon(id: WeaponId): boolean {
-  return id === "bren" || id === "drone";
+  return id === "bren" || id === "drone" || id === "knife" || id === "spy";
 }
 
 /**
@@ -273,10 +283,20 @@ export function computeKillBatteryRefund(isStealth: boolean, pilsnerRank: number
 export function computeCritProfile(
   ambushOrDash: boolean,
   covertCrit = false,
+  opticsRank = 0,
 ): { chance: number; multiplier: number } {
-  if (ambushOrDash) return { chance: 0.38, multiplier: 1.9 };
-  if (covertCrit) return { chance: COVERT_BREN_CRIT_CHANCE, multiplier: 1.9 };
-  return { chance: 0.15, multiplier: 1.85 };
+  const r = Math.max(0, opticsRank);
+  const chanceBonus = r * 0.06;
+  const dmgBonus = r * 0.14;
+  if (ambushOrDash)
+    return { chance: Math.min(0.85, 0.38 + chanceBonus), multiplier: 1.9 + dmgBonus };
+  if (covertCrit) {
+    return {
+      chance: Math.min(0.85, COVERT_BREN_CRIT_CHANCE + chanceBonus),
+      multiplier: 1.9 + dmgBonus,
+    };
+  }
+  return { chance: Math.min(0.85, 0.15 + chanceBonus), multiplier: 1.85 + dmgBonus };
 }
 
 /**
@@ -375,11 +395,31 @@ export function areAllUpgradesMaxed(
   );
 }
 
+export function canRerollUpgradeOffers(
+  weaponLevels: Partial<Record<WeaponId, number>>,
+  passiveRanks: Record<PassiveId, number>,
+  currentOfferCount: number,
+): boolean {
+  if (currentOfferCount <= 0) return false;
+  let coreEligible = 0;
+  for (const w of WEAPONS) {
+    if ((weaponLevels[w.id] ?? 0) < WEAPON_MAX_RANK) coreEligible++;
+  }
+  for (const p of PASSIVES) {
+    if ((passiveRanks[p.id] ?? 0) < PASSIVE_MAX_RANK) coreEligible++;
+  }
+  if (coreEligible === 0) {
+    return VETERAN_REQUISITIONS.length > currentOfferCount;
+  }
+  return coreEligible > currentOfferCount;
+}
+
 export function rollUpgradeOffers(
   weaponLevels: Partial<Record<WeaponId, number>>,
   passiveRanks: Record<PassiveId, number>,
   rng: () => number = Math.random,
   locale: Locale = getLocale(),
+  previousIds?: readonly UpgradeId[],
 ): UpgradeOffer[] {
   const newWeapons: UpgradeOffer[] = [];
   const otherPool: UpgradeOffer[] = [];
@@ -405,31 +445,46 @@ export function rollUpgradeOffers(
     }
   };
 
+  const isSameSet = (picks: UpgradeOffer[]) => {
+    if (!previousIds || previousIds.length !== picks.length) return false;
+    for (let i = 0; i < picks.length; i++) {
+      if (!previousIds.includes(picks[i]!.id)) return false;
+    }
+    return true;
+  };
+
   // Early-build protection: while Pavel has fewer than 3 weapons, guarantee at least 1 new weapon choice!
   if (ownedWeaponCount < 3 && newWeapons.length > 0) {
-    shuffle(newWeapons);
-    const guaranteed = newWeapons.pop()!;
-    const rest = [...newWeapons, ...otherPool];
-    shuffle(rest);
-    return [guaranteed, ...rest.slice(0, 2)];
+    const totalEligible = newWeapons.length + otherPool.length;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const nw = [...newWeapons];
+      const op = [...otherPool];
+      shuffle(nw);
+      const guaranteed = nw.pop()!;
+      const rest = [...nw, ...op];
+      shuffle(rest);
+      const picks = [guaranteed, ...rest.slice(0, 2)];
+      if (totalEligible <= 3 || !isSameSet(picks) || attempt === 3) return picks;
+    }
   }
 
   const pool = [...newWeapons, ...otherPool];
-  shuffle(pool);
-  if (pool.length >= 3) return pool.slice(0, 3);
-  if (pool.length > 0) return pool;
-  return [
-    {
-      id: "bren",
-      kind: "weapon",
-      name: pick(CATALOG_UI_COPY.fieldRationsName, locale),
-      blurb: pick(CATALOG_UI_COPY.fieldRationsBlurb, locale),
-      detail: pick(CATALOG_UI_COPY.fieldRationsDetail, locale),
-      rank: 1,
-      maxRank: 1,
-      rarity: "tactical",
-    },
-  ];
+  if (pool.length > 0) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      shuffle(pool);
+      const picks = pool.length >= 3 ? pool.slice(0, 3) : pool;
+      if (pool.length <= 3 || !isSameSet(picks) || attempt === 3) return picks;
+    }
+  }
+
+  // All 69 core upgrades maxed: roll 3 distinct cards from Veteran Requisition overflow pool
+  const overflowPool = VETERAN_REQUISITIONS.map((id) => offerFor(id, 1, locale));
+  for (let attempt = 0; attempt < 4; attempt++) {
+    shuffle(overflowPool);
+    const picks = overflowPool.slice(0, 3);
+    if (!isSameSet(picks) || attempt === 3) return picks;
+  }
+  return overflowPool.slice(0, 3);
 }
 
 /**

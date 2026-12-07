@@ -501,10 +501,10 @@ describe("campaign missions", () => {
     const g1 = computeMissionGeneralHp(0, 1);
     const g2 = computeMissionGeneralHp(1, 1.3);
     const g3 = computeMissionGeneralHp(2, 1.8);
-    expect(g1).toBe(900);
+    expect(g1).toBe(1980);
     expect(g2).toBeGreaterThan(g1);
     expect(g3).toBeGreaterThan(g2);
-    expect(computeMissionGeneralHp(-1, 0.2)).toBe(900);
+    expect(computeMissionGeneralHp(-1, 0.2)).toBe(1980);
   });
 
   it("completes mission only after all targets are defeated", () => {

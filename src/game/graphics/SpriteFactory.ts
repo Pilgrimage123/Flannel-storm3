@@ -444,6 +444,27 @@ function buildFpvDroneTexture(): HTMLCanvasElement {
   return c;
 }
 
+function buildKnifeProjTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(44, 20);
+  const pen = new PixelPen(ctx, 2);
+  // Dark tactical grip & brass crossguard
+  pen.rect(1, 3, 6, 4, INK);
+  pen.rect(2, 4, 4, 2, "#334155");
+  pen.rect(7, 2, 2, 6, INK);
+  pen.rect(7, 3, 1, 4, "#f59e0b");
+  // Serrated steel bowie blade + bright edge glint
+  pen.rect(9, 3, 10, 4, INK);
+  pen.rect(9, 4, 9, 2, "#cbd5e1");
+  pen.rect(10, 3, 6, 1, "#f8fafc");
+  pen.px(19, 4, "#f8fafc");
+  pen.px(20, 5, "#e2e8f0");
+  // Serration teeth along spine
+  pen.px(10, 2, "#94a3b8");
+  pen.px(12, 2, "#94a3b8");
+  pen.px(14, 2, "#94a3b8");
+  return c;
+}
+
 function buildAmmoCrateProjectileTexture(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(44, 36);
   const pen = new PixelPen(ctx, 2);
@@ -1231,6 +1252,7 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerCanvas(tex, "shell", buildArtilleryShellTexture());
   registerCanvas(tex, "rocket", buildMlrsRocketTexture());
   registerCanvas(tex, "drone", buildFpvDroneTexture());
+  registerCanvas(tex, "knife_proj", buildKnifeProjTexture());
   registerCanvas(tex, "ammocrate", buildAmmoCrateProjectileTexture());
   registerCanvas(tex, "moto", buildMotoProjectileTexture());
   registerCanvas(tex, "shiba", buildNafoShibaTexture());
@@ -1530,6 +1552,7 @@ export type FactoryItemSpriteKey =
   | "shell"
   | "rocket"
   | "drone"
+  | "knife_proj"
   | "ammocrate"
   | "moto"
   | "shiba"
@@ -1602,6 +1625,8 @@ export function buildFactoryItemSpriteCanvas(key: FactoryItemSpriteKey): HTMLCan
       return buildMlrsRocketTexture();
     case "drone":
       return buildFpvDroneTexture();
+    case "knife_proj":
+      return buildKnifeProjTexture();
     case "ammocrate":
       return buildAmmoCrateProjectileTexture();
     case "moto":

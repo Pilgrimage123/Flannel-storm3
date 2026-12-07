@@ -66,11 +66,11 @@ export interface ChickenStompZone {
 }
 
 /** Stage 1 (Flying Mortar): agile, compact high-speed aerial silhouette */
-export const BABA_MORTAR_DISPLAY_HEIGHT = 178;
+export const BABA_MORTAR_DISPLAY_HEIGHT = 184;
 export const BABA_MORTAR_HITBOX_RATIO = 0.46;
 
 /** Stage 2 (Chicken-Legged Hut Mech - IZBUSHKA MK-Z): towering timber-and-steel mech */
-export const BABA_HUT_DISPLAY_HEIGHT = 258;
+export const BABA_HUT_DISPLAY_HEIGHT = 268;
 export const BABA_HUT_HITBOX_RATIO = 0.44;
 
 /** Transition threshold: Baba Yaga summons her Chicken-Legged Hut Mech at <= 45% HP */

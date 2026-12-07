@@ -1,5 +1,18 @@
 import * as Phaser from "phaser";
 import { synth } from "../audio";
+import {
+  applyBossBurstDampening,
+  BOSS_ENTRANCE_GRACE_SEC,
+  BOSS_PHASE_GATE_INVULN_SEC,
+  BOSS_VIEWPORT_MARGIN_PX,
+  clampDamageToPhaseGate,
+  getBossDpsCapPerSec,
+  getBossPhaseThresholds,
+  isBossOnScreen,
+  isMissionBossKind,
+  isMultiTargetBossKind,
+  isPrankBossKind,
+} from "../bossDurability";
 import { getLocale, interpolate, pick, plural } from "../i18n";
 import { VLADIMIR_COPY } from "../i18n/bossesExtended";
 import { ENEMY_COPY } from "../i18n/gameplay";
@@ -443,6 +456,7 @@ export interface EnemyContext {
   spawnSunflowerSeedAt?(worldX: number, worldY: number): void;
   clearHostileBulletsInRadius?(x: number, y: number, radius: number): number;
   getLumberjackRank?(): number;
+  getOpticsRank?(): number;
   onIgniteFlame?(x: number, y: number): void;
   cam: Phaser.Cameras.Scene2D.Camera;
   shakeCam(duration: number, intensity: number): void;
@@ -1368,6 +1382,62 @@ export class EnemySystem {
     return this.activeEnemies;
   }
 
+  getEnemyCombatInfo(sprite: Phaser.Physics.Arcade.Sprite): {
+    kind: Kind;
+    stageOrPhase?: string | number;
+    isBoss: boolean;
+  } {
+    const e = this.ed(sprite);
+    let stageOrPhase: string | number | undefined;
+    if (e.kind === "volokov") stageOrPhase = e.volokovStage ?? "truck";
+    else if (e.kind === "babayaga") stageOrPhase = e.babaStage ?? "mortar";
+    else if (e.kind === "kadyrov") {
+      stageOrPhase = e.kadyrovCybertruckActive ? "cybertruck" : (e.kadyrovPhase ?? 1);
+    } else if (e.kind === "vladimir") stageOrPhase = e.vladimirPhase ?? 1;
+    return {
+      kind: e.kind,
+      stageOrPhase,
+      isBoss: this.isMissionBossSprite(e) || isPrankBossKind(e.kind),
+    };
+  }
+
+  stunRegularEnemy(sprite: Phaser.Physics.Arcade.Sprite, sec: number) {
+    if (!sprite.active) return;
+    const e = this.ed(sprite);
+    if (this.isMissionBossSprite(e) || isPrankBossKind(e.kind)) return;
+    e.roleStunT = Math.max(e.roleStunT ?? 0, sec);
+  }
+
+  isMissionBossSprite(e: EData): boolean {
+    if (isPrankBossKind(e.kind)) return false;
+    if (e.kind === "vladimir" && e.vladimirClone) return false;
+    return isMissionBossKind(e.kind, Boolean(e.missionTarget));
+  }
+
+  isEnemyVisibleOnScreen(
+    sprite: Phaser.Physics.Arcade.Sprite,
+    margin = BOSS_VIEWPORT_MARGIN_PX,
+  ): boolean {
+    const cam = this.ctx.cam;
+    if (!cam) return true;
+    const wv = cam.worldView;
+    const zoom = cam.zoom || 1;
+    const hasView = wv && wv.width > 0 && wv.height > 0;
+    const viewLeft = hasView ? wv.left : cam.scrollX;
+    const viewRight = hasView ? wv.right : cam.scrollX + cam.width / zoom;
+    const viewTop = hasView ? wv.top : cam.scrollY;
+    const viewBottom = hasView ? wv.bottom : cam.scrollY + cam.height / zoom;
+    return isBossOnScreen({
+      x: sprite.x,
+      y: sprite.y,
+      viewLeft,
+      viewRight,
+      viewTop,
+      viewBottom,
+      margin,
+    });
+  }
+
   nearest(x: number, y: number, bossOk: boolean) {
     let best: Phaser.Physics.Arcade.Sprite | null = null;
     let bestD = Infinity;
@@ -1377,7 +1447,11 @@ export class EnemySystem {
 
     for (let i = 0; i < len; i++) {
       const s = living[i]!;
-      const ek = this.ed(s).kind;
+      const e = this.ed(s);
+      const ek = e.kind;
+      if (this.isMissionBossSprite(e) && !this.isEnemyVisibleOnScreen(s)) {
+        continue;
+      }
       if (
         !bossOk &&
         (ek === "boss" ||
@@ -1411,6 +1485,9 @@ export class EnemySystem {
     for (let i = 0; i < living.length; i++) {
       const s = living[i]!;
       const e = this.ed(s);
+      if (this.isMissionBossSprite(e) && !this.isEnemyVisibleOnScreen(s)) {
+        continue;
+      }
       if (e.hp > hp) {
         hp = e.hp;
         best = s;
@@ -1420,7 +1497,13 @@ export class EnemySystem {
   }
 
   covertTarget(x: number, y: number): Phaser.Physics.Arcade.Sprite | null {
-    return findCovertPriorityTarget(x, y, this.activeEnemies, (s) => this.ed(s).kind);
+    return findCovertPriorityTarget(x, y, this.activeEnemies, (s) => {
+      const e = this.ed(s);
+      if (this.isMissionBossSprite(e) && !this.isEnemyVisibleOnScreen(s)) {
+        return "conscript";
+      }
+      return e.kind;
+    });
   }
 
   /**
@@ -1440,6 +1523,10 @@ export class EnemySystem {
     for (let i = 0; i < len; i += stride) {
       const cand = living[i]!;
       if (!cand.active) continue;
+      const candE = this.ed(cand);
+      if (this.isMissionBossSprite(candE) && !this.isEnemyVisibleOnScreen(cand)) {
+        continue;
+      }
       const cdx = cand.x - px;
       const cdy = cand.y - py;
       if (cdx * cdx + cdy * cdy > maxRangeSq) continue;
@@ -1566,7 +1653,7 @@ export class EnemySystem {
   spawnMissionGeneral(zeroBasedIdx = 0, mission = getMissionDef(this.ctx.getMissionId())) {
     this.ensureFreeSlots(14);
     const cam = this.ctx.cam;
-    const dist = (Math.max(cam.width, cam.height) * 0.56) / cam.zoom;
+    const dist = Math.min(420, (Math.min(cam.width, cam.height) * 0.46) / (cam.zoom || 1));
     const ang = Math.random() * Math.PI * 2;
     const { x, y } = computeSafeBossSpawnPoint(
       this.ctx.player.x,
@@ -1575,7 +1662,7 @@ export class EnemySystem {
       ang,
       3600,
       180,
-      290,
+      300,
     );
 
     const targetIdx = Math.max(1, Math.min(3, zeroBasedIdx + 1)) as GeneralTargetIndex;
@@ -1586,7 +1673,7 @@ export class EnemySystem {
       const genHp = computeMissionGeneralHp(zeroBasedIdx, this.pressure());
       const baseTex = KIND_TEX.general;
       const initTex = s.scene.textures.exists(`${baseTex}_r_0`) ? `${baseTex}_r_0` : baseTex;
-      this.ctx.dress(s, initTex, 122, 0.42);
+      this.ctx.dress(s, initTex, 132, 0.42);
       const e = this.ed(s);
       e.hp = genHp;
       e.max = genHp;
@@ -1596,6 +1683,10 @@ export class EnemySystem {
       e.missionTarget = true;
       e.missionTargetIdx = targetIdx;
       e.missionTargetName = targetName;
+      e.entranceGraceT = BOSS_ENTRANCE_GRACE_SEC;
+      e.phaseGateInvulnT = 0;
+      e.phaseGatesCrossed = 0;
+      e.rollingDmg1s = 0;
       e.generalTargetIdx = targetIdx;
       e.generalSpecialCd = spec.specialCooldownSec * 0.65;
       e.generalStaggerT = 0;
@@ -1645,7 +1736,7 @@ export class EnemySystem {
   spawnBoss(targetName?: string, asMissionTarget = false, targetIdx = 1) {
     this.ensureFreeSlots(18);
     const cam = this.ctx.cam;
-    const dist = (Math.max(cam.width, cam.height) * 0.58) / cam.zoom;
+    const dist = Math.min(420, (Math.min(cam.width, cam.height) * 0.46) / (cam.zoom || 1));
     const ang = Math.random() * Math.PI * 2;
     const { x, y } = computeSafeBossSpawnPoint(
       this.ctx.player.x,
@@ -1654,7 +1745,7 @@ export class EnemySystem {
       ang,
       3600,
       160,
-      290,
+      300,
     );
 
     const vIdx = Math.max(1, Math.min(3, targetIdx)) as S400VariantIndex;
@@ -1732,7 +1823,7 @@ export class EnemySystem {
   spawnPrigozhin() {
     this.ensureFreeSlots(25);
     const cam = this.ctx.cam;
-    const dist = (Math.max(cam.width, cam.height) * 0.52) / cam.zoom;
+    const dist = Math.min(420, (Math.min(cam.width, cam.height) * 0.46) / (cam.zoom || 1));
     const ang = Math.random() * Math.PI * 2;
     const { x, y } = computeSafeBossSpawnPoint(
       this.ctx.player.x,
@@ -2001,7 +2092,12 @@ export class EnemySystem {
     this.ctx.sparks?.(s.x, s.y - 28, 22, [0x00f5d4, 0xfacc15, 0x84cc16, 0xffffff], 85, 280);
     this.ctx.onBossCounterplayRefund?.(s.x, s.y, MECH_TABLE_TRIP_BATTERY_REFUND);
     if (isTable) {
-      this.ctx.floater(s.x, s.y - 118, pick(ENEMY_COPY.mechTableTripFloater, getLocale()), "#00f5d4");
+      this.ctx.floater(
+        s.x,
+        s.y - 118,
+        pick(ENEMY_COPY.mechTableTripFloater, getLocale()),
+        "#00f5d4",
+      );
       this.ctx.comic?.(s.x, s.y - 152, "MY 20M TABLE TRIPPED ON A WASHING MACHINE!!", "#00f5d4");
       this.ctx.banner?.(
         "[20M TABLE TRIP!] MECHA-VLAD STAGGERED FOR 2.5s — +50% WEAKPOINT DAMAGE!",
@@ -2908,7 +3004,12 @@ export class EnemySystem {
       const p = this.mechRelayPylons[i]!;
       if (Math.hypot(p.x - blastX, p.y - blastY) <= blastRadius + p.radius + 25) {
         this.ctx.explode(p.x, p.y, 1.25, "shrapnel");
-        this.ctx.floater(p.x, p.y - 36, pick(ENEMY_COPY.bunkerRelaySmashed, getLocale()), "#00f5d4");
+        this.ctx.floater(
+          p.x,
+          p.y - 36,
+          pick(ENEMY_COPY.bunkerRelaySmashed, getLocale()),
+          "#00f5d4",
+        );
         this.mechRelayPylons.splice(i, 1);
       }
     }
@@ -3099,7 +3200,12 @@ export class EnemySystem {
       if (!be.balloonTankSurrendering && dist <= blastRadius + 175) {
         this.applyBalloonTankHit(bs, BALLOON_TANK_AMBUSH_OR_STEALTH_HIT_DMG, true);
         this.ctx.onBossCounterplayRefund?.(bs.x, bs.y, BALLOON_TANK_AMBUSH_BATTERY_REFUND);
-        this.ctx.floater(bs.x, bs.y - 114, pick(ENEMY_COPY.leafBlowerUnplugged, getLocale()), "#00f5d4");
+        this.ctx.floater(
+          bs.x,
+          bs.y - 114,
+          pick(ENEMY_COPY.leafBlowerUnplugged, getLocale()),
+          "#00f5d4",
+        );
         puncturedBalloonTank = true;
       }
     }
@@ -3121,7 +3227,12 @@ export class EnemySystem {
         }
         if (hitWasher) {
           counteredVladimir = true;
-          this.ctx.floater(vs.x, vs.y - 102, pick(ENEMY_COPY.washersDamaged, getLocale()), "#38bdf8");
+          this.ctx.floater(
+            vs.x,
+            vs.y - 102,
+            pick(ENEMY_COPY.washersDamaged, getLocale()),
+            "#38bdf8",
+          );
         }
       } else if (vPhase === 3) {
         let slammed = 0;
@@ -3132,7 +3243,12 @@ export class EnemySystem {
             win.active = false;
             win.timer = 0;
             slammed++;
-            this.ctx.floater(win.x, win.y - 24, pick(ENEMY_COPY.windowSlammed, getLocale()), "#00f5d4");
+            this.ctx.floater(
+              win.x,
+              win.y - 24,
+              pick(ENEMY_COPY.windowSlammed, getLocale()),
+              "#00f5d4",
+            );
           }
         }
         if (slammed > 0) {
@@ -3214,7 +3330,7 @@ export class EnemySystem {
       img.setPosition(x, y);
     }
     const texH = img.texture.getSourceImage().height || 88;
-    const sc = 84 / texH;
+    const sc = 120 / texH;
     img.setScale(sc);
     img.setAlpha(0.35);
     img.clearTint();
@@ -3600,7 +3716,12 @@ export class EnemySystem {
       }
     } else if (attack === "sapling_summon") {
       synth.rootErupt();
-      this.ctx.floater(s.x, s.y - 128, pick(ENEMY_COPY.babaSaplingsUprooted, getLocale()), "#22c55e");
+      this.ctx.floater(
+        s.x,
+        s.y - 128,
+        pick(ENEMY_COPY.babaSaplingsUprooted, getLocale()),
+        "#22c55e",
+      );
     }
   }
 
@@ -4192,7 +4313,7 @@ export class EnemySystem {
       if (!this.cyberTractorSprite || !this.cyberTractorSprite.scene) {
         this.cyberTractorSprite = scene.add.image(startX, startY, "cyber_tractor");
       }
-      const scale = 96 / Math.max(1, this.cyberTractorSprite.height);
+      const scale = 124 / Math.max(1, this.cyberTractorSprite.height);
       this.cyberTractorSprite
         .setPosition(startX, startY)
         .setScale(scale)
@@ -4824,7 +4945,12 @@ export class EnemySystem {
     synth.cybertruckBrick();
     this.ctx.shakeCam(310, 0.022);
     this.ctx.sparks?.(s.x, s.y - 18, 16, [0x38bdf8, 0xfacc15, 0xff2e42], 90, 230);
-    this.ctx.floater(s.x, s.y - 102, pick(ENEMY_COPY.kadyrovRemotelyDisabled, getLocale()), "#38bdf8");
+    this.ctx.floater(
+      s.x,
+      s.y - 102,
+      pick(ENEMY_COPY.kadyrovRemotelyDisabled, getLocale()),
+      "#38bdf8",
+    );
     this.ctx.banner?.(
       "CYBERTRUCK: VZDÁLENĚ DEAKTIVOVÁNO VÝROBCEM! 5s OKNO PRO MAX DPS (+65%)!",
       "#38bdf8",
@@ -5111,7 +5237,12 @@ export class EnemySystem {
         this.ctx.sparks?.(z.x, z.y, 12, [0xef4444, 0xfacc15, 0x22c55e], 90, 210);
         if (alive && !isStealth && dashT <= 0 && Math.hypot(px - z.x, py - z.y) <= z.radius) {
           this.ctx.hurtPlayer(Math.round(14 * dmgScale), false, true);
-          this.ctx.floater(px, py - 44, pick(ENEMY_COPY.kadyrovTrafficLightFall, getLocale()), "#facc15");
+          this.ctx.floater(
+            px,
+            py - 44,
+            pick(ENEMY_COPY.kadyrovTrafficLightFall, getLocale()),
+            "#facc15",
+          );
         }
         // Burst 4 red/yellow/green traffic-light glass shards outward
         const shardColors = [0xef4444, 0xfacc15, 0x22c55e, 0xfacc15];
@@ -5226,7 +5357,12 @@ export class EnemySystem {
           const ae = this.ed(ally);
           ae.cmdBoosted = true;
           if (cheered < 3) {
-            this.ctx.floater(ally.x, ally.y - 34, pick(ENEMY_COPY.balloonHurrah, getLocale()), "#ffd60a");
+            this.ctx.floater(
+              ally.x,
+              ally.y - 34,
+              pick(ENEMY_COPY.balloonHurrah, getLocale()),
+              "#ffd60a",
+            );
             cheered++;
           }
         }
@@ -5343,7 +5479,12 @@ export class EnemySystem {
       // Morale instantly shatters across all nearby troops!
       const panicked = this.triggerFearWave(enemy.x, enemy.y, 580, 4.5, 0.55, false);
       if (panicked > 0) {
-        this.ctx.floater(enemy.x, enemy.y - 62, pick(ENEMY_COPY.balloonRun, getLocale()), "#ffd60a");
+        this.ctx.floater(
+          enemy.x,
+          enemy.y - 62,
+          pick(ENEMY_COPY.balloonRun, getLocale()),
+          "#ffd60a",
+        );
       }
 
       // Immediately swap to crisp White Flag Surrender sprite!
@@ -5498,7 +5639,7 @@ export class EnemySystem {
         .image(pos.x, pos.y, "washer")
         .setDepth(pos.y)
         .setOrigin(0.5, 0.5);
-      const sc = 64 / Math.max(1, sp.frame.height);
+      const sc = 54 / Math.max(1, sp.frame.height);
       sp.setScale(sc);
       this.vladimirWashers.push({
         active: true,
@@ -5526,7 +5667,12 @@ export class EnemySystem {
       }
       this.ctx.explode(w.x, w.y, 1.15, "vehicle");
       synth.explodeSound("vehicle", 0.9);
-      this.ctx.floater(w.x, w.y - 26, pick(ENEMY_COPY.vladimirWasherDestroyed, getLocale()), "#38bdf8");
+      this.ctx.floater(
+        w.x,
+        w.y - 26,
+        pick(ENEMY_COPY.vladimirWasherDestroyed, getLocale()),
+        "#38bdf8",
+      );
       this.ctx.spawnGem(w.x, w.y, 12);
 
       let remaining = 0;
@@ -5775,7 +5921,12 @@ export class EnemySystem {
       this.vladimirRedLine.textObj.setText(this.vladimirRedLine.label).setVisible(true);
     }
     synth.redLineBluff();
-    this.ctx.floater(s.x, s.y - 122, pick(ENEMY_COPY.vladimirRedLineFloater, getLocale()), "#ff3b5c");
+    this.ctx.floater(
+      s.x,
+      s.y - 122,
+      pick(ENEMY_COPY.vladimirRedLineFloater, getLocale()),
+      "#ff3b5c",
+    );
     return true;
   }
 
@@ -5800,7 +5951,7 @@ export class EnemySystem {
         .setDepth(3500)
         .setOrigin(0.5)
         .setVisible(false);
-      const sc = 112 / Math.max(1, tr.sprite.frame.height);
+      const sc = 124 / Math.max(1, tr.sprite.frame.height);
       tr.sprite.setScale(sc);
     }
     this.ctx.banner?.(pick(ENEMY_COPY.vladimirTractorOnWay, getLocale()), "#ffd60a");
@@ -6022,7 +6173,12 @@ export class EnemySystem {
         if (next.finished) {
           rl.active = false;
           if (rl.textObj) rl.textObj.setVisible(false);
-          this.ctx.floater(midX, midY, pick(ENEMY_COPY.vladimirNothingHappened, getLocale()), "#94a3b8");
+          this.ctx.floater(
+            midX,
+            midY,
+            pick(ENEMY_COPY.vladimirNothingHappened, getLocale()),
+            "#94a3b8",
+          );
         } else {
           rl.step = next.nextStep;
           rl.label = next.label;
@@ -6078,11 +6234,13 @@ export class EnemySystem {
             this.ctx.critFloater(vs.x, vs.y - 36, outcome.damage);
           } else {
             this.ctx.floater(
-          vs.x,
-          vs.y - 54,
-          interpolate(pick(ENEMY_COPY.vladimirTractorCrit, getLocale()), { dmg: outcome.damage }),
-          "#ffd60a",
-        );
+              vs.x,
+              vs.y - 54,
+              interpolate(pick(ENEMY_COPY.vladimirTractorCrit, getLocale()), {
+                dmg: outcome.damage,
+              }),
+              "#ffd60a",
+            );
           }
           this.damageEnemy(vs, outcome.damage, tr.vx * 0.1, 0, true);
         }
@@ -6131,7 +6289,12 @@ export class EnemySystem {
       ) {
         this.vladimirWindowSillHitCd = 0.85;
         this.ctx.hurtPlayer(Math.round(12 * this.damageScale()), false, true);
-        this.ctx.floater(px, py - 48, pick(ENEMY_COPY.vladimirOpenWindowFloater, getLocale()), "#38bdf8");
+        this.ctx.floater(
+          px,
+          py - 48,
+          pick(ENEMY_COPY.vladimirOpenWindowFloater, getLocale()),
+          "#38bdf8",
+        );
       }
     }
   }
@@ -6267,15 +6430,15 @@ export class EnemySystem {
             : kind === "catherine"
               ? Math.round(4400 * pressure)
               : kind === "babayaga"
-                ? Math.round(3750 * pressure)
+                ? Math.round(5060 * pressure)
                 : kind === "volokov"
-                  ? Math.round(3500 * pressure)
+                  ? Math.round(5600 * pressure)
                   : kind === "mech"
-                    ? Math.round(3600 * pressure)
+                    ? Math.round(4860 * pressure)
                     : kind === "prigozhin"
-                      ? Math.round(2200 * pressure)
+                      ? Math.round(3740 * pressure)
                       : kind === "boss"
-                        ? Math.round((460 + this.bossCount * 260) * pressure)
+                        ? Math.round((460 + this.bossCount * 260) * 1.8 * pressure)
                         : kind === "general"
                           ? computeGeneralHp(pressure)
                           : kind === "turtle"
@@ -6325,42 +6488,42 @@ export class EnemySystem {
                   : kind === "mech"
                     ? MECH_DISPLAY_HEIGHT
                     : kind === "prigozhin"
-                      ? 165
+                      ? 172
                       : kind === "boss"
-                        ? 134
+                        ? 168
                         : kind === "general"
-                          ? 102
+                          ? 112
                           : kind === "mtlb"
-                            ? 92
+                            ? 132
                             : kind === "turtle"
-                              ? 88
+                              ? 142
                               : kind === "bear"
-                                ? 86
+                                ? 114
                                 : kind === "bukhanka"
-                                  ? 82
+                                  ? 116
                                   : kind === "cart"
-                                    ? 78
+                                    ? 104
                                     : kind === "riot"
-                                      ? 78
+                                      ? 88
                                       : kind === "scooter"
-                                        ? 72
+                                        ? 84
                                         : kind === "cossack"
-                                          ? 72
+                                          ? 82
                                           : kind === "matryoshka"
-                                            ? 68
+                                            ? 82
                                             : kind === "matryoshka_mini"
-                                              ? 44
+                                              ? 40
                                               : kind === "sapling"
-                                                ? 68
+                                                ? 58
                                                 : kind === "kamikaze"
-                                                  ? 58
+                                                  ? 52
                                                   : kind === "dog"
-                                                    ? 66
+                                                    ? 52
                                                     : kind === "ninja"
-                                                      ? 64
+                                                      ? 82
                                                       : kind === "tiktok"
-                                                        ? 70
-                                                        : 68;
+                                                        ? 82
+                                                        : 82;
     const baseTex = KIND_TEX[kind];
     const initDir = kind === "boss" ? "l" : "r";
     const initTex = s.scene.textures.exists(`${baseTex}_${initDir}_0`)
@@ -6394,7 +6557,9 @@ export class EnemySystem {
                             ? 0.4
                             : kind === "sapling"
                               ? 0.38
-                              : 0.36,
+                              : kind === "mtlb" || kind === "turtle"
+                                ? 0.34
+                                : 0.36,
     );
     const e = this.ed(s);
     e.kind = kind;
@@ -6498,6 +6663,11 @@ export class EnemySystem {
     e.face = Math.random() < 0.5 ? -1 : 1;
     e.shoot = kind === "ninja" ? 1.1 + Math.random() * 0.8 : 0.45 + Math.random() * 0.6;
     e.hitCd = 0;
+    const isBossBirth = !isPrankBossKind(kind) && isMissionBossKind(kind, false);
+    e.entranceGraceT = isBossBirth ? BOSS_ENTRANCE_GRACE_SEC : 0;
+    e.phaseGateInvulnT = 0;
+    e.phaseGatesCrossed = 0;
+    e.rollingDmg1s = 0;
     delete e.ninjaDashCd;
     delete e.ninjaDashT;
     delete e.ninjaDashVx;
@@ -6993,7 +7163,7 @@ export class EnemySystem {
     shield.setTexture("shield");
     shield.setOrigin(0.5, 0.5);
     shield.setActive(true).setVisible(true);
-    shield.setScale(76 / Math.max(1, shield.height));
+    shield.setScale(86 / Math.max(1, shield.height));
     enemy.setData("shield", shield);
   }
 
@@ -7399,7 +7569,12 @@ export class EnemySystem {
             const dmg = computeMiniNukeDamage(dist, z.radius, this.damageScale(), mechPhase);
             if (dmg > 0) {
               this.ctx.hurtPlayer(dmg, false, true);
-              this.ctx.floater(px, py - 48, pick(ENEMY_COPY.nukeAtomicBlast, getLocale()), "#bef264");
+              this.ctx.floater(
+                px,
+                py - 48,
+                pick(ENEMY_COPY.nukeAtomicBlast, getLocale()),
+                "#bef264",
+              );
             }
           }
         }
@@ -7837,6 +8012,24 @@ export class EnemySystem {
         continue;
       }
 
+      if ((e.entranceGraceT ?? 0) > 0) {
+        e.entranceGraceT = Math.max(0, e.entranceGraceT! - dt);
+        s.setAlpha(e.entranceGraceT > 0 ? (Math.sin(timeSurvived * 22) > 0 ? 0.92 : 0.58) : 1);
+      } else if ((e.phaseGateInvulnT ?? 0) > 0) {
+        e.phaseGateInvulnT = Math.max(0, e.phaseGateInvulnT! - dt);
+        s.setAlpha(e.phaseGateInvulnT > 0 ? (Math.sin(timeSurvived * 26) > 0 ? 0.95 : 0.65) : 1);
+      } else if (s.alpha < 1 && e.kind !== "ninja") {
+        s.setAlpha(1);
+      }
+      if ((e.rollingDmg1s ?? 0) > 0) {
+        const capPerSec = getBossDpsCapPerSec({
+          maxHp: e.max,
+          isMultiTarget: isMultiTargetBossKind(e.kind),
+          isCounterplayStaggered: false,
+        });
+        e.rollingDmg1s = Math.max(0, e.rollingDmg1s! - capPerSec * dt);
+      }
+
       if (e.kind === "general") {
         if ((e.rallyFxCd ?? 0) > 0) e.rallyFxCd = Math.max(0, e.rallyFxCd! - dt);
         if ((e.rallyPulseT ?? 0) > 0) e.rallyPulseT = Math.max(0, e.rallyPulseT! - dt);
@@ -7916,7 +8109,12 @@ export class EnemySystem {
                 "#ffd60a",
               );
             } else {
-              this.ctx.floater(victim.x, victim.y - 26, pick(ENEMY_COPY.stampede, getLocale()), "#ff9e00");
+              this.ctx.floater(
+                victim.x,
+                victim.y - 26,
+                pick(ENEMY_COPY.stampede, getLocale()),
+                "#ff9e00",
+              );
             }
             this.damageEnemy(
               victim,
@@ -8007,7 +8205,12 @@ export class EnemySystem {
               } else {
                 synth.explodeSound("finale", 1.9);
                 this.ctx.shakeCam(290, 0.019);
-                this.ctx.floater(sx, sy - 58, pick(ENEMY_COPY.prigSledgeSlam, getLocale()), "#ff3333");
+                this.ctx.floater(
+                  sx,
+                  sy - 58,
+                  pick(ENEMY_COPY.prigSledgeSlam, getLocale()),
+                  "#ff3333",
+                );
                 this.ctx.explode(sx, sy, 1.95, "finale");
                 this.ctx.shockwave?.(sx, sy, 2.8, "ring_toxic");
                 const pdx = px - sx;
@@ -8043,7 +8246,12 @@ export class EnemySystem {
               } else {
                 synth.explodeSound("finale", 2.0);
                 this.ctx.shakeCam(320, 0.022);
-                this.ctx.floater(s.x, s.y - 68, pick(ENEMY_COPY.prigLeapSlam, getLocale()), "#ff0054");
+                this.ctx.floater(
+                  s.x,
+                  s.y - 68,
+                  pick(ENEMY_COPY.prigLeapSlam, getLocale()),
+                  "#ff0054",
+                );
                 this.ctx.explode(s.x, s.y, 2.05, "finale");
                 this.ctx.shockwave?.(s.x, s.y, 3.0, "ring_toxic");
                 if (Math.hypot(px - s.x, py - s.y) <= 180) {
@@ -8311,7 +8519,12 @@ export class EnemySystem {
                 ) {
                   const dmg = (pDist <= TABLE_SLAM_INNER_RADIUS ? 26 : 15) * this.damageScale();
                   this.ctx.hurtPlayer(Math.round(dmg), false, true);
-                  this.ctx.floater(px, py - 46, pick(ENEMY_COPY.mechTableShockwave, getLocale()), "#facc15");
+                  this.ctx.floater(
+                    px,
+                    py - 46,
+                    pick(ENEMY_COPY.mechTableShockwave, getLocale()),
+                    "#facc15",
+                  );
                 }
               }
             }
@@ -8352,7 +8565,12 @@ export class EnemySystem {
               }
               synth.explodeSound("shrapnel", 1.3);
               this.ctx.shakeCam(190, 0.012);
-              this.ctx.floater(s.x, s.y - 98, pick(ENEMY_COPY.mechSarmatBarrage, getLocale()), "#ff4d4d");
+              this.ctx.floater(
+                s.x,
+                s.y - 98,
+                pick(ENEMY_COPY.mechSarmatBarrage, getLocale()),
+                "#ff4d4d",
+              );
             }
           } else if (e.mechActiveAttack === "vulcan_sweep") {
             const muzzleX = s.x + e.face * 68;
@@ -8436,7 +8654,12 @@ export class EnemySystem {
               synth.explodeSound("shrapnel", 1.4);
               this.ctx.shockwave?.(s.x, s.y - 2, 3.0, "ring_nuke");
               this.ctx.shakeCam(260, 0.018);
-              this.ctx.floater(s.x, s.y - 108, pick(ENEMY_COPY.mechRedlineNova, getLocale()), "#ff2e42");
+              this.ctx.floater(
+                s.x,
+                s.y - 108,
+                pick(ENEMY_COPY.mechRedlineNova, getLocale()),
+                "#ff2e42",
+              );
             }
           } else {
             // Cooldown between attacks (accelerated by active Bunker Signal Relay Pylons)
@@ -8460,7 +8683,12 @@ export class EnemySystem {
           e.summonCd -= dt;
           if (e.summonCd <= 0) {
             e.summonCd = phase === "critical" ? 8.5 : phase === "overdrive" ? 10.0 : 12.0;
-            this.ctx.floater(s.x, s.y - 96, pick(ENEMY_COPY.mechKremlinGuard, getLocale()), "#00f5d4");
+            this.ctx.floater(
+              s.x,
+              s.y - 96,
+              pick(ENEMY_COPY.mechKremlinGuard, getLocale()),
+              "#00f5d4",
+            );
             const sAng = Math.random() * Math.PI * 2;
             this.birth(
               "bear",
@@ -8545,7 +8773,12 @@ export class EnemySystem {
           synth.katyushaBarrage();
           synth.smokePuff();
           this.ctx.shakeCam(380, 0.025);
-          this.ctx.floater(s.x, s.y - 118, pick(ENEMY_COPY.volokovOverdrive, getLocale()), "#ffd60a");
+          this.ctx.floater(
+            s.x,
+            s.y - 118,
+            pick(ENEMY_COPY.volokovOverdrive, getLocale()),
+            "#ffd60a",
+          );
           this.ctx.banner?.(
             "[!] GEN. VOLOKOV OVERDRIVE: CROSSING KATYUSHA CARPETS & THICKER SMOKE!",
             "#ffd60a",
@@ -8831,7 +9064,12 @@ export class EnemySystem {
           e.summonCd -= dt;
           if (e.summonCd <= 0) {
             e.summonCd = phase === "dismounted" ? 8.5 : phase === "overdrive" ? 9.5 : 11.5;
-            this.ctx.floater(s.x, s.y - 96, pick(ENEMY_COPY.volokovWolfPack, getLocale()), "#ffd60a");
+            this.ctx.floater(
+              s.x,
+              s.y - 96,
+              pick(ENEMY_COPY.volokovWolfPack, getLocale()),
+              "#ffd60a",
+            );
             const sAng = Math.random() * Math.PI * 2;
             this.birth(
               "scooter",
@@ -8883,7 +9121,12 @@ export class EnemySystem {
           this.ctx.shakeCam(480, 0.032);
           this.ctx.shockwave?.(s.x, s.y, 3.2, "ring_fire");
           this.ctx.sparks?.(s.x, s.y - 20, 22, [0x4ade80, 0xfacc15, 0xff5400, 0xffffff], 90, 290);
-          this.ctx.floater(s.x, s.y - 126, pick(ENEMY_COPY.babaStage2Rises, getLocale()), "#ff5400");
+          this.ctx.floater(
+            s.x,
+            s.y - 126,
+            pick(ENEMY_COPY.babaStage2Rises, getLocale()),
+            "#ff5400",
+          );
           this.ctx.comic?.(
             s.x,
             s.y - 160,
@@ -9364,7 +9607,12 @@ export class EnemySystem {
               this.birth("cossack", clamp(s.x, 140, 3460), clamp(s.y + 124, 140, 3460));
             }
             this.ctx.sparks?.(s.x, s.y + 104, 10, [0xfacc15, 0xef4444], 60, 160);
-            this.ctx.floater(s.x, s.y + 84, pick(ENEMY_COPY.catherineRusifikace, getLocale()), "#fb923c");
+            this.ctx.floater(
+              s.x,
+              s.y + 84,
+              pick(ENEMY_COPY.catherineRusifikace, getLocale()),
+              "#fb923c",
+            );
           }
         }
         e.face = px < s.x ? -1 : 1;
@@ -9530,7 +9778,12 @@ export class EnemySystem {
           if (e.kadyrovCybertruckTrappedT <= 0) {
             e.kadyrovCybertruckActive = false;
             this.applyKadyrovHitboxAndSprite(s, e);
-            this.ctx.floater(s.x, s.y - 92, pick(ENEMY_COPY.kadyrovExitedTruck, getLocale()), "#ffd60a");
+            this.ctx.floater(
+              s.x,
+              s.y - 92,
+              pick(ENEMY_COPY.kadyrovExitedTruck, getLocale()),
+              "#ffd60a",
+            );
           }
         } else if ((e.kadyrovMedalPauseT ?? 0) > 0) {
           // Ceremonial Self-Medaling pause
@@ -9932,7 +10185,12 @@ export class EnemySystem {
                 (e.vladimirWasherRespawnCd ?? VLADIMIR_WASHER_RESPAWN_SEC) - dt;
               if (e.vladimirWasherRespawnCd <= 0) {
                 this.initVladimirWashers(s.x, s.y);
-                this.ctx.floater(s.x, s.y - 115, pick(ENEMY_COPY.vladimirNewWashers, getLocale()), "#38bdf8");
+                this.ctx.floater(
+                  s.x,
+                  s.y - 115,
+                  pick(ENEMY_COPY.vladimirNewWashers, getLocale()),
+                  "#38bdf8",
+                );
               }
             }
 
@@ -9963,7 +10221,12 @@ export class EnemySystem {
                 if (pBody) {
                   pBody.setVelocity(sweep.pushX * 360, sweep.pushY * 360);
                 }
-                this.ctx.floater(px, py - 46, pick(ENEMY_COPY.vladimirLongTableHit, getLocale()), "#ffe66d");
+                this.ctx.floater(
+                  px,
+                  py - 46,
+                  pick(ENEMY_COPY.vladimirLongTableHit, getLocale()),
+                  "#ffe66d",
+                );
               }
             }
 
@@ -10078,7 +10341,12 @@ export class EnemySystem {
                 e.vladimirBearDashLeft = VLADIMIR_BEAR_DASH_DURATION_SEC;
                 e.vladimirBearDashCd = 3.6;
                 synth.siren();
-                this.ctx.floater(s.x, s.y - 118, pick(ENEMY_COPY.vladimirBearAttacks, getLocale()), "#ff5400");
+                this.ctx.floater(
+                  s.x,
+                  s.y - 118,
+                  pick(ENEMY_COPY.vladimirBearAttacks, getLocale()),
+                  "#ff5400",
+                );
               }
             } else {
               const spd = getVladimirMoveSpeed({
@@ -10115,7 +10383,12 @@ export class EnemySystem {
               vx = realBeh.vxDir * spd;
               vy = realBeh.vyDir * spd;
               if (Math.random() < 0.03) {
-                this.ctx.floater(s.x, s.y - 64, pick(ENEMY_COPY.vladimirBackingAway, getLocale()), "#38bdf8");
+                this.ctx.floater(
+                  s.x,
+                  s.y - 64,
+                  pick(ENEMY_COPY.vladimirBackingAway, getLocale()),
+                  "#38bdf8",
+                );
               }
             } else {
               const orbitAng = Math.atan2(1800 - s.y, 1800 - s.x) + 0.9;
@@ -10287,7 +10560,12 @@ export class EnemySystem {
             this.birth("conscript", clamp(s.x - 24, 140, 3460), clamp(s.y + 18, 140, 3460));
             this.birth("conscript", clamp(s.x + 24, 140, 3460), clamp(s.y + 18, 140, 3460));
             this.birth("riot", clamp(s.x, 140, 3460), clamp(s.y + 24, 140, 3460));
-            this.ctx.floater(s.x, s.y - 36, pick(ENEMY_COPY.bukhankaDeployed, getLocale()), "#fbbf24");
+            this.ctx.floater(
+              s.x,
+              s.y - 36,
+              pick(ENEMY_COPY.bukhankaDeployed, getLocale()),
+              "#fbbf24",
+            );
           }
         } else {
           if (
@@ -10396,7 +10674,12 @@ export class EnemySystem {
             if (pBody) {
               pBody.setVelocity(Math.cos(pushAng) * 240, Math.sin(pushAng) * 240);
             }
-            this.ctx.floater(s.x, s.y - 32, pick(ENEMY_COPY.selfiePoseDodge, getLocale()), "#38bdf8");
+            this.ctx.floater(
+              s.x,
+              s.y - 32,
+              pick(ENEMY_COPY.selfiePoseDodge, getLocale()),
+              "#38bdf8",
+            );
           }
         } else if ((e.roleWindupT ?? 0) > 0) {
           e.roleWindupT = Math.max(0, e.roleWindupT! - dt);
@@ -10609,7 +10892,12 @@ export class EnemySystem {
 
           if (e.missionTarget && !e.enraged && e.hp > 0 && e.hp <= e.max * 0.5) {
             e.enraged = true;
-            this.ctx.floater(s.x, s.y - 76, pick(ENEMY_COPY.generalProtectMedals, getLocale()), "#ff6b6b");
+            this.ctx.floater(
+              s.x,
+              s.y - 76,
+              pick(ENEMY_COPY.generalProtectMedals, getLocale()),
+              "#ff6b6b",
+            );
           }
 
           if ((e.generalChargeWindup ?? 0) > 0) {
@@ -10618,7 +10906,12 @@ export class EnemySystem {
             vy = Math.sin(e.aim) * e.speed * 0.25;
             if (e.generalChargeWindup <= 0) {
               e.generalChargeLeft = GENERAL_T3_CHARGE_DURATION_SEC;
-              this.ctx.floater(s.x, s.y - 74, pick(ENEMY_COPY.generalMyAppliance, getLocale()), "#00f5d4");
+              this.ctx.floater(
+                s.x,
+                s.y - 74,
+                pick(ENEMY_COPY.generalMyAppliance, getLocale()),
+                "#00f5d4",
+              );
             }
           } else if ((e.generalChargeLeft ?? 0) > 0) {
             e.generalChargeLeft = Math.max(0, e.generalChargeLeft! - dt);
@@ -12671,7 +12964,12 @@ export class EnemySystem {
     ) {
       if (e.hitCd <= 0) {
         e.hitCd = 1.1;
-        this.ctx.floater(enemy.x, enemy.y - 54, pick(ENEMY_COPY.flannelSabotage, getLocale()), "#ffd60a");
+        this.ctx.floater(
+          enemy.x,
+          enemy.y - 54,
+          pick(ENEMY_COPY.flannelSabotage, getLocale()),
+          "#ffd60a",
+        );
         this.damageEnemy(enemy, 155 * this.pressure());
         if (this.ctx.shockwave) this.ctx.shockwave(enemy.x, enemy.y, 2.5);
         this.ctx.shakeCam(210, 0.016);
@@ -12682,7 +12980,12 @@ export class EnemySystem {
     if (e.kind === "prigozhin" && isStealth) {
       if (e.hitCd <= 0) {
         e.hitCd = 1.1;
-        this.ctx.floater(enemy.x, enemy.y - 45, pick(ENEMY_COPY.flannelStrike, getLocale()), "#ffd60a");
+        this.ctx.floater(
+          enemy.x,
+          enemy.y - 45,
+          pick(ENEMY_COPY.flannelStrike, getLocale()),
+          "#ffd60a",
+        );
         this.damageEnemy(enemy, 160 * this.pressure());
         if (this.ctx.shockwave) this.ctx.shockwave(enemy.x, enemy.y, 2.2);
         this.ctx.shakeCam(200, 0.015);
@@ -12692,12 +12995,18 @@ export class EnemySystem {
 
     if (e.kind === "boss" && isStealth) {
       if (e.hitCd > 0) return;
+      if ((e.entranceGraceT ?? 0) > 0 || (e.phaseGateInvulnT ?? 0) > 0) return;
       e.hitCd = 0.9;
       const res = computeBossPunctureResult(e.hp, e.max);
       if (res.popped) {
         this.popBoss(enemy);
       } else {
-        this.ctx.floater(enemy.x, enemy.y - 46, pick(ENEMY_COPY.s400Punctured, getLocale()), "#00f5d4");
+        this.ctx.floater(
+          enemy.x,
+          enemy.y - 46,
+          pick(ENEMY_COPY.s400Punctured, getLocale()),
+          "#00f5d4",
+        );
         synth.pop();
         this.ctx.puff?.(enemy.x, enemy.y - 16, "smoke", 0.65, enemy.y + 4);
         if (this.ctx.shockwave) this.ctx.shockwave(enemy.x, enemy.y, 2.2, "ring_flannel");
@@ -12729,6 +13038,7 @@ export class EnemySystem {
     }
 
     if (e.hitCd > 0) return;
+    if ((e.entranceGraceT ?? 0) > 0 || (e.phaseGateInvulnT ?? 0) > 0) return;
 
     if (e.kind === "dog" || e.kind === "ninja") {
       if (dashT > 0) return;
@@ -12784,9 +13094,19 @@ export class EnemySystem {
     kx = 0,
     ky = 0,
     covertCrit = false,
+    options?: { bypassGates?: boolean },
   ) {
     if (!enemy.active) return;
     const e = this.ed(enemy);
+    const isGatedBoss = this.isMissionBossSprite(e) && !options?.bypassGates;
+    if (isGatedBoss) {
+      if ((e.entranceGraceT ?? 0) > 0 || (e.phaseGateInvulnT ?? 0) > 0) {
+        return;
+      }
+      if (!this.isEnemyVisibleOnScreen(enemy)) {
+        return;
+      }
+    }
     if (e.kind === "balloon_tank") {
       this.applyBalloonTankHit(enemy, amount, false);
       return;
@@ -12816,13 +13136,13 @@ export class EnemySystem {
         this.killEnemy(enemy, true, true);
       } else {
         this.ctx.floater(
-        enemy.x,
-        enemy.y - 34,
-        interpolate(pick(ENEMY_COPY.vladimirCloneHits, getLocale()), {
-          hits: e.vladimirCloneHitsLeft ?? 0,
-        }),
-        "#94a3b8",
-      );
+          enemy.x,
+          enemy.y - 34,
+          interpolate(pick(ENEMY_COPY.vladimirCloneHits, getLocale()), {
+            hits: e.vladimirCloneHitsLeft ?? 0,
+          }),
+          "#94a3b8",
+        );
       }
       return;
     }
@@ -12878,6 +13198,7 @@ export class EnemySystem {
     const crit = computeCritProfile(
       this.ctx.isAmbushActive() || this.ctx.getDashT() > 0,
       covertCrit,
+      this.ctx.getOpticsRank?.() ?? 0,
     );
     let isCrit = Math.random() < crit.chance;
     let finalDmg = (isCrit ? amount * crit.multiplier : amount) * vulnMul;
@@ -12891,7 +13212,12 @@ export class EnemySystem {
         hologramActiveAndUnrevealed: Boolean(e.kadyrovHologramActive && !e.kadyrovHologramRevealed),
       });
       if (kEval.blockedByHologram) {
-        this.ctx.floater(enemy.x, enemy.y - 62, pick(ENEMY_COPY.kadyrovHologramFound, getLocale()), "#22c55e");
+        this.ctx.floater(
+          enemy.x,
+          enemy.y - 62,
+          pick(ENEMY_COPY.kadyrovHologramFound, getLocale()),
+          "#22c55e",
+        );
         return;
       }
       if (kEval.poppedEgoShield) {
@@ -12934,15 +13260,64 @@ export class EnemySystem {
       }
     }
 
+    if (isGatedBoss) {
+      const isCounterplayStaggered =
+        (e.generalStaggerT ?? 0) > 0 ||
+        (e.s400StaggerT ?? 0) > 0 ||
+        (e.s400HoseSeveredT ?? 0) > 0 ||
+        (e.prigozhinStaggerT ?? 0) > 0 ||
+        (e.mechStaggerT ?? 0) > 0 ||
+        (e.volokovStaggerT ?? 0) > 0 ||
+        (e.babaStaggerT ?? 0) > 0 ||
+        (e.catherineStunT ?? 0) > 0 ||
+        (e.catherineGearExposeT ?? 0) > 0 ||
+        (e.kadyrovCybertruckTrappedT ?? 0) > 0 ||
+        (e.kadyrovPradaSlipT ?? 0) > 0 ||
+        (e.vladimirStunT ?? 0) > 0;
+      finalDmg = applyBossBurstDampening({
+        rawDamage: finalDmg,
+        maxHp: e.max,
+        rollingDamage1s: e.rollingDmg1s ?? 0,
+        isMultiTarget: isMultiTargetBossKind(e.kind),
+        isCounterplayStaggered,
+      });
+      const thresholds = getBossPhaseThresholds(e.kind);
+      const gateResult = clampDamageToPhaseGate({
+        currentHp: e.hp,
+        damage: finalDmg,
+        maxHp: e.max,
+        thresholds,
+        crossedCount: e.phaseGatesCrossed ?? 0,
+      });
+      finalDmg = gateResult.appliedDamage;
+      e.rollingDmg1s = (e.rollingDmg1s ?? 0) + finalDmg;
+      if (gateResult.triggeredGate) {
+        e.phaseGatesCrossed = gateResult.nextCrossedCount;
+        e.phaseGateInvulnT = BOSS_PHASE_GATE_INVULN_SEC;
+        this.ctx.clearHostileBulletsInRadius?.(enemy.x, enemy.y, 900);
+        this.ctx.shakeCam(220, 0.012);
+      }
+    }
+
     const prevHp = e.hp;
     e.hp -= finalDmg;
     const isVeh =
       e.kind === "turtle" || e.kind === "mtlb" || e.kind === "bukhanka" || e.kind === "cart";
     if (isVeh && prevHp >= e.max * 0.5 && e.hp > 0 && e.hp < e.max * 0.5) {
-      this.ctx.floater(enemy.x, enemy.y - 34, pick(ENEMY_COPY.copeCageBreached, getLocale()), "#ff5400");
+      this.ctx.floater(
+        enemy.x,
+        enemy.y - 34,
+        pick(ENEMY_COPY.copeCageBreached, getLocale()),
+        "#ff5400",
+      );
       this.ctx.puff?.(enemy.x, enemy.y - 12, "smoke", 0.55, enemy.y + 2);
     } else if (e.kind === "general" && prevHp >= e.max * 0.5 && e.hp > 0 && e.hp < e.max * 0.5) {
-      this.ctx.floater(enemy.x, enemy.y - 44, pick(ENEMY_COPY.medalsScattered, getLocale()), "#facc15");
+      this.ctx.floater(
+        enemy.x,
+        enemy.y - 44,
+        pick(ENEMY_COPY.medalsScattered, getLocale()),
+        "#facc15",
+      );
     } else if (e.kind === "bear" && prevHp >= e.max * 0.5 && e.hp > 0 && e.hp < e.max * 0.5) {
       this.ctx.floater(enemy.x, enemy.y - 38, pick(ENEMY_COPY.holdOnMisha, getLocale()), "#fb923c");
     }
@@ -13447,7 +13822,12 @@ export class EnemySystem {
           ik !== "vladimir"
         ) {
           if (retreatFloaters < 10) {
-            this.ctx.floater(inv.x, inv.y - 20, pick(ENEMY_COPY.retreatFloater, getLocale()), "#ffffff");
+            this.ctx.floater(
+              inv.x,
+              inv.y - 20,
+              pick(ENEMY_COPY.retreatFloater, getLocale()),
+              "#ffffff",
+            );
             retreatFloaters++;
           }
           this.killEnemy(inv, false, true);

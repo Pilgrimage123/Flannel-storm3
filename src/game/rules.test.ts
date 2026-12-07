@@ -7,6 +7,7 @@ import {
   canEnterStealth,
   canGeneralRallyEnemy,
   canReceiveGeneralCommand,
+  canRerollUpgradeOffers,
   computeAmbushLureBonus,
   computeBossPunctureResult,
   computeCritProfile,
@@ -28,6 +29,7 @@ import {
   HARDCORE_BASE_BATTERY,
   HARDCORE_BASE_HP,
   HARDCORE_BASE_RECHARGE,
+  isCovertWeapon,
   isRiotFrontBlock,
   nextXpNeed,
   POST_HIT_INVULN_SEC,
@@ -168,21 +170,47 @@ describe("game rules", () => {
     assert.equal(isRiotFrontBlock(0, 100, 0), true);
   });
 
-  it("guarantees a new weapon offer early on, rolls up to 3 unmaxed offers, and falls back to Field Rations when maxed", () => {
-    const offers = rollUpgradeOffers(
-      { bren: 1 },
-      { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 },
-      () => 0.99,
-    );
+  it("guarantees a new weapon offer early on, rolls up to 3 unmaxed offers, and falls back to 3-card Veteran Requisition when maxed", () => {
+    const zeroPassives = {
+      lumberjack: 0,
+      pilsner: 0,
+      nafo: 0,
+      ghost: 0,
+      optics: 0,
+      logistics: 0,
+    };
+    const offers = rollUpgradeOffers({ bren: 1 }, zeroPassives, () => 0.99);
     assert.equal(offers.length, 3);
     assert.ok(
       offers.some((o) => o.kind === "weapon" && o.rank === 1),
       "Early build with <3 weapons must always include at least one brand-new weapon",
     );
-    assert.equal(
-      areAllUpgradesMaxed({ bren: 1 }, { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 }),
-      false,
-    );
+    assert.equal(areAllUpgradesMaxed({ bren: 1 }, zeroPassives), false);
+
+    const maxWeapons = Object.fromEntries(WEAPONS.map((w) => [w.id, WEAPON_MAX_RANK]));
+    const maxPassives = Object.fromEntries(
+      PASSIVES.map((p) => [p.id, PASSIVE_MAX_RANK]),
+    ) as typeof zeroPassives;
+    assert.equal(areAllUpgradesMaxed(maxWeapons, maxPassives), true);
+    const maxedOffers = rollUpgradeOffers(maxWeapons, maxPassives);
+    assert.equal(maxedOffers.length, 3);
+    assert.ok(maxedOffers.every((o) => o.kind === "overflow"));
+    assert.equal(new Set(maxedOffers.map((o) => o.id)).size, 3);
+  });
+
+  it("steepens XP curve gently after level 15 while keeping levels 1-15 unchanged", () => {
+    // Levels 1-15 follow base formula: round(12 + L*11 + floor(L^2 * 0.9))
+    assert.equal(nextXpNeed(1), 23);
+    assert.equal(nextXpNeed(15), 12 + 15 * 11 + Math.floor(225 * 0.9));
+    // Level 16+ adds gentle quadratic ramp
+    assert.ok(nextXpNeed(20) > 12 + 20 * 11 + Math.floor(400 * 0.9));
+    assert.ok(nextXpNeed(30) > nextXpNeed(20));
+  });
+
+  it("classifies new weapons covert status and gates rerolls when pool has no alternatives", () => {
+    assert.equal(isCovertWeapon("knife"), true);
+    assert.equal(isCovertWeapon("spy"), true);
+    assert.equal(isCovertWeapon("flagpole"), false);
 
     const maxWeapons = Object.fromEntries(WEAPONS.map((w) => [w.id, WEAPON_MAX_RANK]));
     const maxPassives = Object.fromEntries(PASSIVES.map((p) => [p.id, PASSIVE_MAX_RANK])) as {
@@ -190,11 +218,35 @@ describe("game rules", () => {
       pilsner: number;
       nafo: number;
       ghost: number;
+      optics: number;
+      logistics: number;
     };
-    assert.equal(areAllUpgradesMaxed(maxWeapons, maxPassives), true);
-    const maxedOffers = rollUpgradeOffers(maxWeapons, maxPassives);
-    assert.equal(maxedOffers.length, 1);
-    assert.equal(maxedOffers[0]?.name, "Field Rations");
+    // 4 Veteran Requisition cards > 3 offered -> reroll allowed
+    assert.equal(canRerollUpgradeOffers(maxWeapons, maxPassives, 3), true);
+
+    // Only 2 core upgrades left -> 2 <= 2 -> reroll disabled
+    const almostMaxWeapons = { ...maxWeapons, flagpole: WEAPON_MAX_RANK - 1 };
+    const almostMaxPassives = { ...maxPassives, optics: PASSIVE_MAX_RANK - 1 };
+    assert.equal(canRerollUpgradeOffers(almostMaxWeapons, almostMaxPassives, 2), false);
+
+    // Anti-duplicate reroll in Veteran Requisition returns a different 3-card set
+    const first = rollUpgradeOffers(maxWeapons, maxPassives, () => 0.1);
+    const second = rollUpgradeOffers(
+      maxWeapons,
+      maxPassives,
+      () => 0.85,
+      "en",
+      first.map((o) => o.id),
+    );
+    const firstKey = first
+      .map((o) => o.id)
+      .sort()
+      .join(",");
+    const secondKey = second
+      .map((o) => o.id)
+      .sort()
+      .join(",");
+    assert.notEqual(secondKey, firstKey);
   });
 
   it("defines complete Russian army parody uniform and vehicle specs and alternates animation and <50% HP damage frames", () => {

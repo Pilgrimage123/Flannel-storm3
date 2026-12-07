@@ -6,12 +6,13 @@ import { getLocale, pick } from "../i18n";
 import { LOOT_COPY } from "../i18n/gameplay";
 import {
   areAllUpgradesMaxed,
+  canRerollUpgradeOffers,
   HARDCORE_BASE_HP,
   nextXpNeed,
   PILSNER_RAGE_SEC,
   rollUpgradeOffers,
 } from "../rules";
-import type { PassiveId, UpgradeId, UpgradeOffer, WeaponId } from "../types";
+import type { OverflowUpgradeId, PassiveId, UpgradeId, UpgradeOffer, WeaponId } from "../types";
 
 export interface LootContext {
   player: Phaser.Physics.Arcade.Sprite;
@@ -73,7 +74,18 @@ export class LootSystem {
   dogTags = 0;
   choosing = false;
   rerolls = 2;
-  ranks: Record<PassiveId, number> = { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 };
+  ranks: Record<PassiveId, number> = {
+    lumberjack: 0,
+    pilsner: 0,
+    nafo: 0,
+    ghost: 0,
+    optics: 0,
+    logistics: 0,
+  };
+  vetMunitionsCount = 0;
+  vetLoaderCount = 0;
+  vetVestCount = 0;
+  private lastOfferIds: UpgradeId[] = [];
   private brickT = 0;
   private vacuumT = 0;
 
@@ -90,7 +102,18 @@ export class LootSystem {
     this.dogTags = 0;
     this.choosing = false;
     this.rerolls = 2;
-    this.ranks = { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 };
+    this.ranks = {
+      lumberjack: 0,
+      pilsner: 0,
+      nafo: 0,
+      ghost: 0,
+      optics: 0,
+      logistics: 0,
+    };
+    this.vetMunitionsCount = 0;
+    this.vetLoaderCount = 0;
+    this.vetVestCount = 0;
+    this.lastOfferIds = [];
     this.brickT = 0;
     this.vacuumT = 0;
     if (this.dog?.scene) {
@@ -268,6 +291,19 @@ export class LootSystem {
     if (this.xp >= this.xpNeed && !this.choosing) this.openLevel();
   }
 
+  getVetDamageMul(): number {
+    return 1 + this.vetMunitionsCount * 0.06;
+  }
+
+  getVetRateMul(): number {
+    return 1 + Math.min(0.5, this.vetLoaderCount * 0.05);
+  }
+
+  getCanReroll(): boolean {
+    if (!this.choosing || this.rerolls <= 0) return false;
+    return canRerollUpgradeOffers(this.weaponLevelMap(), this.ranks, this.lastOfferIds.length || 3);
+  }
+
   private openLevel() {
     if (!this.ctx.isAlive() || this.choosing) return;
     if (this.xp < this.xpNeed) return;
@@ -278,16 +314,19 @@ export class LootSystem {
     this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 9));
     this.choosing = true;
     const offers = this.rollOffers();
+    this.lastOfferIds = offers.map((o) => o.id);
     synth.level();
     bus.emit("trigger-level-up", offers);
+    this.ctx.pushStats();
     this.ctx.pauseGame();
   }
 
   reroll(): UpgradeOffer[] | null {
-    if (this.rerolls <= 0) return null;
+    if (!this.getCanReroll()) return null;
     this.rerolls -= 1;
     synth.reroll();
-    const offers = this.rollOffers();
+    const offers = this.rollOffers(this.lastOfferIds);
+    this.lastOfferIds = offers.map((o) => o.id);
     bus.emit("trigger-level-up", offers);
     this.ctx.pushStats();
     return offers;
@@ -301,22 +340,49 @@ export class LootSystem {
     return map;
   }
 
-  rollOffers(): UpgradeOffer[] {
-    return rollUpgradeOffers(this.weaponLevelMap(), this.ranks);
+  rollOffers(previousIds?: readonly UpgradeId[]): UpgradeOffer[] {
+    return rollUpgradeOffers(
+      this.weaponLevelMap(),
+      this.ranks,
+      Math.random,
+      getLocale(),
+      previousIds,
+    );
   }
 
   pickUpgrade(id: UpgradeId) {
     if (!this.choosing) return;
     const isAllMaxed = areAllUpgradesMaxed(this.weaponLevelMap(), this.ranks);
     if (isAllMaxed) {
-      this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 35));
-      this.ctx.triggerBeerRage(3.5);
-      this.ctx.banner(pick(LOOT_COPY.fieldRationsBanner, getLocale()), "#ffd60a");
+      const ovId = id as OverflowUpgradeId;
+      if (ovId === "vet_munitions") {
+        this.vetMunitionsCount += 1;
+        this.ctx.banner("NATO MUNITIONS (+6% DMG)", "#ffd60a");
+      } else if (ovId === "vet_loader") {
+        this.vetLoaderCount += 1;
+        this.ctx.banner("OVERCLOCKED LOADER (+5% RATE)", "#ffd60a");
+      } else if (ovId === "vet_vest") {
+        this.vetVestCount += 1;
+        this.ctx.setMaxHp(this.ctx.getMaxHp() + 15);
+        this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 15));
+        this.ctx.banner("TACTICAL VEST (+15 MAX HP)", "#ffd60a");
+      } else {
+        this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 35));
+        this.ctx.triggerBeerRage(3.5);
+        this.ctx.banner(pick(LOOT_COPY.fieldRationsBanner, getLocale()), "#ffd60a");
+      }
     } else {
       const weapon = WEAPONS.find((w) => w.id === id);
       if (weapon) {
         this.ctx.upgradeWeapon(weapon.id);
-      } else if (id === "lumberjack" || id === "pilsner" || id === "nafo" || id === "ghost") {
+      } else if (
+        id === "lumberjack" ||
+        id === "pilsner" ||
+        id === "nafo" ||
+        id === "ghost" ||
+        id === "optics" ||
+        id === "logistics"
+      ) {
         const pid = id as PassiveId;
         if (this.ranks[pid] < PASSIVE_MAX_RANK) {
           this.ranks[pid] += 1;
@@ -343,11 +409,14 @@ export class LootSystem {
       this.xpNeed = nextXpNeed(this.level);
       if (this.level % 4 === 0) this.rerolls += 1;
       this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 7));
+      const nextOffers = this.rollOffers();
+      this.lastOfferIds = nextOffers.map((o) => o.id);
       this.ctx.pushStats();
-      bus.emit("trigger-level-up", this.rollOffers());
+      bus.emit("trigger-level-up", nextOffers);
       synth.level();
       return;
     }
+    this.lastOfferIds = [];
     this.choosing = false;
     bus.emit("level-clear", null);
     this.ctx.resumeGame();

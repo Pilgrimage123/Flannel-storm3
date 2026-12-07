@@ -1042,12 +1042,17 @@ export const APP_UI_COPY = {
     drone: { en: "FPV", cs: "FPV", uk: "FPV" },
     moto: { en: "BMW GS", cs: "BMW GS", uk: "BMW GS" },
     mlrs: { en: "RM-70", cs: "RM-70", uk: "RM-70" },
+    knife: { en: "RAMBO", cs: "RAMBO", uk: "РЕМБО" },
+    spy: { en: "SPY", cs: "ŠPION", uk: "ШПИГУН" },
+    flagpole: { en: "FLAG", cs: "ŽERĎ", uk: "ШТАНД" },
   } satisfies Record<WeaponId, Localized>,
   passiveShort: {
     lumberjack: { en: "HP+", cs: "HP+", uk: "HP+" },
     pilsner: { en: "BAT+", cs: "BAT+", uk: "БАТ+" },
     nafo: { en: "SHIBA", cs: "ŠIBA", uk: "ШІБА" },
     ghost: { en: "GHOST", cs: "DUCH", uk: "ПРИВИД" },
+    optics: { en: "OPTICS", cs: "OPTIKA", uk: "ОПТИКА" },
+    logistics: { en: "LOGIST", cs: "LOGIST", uk: "ЛОГІСТ" },
   } satisfies Record<PassiveId, Localized>,
   passiveTierPrefix: { en: "T", cs: "Ú", uk: "Р" },
 } as const;

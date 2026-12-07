@@ -529,14 +529,14 @@ export function generateTerrainBlueprint(
   }> = [
     // Near Central Crossroads (visible right after deployment!)
     { kind: "checkpoint", x: 1520, y: 1690, solid: true, destructible: true, hp: 55, h: 92 },
-    { kind: "tractor", x: 2110, y: 1640, solid: true, destructible: false, hp: 999, h: 108 },
+    { kind: "tractor", x: 2110, y: 1640, solid: true, destructible: false, hp: 999, h: 120 },
     { kind: "sunflower_patch", x: 1590, y: 1990, solid: false, destructible: false, hp: 0, h: 86 },
     { kind: "hay_bales", x: 2040, y: 2030, solid: true, destructible: true, hp: 45, h: 78 },
     { kind: "bunker", x: 1710, y: 1410, solid: true, destructible: false, hp: 999, h: 116 },
 
     // Northwest Golden Sunflower Collective
-    { kind: "tractor", x: 740, y: 820, solid: true, destructible: false, hp: 999, h: 112 },
-    { kind: "tractor", x: 1140, y: 980, solid: true, destructible: false, hp: 999, h: 108 },
+    { kind: "tractor", x: 740, y: 820, solid: true, destructible: false, hp: 999, h: 120 },
+    { kind: "tractor", x: 1140, y: 980, solid: true, destructible: false, hp: 999, h: 120 },
     { kind: "church", x: 640, y: 580, solid: true, destructible: false, hp: 999, h: 156 },
     { kind: "hay_bales", x: 920, y: 690, solid: true, destructible: true, hp: 45, h: 80 },
     { kind: "hay_bales", x: 620, y: 1040, solid: true, destructible: true, hp: 45, h: 80 },
@@ -556,7 +556,7 @@ export function generateTerrainBlueprint(
     // Southeast Cope-Cage & Radar Boneyard
     { kind: "ruin", x: 2680, y: 2660, solid: true, destructible: false, hp: 999, h: 136 },
     { kind: "bunker", x: 2940, y: 2820, solid: true, destructible: false, hp: 999, h: 118 },
-    { kind: "tractor", x: 2420, y: 2860, solid: true, destructible: false, hp: 999, h: 110 },
+    { kind: "tractor", x: 2420, y: 2860, solid: true, destructible: false, hp: 999, h: 120 },
     { kind: "checkpoint", x: 2820, y: 2440, solid: true, destructible: true, hp: 55, h: 92 },
   ];
 
@@ -646,7 +646,7 @@ export function generateTerrainBlueprint(
             : kind === "bunker"
               ? 116
               : kind === "tractor"
-                ? 108
+                ? 120
                 : kind === "checkpoint"
                   ? 90
                   : kind === "sunflower_patch"

@@ -676,6 +676,7 @@ export class GameScene extends Phaser.Scene {
           return cleared;
         },
         getLumberjackRank: () => this.lootSystem.ranks.lumberjack,
+        getOpticsRank: () => this.lootSystem.ranks.optics,
         onIgniteFlame: (x, y) => {
           const mlrsLv = Math.max(1, this.weaponSystem.wlevel("mlrs"));
           this.weaponSystem.spawnFlamePatch(x, y, 48, (26 + mlrsLv * 6) * this.dmgMul(), 2.2, 1.05);
@@ -846,8 +847,27 @@ export class GameScene extends Phaser.Scene {
       findClusterTarget: () => this.enemySystem.findClusterTarget(this.player.x, this.player.y),
       getRandomLivingEnemy: () => {
         const list = this.enemySystem.living();
-        return list.length ? list[Math.floor(Math.random() * list.length)]! : null;
+        if (!list.length) return null;
+        for (let tries = 0; tries < 6; tries++) {
+          const cand = list[Math.floor(Math.random() * list.length)]!;
+          const e = this.enemySystem.ed(cand);
+          if (
+            !this.enemySystem.isMissionBossSprite(e) ||
+            this.enemySystem.isEnemyVisibleOnScreen(cand)
+          ) {
+            return cand;
+          }
+        }
+        return null;
       },
+      getLivingEnemies: () => this.enemySystem.living(),
+      getEnemyCombatInfo: (enemy) => this.enemySystem.getEnemyCombatInfo(enemy),
+      damageEnemy: (enemy, dmg, kx, ky, covertCrit) =>
+        this.enemySystem.damageEnemy(enemy, dmg, kx, ky, covertCrit),
+      stunEnemy: (enemy, sec) => this.enemySystem.stunRegularEnemy(enemy, sec),
+      floater: (x, y, text, color, scale) => this.fxSystem.floater(x, y, text, color, scale),
+      drawMeleeArc: (x, y, angle, arcRad, radius, color, isStab) =>
+        this.drawMeleeArcFx(x, y, angle, arcRad, radius, color, isStab),
       delayedCall: (delay, cb) => {
         this.time.delayedCall(delay, cb);
       },
@@ -1619,7 +1639,7 @@ export class GameScene extends Phaser.Scene {
       damageBoss: (amount: number) => {
         const primary = this.enemySystem.getPrimaryTargetSprite();
         if (primary?.active) {
-          this.enemySystem.damageEnemy(primary, amount);
+          this.enemySystem.damageEnemy(primary, amount, 0, 0, false, { bypassGates: true });
         } else {
           const living = [...this.enemySystem.living()];
           for (const s of living) {
@@ -1637,7 +1657,7 @@ export class GameScene extends Phaser.Scene {
               e.kind === "balloon_tank" ||
               e.kind === "vladimir"
             ) {
-              this.enemySystem.damageEnemy(s, amount);
+              this.enemySystem.damageEnemy(s, amount, 0, 0, false, { bypassGates: true });
               break;
             }
           }
@@ -2291,7 +2311,13 @@ export class GameScene extends Phaser.Scene {
     });
     this.ghostTridentDropCd = GHOST_TRIDENT_DROP_COOLDOWN_SEC;
     this.fxSystem.sparks(sx, sy, 14, [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff], 65, 190);
-    this.fxSystem.floater(sx, sy - 28, pick(SCENE_COPY.wingedTridentFloater, getLocale()), "#38bdf8", 1.1);
+    this.fxSystem.floater(
+      sx,
+      sy - 28,
+      pick(SCENE_COPY.wingedTridentFloater, getLocale()),
+      "#38bdf8",
+      1.1,
+    );
   }
 
   private tickGhostTridents(dt: number) {
@@ -2470,6 +2496,14 @@ export class GameScene extends Phaser.Scene {
       if (!s.active) continue;
       const e = this.enemySystem.ed(s);
       if (isGhostProtectedBossKind(e.kind, e.missionTarget)) {
+        if (
+          this.enemySystem.isMissionBossSprite(e) &&
+          (!this.enemySystem.isEnemyVisibleOnScreen(s) ||
+            (e.entranceGraceT ?? 0) > 0 ||
+            (e.phaseGateInvulnT ?? 0) > 0)
+        ) {
+          continue;
+        }
         const bossDmg = computeGhostBossStrikeDamage(e.kind, e.max, this.ghostStrikeRank);
         this.enemySystem.damageEnemy(s, bossDmg, 0, 0, true);
         this.fxSystem.sparks(s.x, s.y, 16, [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff], 85, 240);
@@ -2948,7 +2982,12 @@ export class GameScene extends Phaser.Scene {
     synth.fanfare();
     this.shakeCam(210, 0.013);
     const flagLoc = getLocale();
-    this.fxSystem.comic(flag.x, flag.y - 58, pick(SCENE_COPY.sectorLiberatedFloater, flagLoc), "#ffd60a");
+    this.fxSystem.comic(
+      flag.x,
+      flag.y - 58,
+      pick(SCENE_COPY.sectorLiberatedFloater, flagLoc),
+      "#ffd60a",
+    );
     this.fxSystem.banner(
       this.player.x,
       this.player.y,
@@ -3965,7 +4004,7 @@ export class GameScene extends Phaser.Scene {
     const golden =
       this.lootSystem.level >= 6 || this.weaponSystem.weapons.some((w) => w.level >= 3);
     this.decoy.enableBody(true, this.player.x, this.player.y, true, true);
-    this.dress(this.decoy, golden ? "toilet" : "washer", 74, 0.42);
+    this.dress(this.decoy, golden ? "toilet" : "washer", 56, 0.42);
     this.decoy.setActive(true).setVisible(true);
     const body = this.decoy.body as Phaser.Physics.Arcade.Body;
     body.setImmovable(true);
@@ -4101,6 +4140,9 @@ export class GameScene extends Phaser.Scene {
     if (this.weaponSystem.has("artillery")) this.weaponSystem.barrage(x, y, area, mul);
     if (this.weaponSystem.has("drone")) this.weaponSystem.swarm(x, y, mul);
     if (this.weaponSystem.has("mlrs")) this.weaponSystem.blanket(x, y, area, mul);
+    if (this.weaponSystem.has("knife")) this.weaponSystem.ambushKnives(x, y, mul);
+    if (this.weaponSystem.has("spy")) this.weaponSystem.ambushSpy(x, y);
+    if (this.weaponSystem.has("flagpole")) this.weaponSystem.ambushFlagpole(x, y, mul);
     if (this.weaponSystem.has("moto")) {
       this.dashT = 1.35;
       this.dashTick = 0;
@@ -4165,7 +4207,11 @@ export class GameScene extends Phaser.Scene {
       this.combo,
       this.beerRage,
     ).dmgMul;
-    return base * computeRallyBuffMultipliers(this.inRallyAura, this.liberatedFlagCount).dmgMul;
+    return (
+      base *
+      computeRallyBuffMultipliers(this.inRallyAura, this.liberatedFlagCount).dmgMul *
+      this.lootSystem.getVetDamageMul()
+    );
   }
   rateMul() {
     const base = computeDamageMultipliers(
@@ -4177,12 +4223,57 @@ export class GameScene extends Phaser.Scene {
     return (
       base *
       computeRallyBuffMultipliers(this.inRallyAura, this.liberatedFlagCount).rateMul *
-      (this.ghostMoraleT > 0 ? 1 + this.ghostMoraleBonus : 1)
+      (this.ghostMoraleT > 0 ? 1 + this.ghostMoraleBonus : 1) *
+      (1 + this.lootSystem.ranks.logistics * 0.09) *
+      this.lootSystem.getVetRateMul()
     );
   }
   areaMul() {
     return computeDamageMultipliers(this.ambushT > 0, this.ambushStacks, this.combo, this.beerRage)
       .areaMul;
+  }
+
+  private drawMeleeArcFx(
+    x: number,
+    y: number,
+    angle: number,
+    arcRad: number,
+    radius: number,
+    color: number,
+    isStab = false,
+  ) {
+    const g = this.add.graphics().setDepth(y + 18);
+    if (isStab) {
+      const tipX = x + Math.cos(angle) * radius;
+      const tipY = y + Math.sin(angle) * radius;
+      g.lineStyle(7, color, 0.9);
+      g.lineBetween(x, y, tipX, tipY);
+      g.lineStyle(3, 0xffffff, 0.95);
+      g.lineBetween(x, y, tipX, tipY);
+    } else if (arcRad >= Math.PI * 1.95) {
+      g.fillStyle(color, 0.16);
+      g.fillCircle(x, y, radius);
+      g.lineStyle(5, 0xfacc15, 0.9);
+      g.strokeCircle(x, y, radius);
+      g.lineStyle(3, 0x0057b7, 0.85);
+      g.strokeCircle(x, y, radius * 0.78);
+    } else {
+      const start = angle - arcRad * 0.5;
+      const end = angle + arcRad * 0.5;
+      g.fillStyle(color, 0.22);
+      g.slice(x, y, radius, start, end, false);
+      g.fillPath();
+      g.lineStyle(5, 0xfacc15, 0.95);
+      g.beginPath();
+      g.arc(x, y, radius, start, end, false);
+      g.strokePath();
+    }
+    this.tweens.add({
+      targets: g,
+      alpha: 0,
+      duration: 160,
+      onComplete: () => g.destroy(),
+    });
   }
 
   shoot(
@@ -4283,6 +4374,9 @@ export class GameScene extends Phaser.Scene {
         }
         this.recycle(s);
         continue;
+      }
+      if (s.texture.key === "knife_proj") {
+        s.rotation += dt * 16;
       }
       if (b.homing) {
         const target = b.friendly
@@ -4613,6 +4707,7 @@ export class GameScene extends Phaser.Scene {
       maxCombo: this.maxCombo,
       beerRage: Math.max(0, this.beerRage),
       rerolls: this.lootSystem.rerolls,
+      canReroll: this.lootSystem.getCanReroll(),
       panickedCount: this.enemySystem.panickedActiveCount(),
       inSunflower: this.inSunflowerCover,
       sunflowerCount: this.sunflowerPatches.length,

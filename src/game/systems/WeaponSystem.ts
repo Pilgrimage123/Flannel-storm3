@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
 import { synth } from "../audio";
+import { isArmoredOrVehicleHostile } from "../bossDurability";
 import type { ExplosionStyle } from "../fx/explosionProfiles";
 import { COVERT_BREN_BASE_INTERVAL_SEC, COVERT_BREN_DAMAGE_MUL, isCovertWeapon } from "../rules";
-import type { BData, Flame, Shell, WeaponId, WState } from "../types";
+import type { BData, Flame, Kind, Shell, WeaponId, WState } from "../types";
 
 export interface WeaponContext {
   player: Phaser.Physics.Arcade.Sprite;
@@ -38,6 +39,30 @@ export interface WeaponContext {
   findCovertTarget?(x: number, y: number): Phaser.Physics.Arcade.Sprite | null;
   findClusterTarget?(): { x: number; y: number } | null;
   getRandomLivingEnemy(): Phaser.Physics.Arcade.Sprite | null;
+  getLivingEnemies?(): readonly Phaser.Physics.Arcade.Sprite[];
+  getEnemyCombatInfo?(enemy: Phaser.Physics.Arcade.Sprite): {
+    kind: Kind;
+    stageOrPhase?: string | number;
+    isBoss: boolean;
+  };
+  damageEnemy?(
+    enemy: Phaser.Physics.Arcade.Sprite,
+    dmg: number,
+    kx: number,
+    ky: number,
+    covertCrit?: boolean,
+  ): void;
+  stunEnemy?(enemy: Phaser.Physics.Arcade.Sprite, sec: number): void;
+  floater?(x: number, y: number, text: string, color: string, scale?: number): void;
+  drawMeleeArc?(
+    x: number,
+    y: number,
+    angle: number,
+    arcRad: number,
+    radius: number,
+    color: number,
+    isStab?: boolean,
+  ): void;
   delayedCall(delay: number, callback: () => void): void;
   onBrenFire?(
     aimAngle: number,
@@ -52,7 +77,9 @@ export class WeaponSystem {
   shells: Shell[] = [];
   flames: Flame[] = [];
   private brenVolleyCount = 0;
+  private flagpoleSwingCount = 0;
   private flameAnimAcc = 0;
+  private readonly meleeScratch: Phaser.Physics.Arcade.Sprite[] = [];
 
   constructor(ctx: WeaponContext) {
     this.ctx = ctx;
@@ -63,7 +90,9 @@ export class WeaponSystem {
     this.shells = [];
     this.flames = [];
     this.brenVolleyCount = 0;
+    this.flagpoleSwingCount = 0;
     this.flameAnimAcc = 0;
+    this.meleeScratch.length = 0;
   }
 
   has(id: WeaponId) {
@@ -113,6 +142,15 @@ export class WeaponSystem {
       } else if (w.id === "mlrs") {
         w.timer = 2.7 / (1 + (w.level - 1) * 0.15);
         this.salvo(w.level);
+      } else if (w.id === "knife") {
+        w.timer = 0.85 / (1 + (w.level - 1) * 0.14);
+        this.throwKnives(w.level, stealth);
+      } else if (w.id === "spy") {
+        const snapped = this.performSpySpecial(w.level, stealth);
+        w.timer = snapped ? 1.15 / (1 + (w.level - 1) * 0.12) : 0.16;
+      } else if (w.id === "flagpole") {
+        w.timer = 1.05 / (1 + (w.level - 1) * 0.14);
+        this.swingFlagpole(w.level);
       }
     }
   }
@@ -499,5 +537,222 @@ export class WeaponSystem {
       }
       this.spawnFlamePatch(px, py, 56 * area, (34 + level * 8) * mul, 3.6, 1.25 * area);
     }
+  }
+
+  private throwKnives(level: number, stealth: boolean) {
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    const target = stealth
+      ? (this.ctx.findCovertTarget?.(px, py) ?? this.ctx.findNearestEnemy(px, py, true))
+      : this.ctx.findNearestEnemy(px, py, true);
+    const faceX = this.ctx.getFaceX();
+    const baseAng = target ? Math.atan2(target.y - py, target.x - px) : faceX < 0 ? Math.PI : 0;
+    const n = level >= 5 ? 5 : level;
+    const pierce = 1 + Math.floor(level / 2);
+    const stealthMul = stealth ? 2.0 : 1.0;
+    const dmg = (24 + level * 7) * this.ctx.dmgMul() * stealthMul;
+    for (let i = 0; i < n; i++) {
+      const spread = (i - (n - 1) / 2) * 0.13;
+      const k = this.ctx.shoot(
+        px,
+        py,
+        baseAng + spread,
+        780,
+        dmg,
+        pierce,
+        false,
+        "knife_proj",
+        0.95,
+        0,
+      );
+      if (k && stealth) {
+        k.setTint(0x5ce1e6);
+        const bd = k.getData("bd") as BData | undefined;
+        if (bd) bd.covertCrit = true;
+      }
+    }
+    synth.knifeThrow();
+  }
+
+  ambushKnives(x: number, y: number, mul: number) {
+    const level = Math.max(1, this.wlevel("knife"));
+    const count = level >= 5 ? 12 : 8 + level;
+    const dmg = (28 + level * 8) * mul;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2;
+      const k = this.ctx.shoot(x, y, ang, 820, dmg, 3, false, "knife_proj", 0.95, 0);
+      if (k) {
+        k.setTint(0xffd60a);
+        const bd = k.getData("bd") as BData | undefined;
+        if (bd) bd.covertCrit = true;
+      }
+    }
+    synth.knifeThrow();
+  }
+
+  private performSpySpecial(
+    level: number,
+    stealth: boolean,
+    rangeOverride?: number,
+    maxOverride?: number,
+  ): boolean {
+    const living = this.ctx.getLivingEnemies?.();
+    if (!living || living.length === 0 || !this.ctx.damageEnemy) return false;
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    const range = rangeOverride ?? 95 + (level - 1) * 7.5;
+    const rangeSq = range * range;
+
+    this.meleeScratch.length = 0;
+    for (let i = 0; i < living.length; i++) {
+      const s = living[i]!;
+      if (!s.active) continue;
+      const dx = s.x - px;
+      const dy = s.y - py;
+      if (dx * dx + dy * dy <= rangeSq) {
+        this.meleeScratch.push(s);
+      }
+    }
+    if (this.meleeScratch.length === 0) return false;
+
+    const maxTargets = maxOverride ?? (level >= 5 ? 3 : 1);
+    const baseDmg = (95 + (level - 1) * 42) * this.ctx.dmgMul() * (stealth ? 3.0 : 1.0);
+    let snapped = 0;
+
+    while (snapped < maxTargets && this.meleeScratch.length > 0) {
+      let bestIdx = 0;
+      let bestDistSq = Infinity;
+      for (let i = 0; i < this.meleeScratch.length; i++) {
+        const s = this.meleeScratch[i]!;
+        const dx = s.x - px;
+        const dy = s.y - py;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          bestIdx = i;
+        }
+      }
+      const target = this.meleeScratch[bestIdx]!;
+      this.meleeScratch[bestIdx] = this.meleeScratch[this.meleeScratch.length - 1]!;
+      this.meleeScratch.pop();
+
+      const info = this.ctx.getEnemyCombatInfo?.(target);
+      const armoredMul =
+        info && isArmoredOrVehicleHostile(info.kind, info.stageOrPhase) ? 0.5 : 1.0;
+      const finalDmg = baseDmg * armoredMul;
+      const dx = target.x - px;
+      const dy = target.y - py;
+      this.ctx.damageEnemy(target, finalDmg, dx * 0.15, dy * 0.15, stealth);
+      this.ctx.stunEnemy?.(target, 0.45);
+      this.ctx.sparks?.(target.x, target.y - 10, 6, [0x5ce1e6, 0xffffff, 0xffd60a]);
+      this.ctx.floater?.(
+        target.x,
+        target.y - 28,
+        armoredMul < 1 ? "CLANG!" : "CRACK!",
+        armoredMul < 1 ? "#94a3b8" : stealth ? "#5ce1e6" : "#facc15",
+        0.95,
+      );
+      snapped++;
+    }
+    if (snapped > 0) synth.neckSnap();
+    return snapped > 0;
+  }
+
+  ambushSpy(x: number, y: number) {
+    const level = Math.max(1, this.wlevel("spy"));
+    this.performSpySpecial(level, true, 155, 4);
+    this.ctx.sparks?.(x, y, 8, [0x5ce1e6, 0xffd60a]);
+  }
+
+  private swingFlagpole(level: number) {
+    const living = this.ctx.getLivingEnemies?.();
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    const nearest = this.ctx.findNearestEnemy(px, py, true);
+    const faceX = this.ctx.getFaceX();
+    const aimAng = nearest ? Math.atan2(nearest.y - py, nearest.x - px) : faceX < 0 ? Math.PI : 0;
+    const reach = 150 + (level - 1) * 16;
+    this.flagpoleSwingCount += 1;
+
+    if (level >= 5 && this.flagpoleSwingCount % 3 === 0) {
+      this.executeFlagpoleWhirlwind(px, py, reach * 1.05, (48 + level * 14) * this.ctx.dmgMul());
+      return;
+    }
+
+    const isStab = this.flagpoleSwingCount % 2 === 1;
+    const dmg = (isStab ? 44 + level * 12 : 34 + level * 10) * this.ctx.dmgMul();
+    const hitRadius = isStab ? reach : reach * 0.92;
+    const arcHalf = isStab ? 0.34 : 1.44; // ~39° lance cone vs ~165° wide banner swipe
+
+    this.ctx.drawMeleeArc?.(
+      px,
+      py,
+      aimAng,
+      arcHalf * 2,
+      hitRadius,
+      isStab ? 0xfacc15 : 0xef4444,
+      isStab,
+    );
+    synth.flagSwipe();
+
+    if (!living || !this.ctx.damageEnemy) return;
+    const rSq = hitRadius * hitRadius;
+    this.meleeScratch.length = 0;
+    for (let i = 0; i < living.length; i++) {
+      const s = living[i]!;
+      if (!s.active) continue;
+      const dx = s.x - px;
+      const dy = s.y - py;
+      if (dx * dx + dy * dy > rSq) continue;
+      let diff = Math.atan2(dy, dx) - aimAng;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) <= arcHalf) {
+        this.meleeScratch.push(s);
+      }
+    }
+    const knockScale = isStab ? 180 : 320;
+    for (let i = 0; i < this.meleeScratch.length; i++) {
+      const s = this.meleeScratch[i]!;
+      const dx = s.x - px;
+      const dy = s.y - py;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      this.ctx.damageEnemy(s, dmg, (dx / d) * knockScale, (dy / d) * knockScale, false);
+    }
+    if (!isStab && level >= 4 && this.meleeScratch.length >= 2) {
+      this.ctx.floater?.(px, py - 58, "PRAVDA VÍTĚZÍ!", "#facc15", 0.9);
+    }
+  }
+
+  private executeFlagpoleWhirlwind(px: number, py: number, radius: number, dmg: number) {
+    this.ctx.drawMeleeArc?.(px, py, 0, Math.PI * 2, radius, 0xfacc15, false);
+    this.ctx.floater?.(px, py - 62, "PRAVDA VÍTĚZÍ!", "#ffd60a", 1.05);
+    synth.flagSwipe();
+    const living = this.ctx.getLivingEnemies?.();
+    if (!living || !this.ctx.damageEnemy) return;
+    const rSq = radius * radius;
+    this.meleeScratch.length = 0;
+    for (let i = 0; i < living.length; i++) {
+      const s = living[i]!;
+      if (!s.active) continue;
+      const dx = s.x - px;
+      const dy = s.y - py;
+      if (dx * dx + dy * dy <= rSq) {
+        this.meleeScratch.push(s);
+      }
+    }
+    for (let i = 0; i < this.meleeScratch.length; i++) {
+      const s = this.meleeScratch[i]!;
+      const dx = s.x - px;
+      const dy = s.y - py;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      this.ctx.damageEnemy(s, dmg, (dx / d) * 420, (dy / d) * 420, false);
+    }
+  }
+
+  ambushFlagpole(x: number, y: number, mul: number) {
+    const level = Math.max(1, this.wlevel("flagpole"));
+    const reach = 165 + (level - 1) * 16;
+    this.executeFlagpoleWhirlwind(x, y, reach, (52 + level * 15) * mul);
   }
 }

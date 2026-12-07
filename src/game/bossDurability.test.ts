@@ -29,10 +29,10 @@ describe("bossDurability", () => {
   });
 
   it("applies rolling 1s DPS soft-cap and doubles ceiling during counterplay stagger", () => {
-    // Major boss 25,000 HP -> 4% cap = 1,000/s normally, 2,000/s when staggered
+    // Major boss 100,000 HP -> 1% cap = 1,000/s normally, 2,000/s when staggered
     const normalBurst = applyBossBurstDampening({
       rawDamage: 3000,
-      maxHp: 25000,
+      maxHp: 100000,
       rollingDamage1s: 0,
       isMultiTarget: false,
       isCounterplayStaggered: false,
@@ -42,7 +42,7 @@ describe("bossDurability", () => {
 
     const staggeredBurst = applyBossBurstDampening({
       rawDamage: 3000,
-      maxHp: 25000,
+      maxHp: 100000,
       rollingDamage1s: 0,
       isMultiTarget: false,
       isCounterplayStaggered: true,
@@ -50,10 +50,10 @@ describe("bossDurability", () => {
     // 2000 full + 1000 * 0.25 = 2250
     expect(staggeredBurst).toBe(2250);
 
-    // Multi-target boss 10,000 HP -> 8% cap = 800/s; if 700 already used, 100 headroom left
+    // Multi-target boss 40,000 HP -> 2% cap = 800/s; if 700 already used, 100 headroom left
     const multiTargetCapped = applyBossBurstDampening({
       rawDamage: 500,
-      maxHp: 10000,
+      maxHp: 40000,
       rollingDamage1s: 700,
       isMultiTarget: true,
       isCounterplayStaggered: false,

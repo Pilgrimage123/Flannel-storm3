@@ -86,7 +86,7 @@ export interface KadyrovHitEvaluationResult {
 
 export const KADYROV_BOSS_NAME = "GENPLK. RAMZAN 'DON' Kadyrov · NIČITEL SEMAFORŮ";
 export const KADYROV_SHORT_NAME = "GENPLK. RAMZAN 'DON' KADYROV";
-export const KADYROV_BASE_HP = 5400;
+export const KADYROV_BASE_HP = 21600;
 export const KADYROV_DISPLAY_HEIGHT = 144;
 export const KADYROV_CYBERTRUCK_DISPLAY_HEIGHT = 184;
 export const KADYROV_HITBOX_RATIO = 0.44;

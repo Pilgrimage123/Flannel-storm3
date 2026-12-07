@@ -4,6 +4,10 @@ All notable changes to **Operation: Flannel Storm** are documented in this file.
 
 ## [Unreleased] - 2026-12-07
 
+### 4× Extended Boss Fights (`bossDurability.ts`, `missions.ts`, `EnemySystem.ts`, `kadyrovBoss.ts`, `vladimirBoss.ts`, `docs/adr/0007-boss-survivability-and-visibility-gates.md`)
+
+- **4× Boss Fight Duration Scaling (`M1`–`M3`, `M5`–`M10`)**: Scaled base HP `4×` across all non-prank Mission Targets (`M1` Generals `×8.8` baseline, `M2` S-400 `×7.2`, `M3` Prigozhin `14,960`, `M5` Volokov `22,400`, `M6` Mecha-Vlad `19,440`, `M7` Baba Yaga `20,240`, `M8` Catherine `17,600`, `M9` Kadyrov `21,600`, `M10` Vladimír `74,000`) and tightened the rolling `1.0s` DPS soft-cap `4×` (`2% max HP/s` for multi-target `M1`/`M2`, `1% max HP/s` for major bosses, doubled during Flannel counterplay staggers). `M4` Supreme Tsar-Tank MK-9000 remains untouched (`200 HP` comedy prank).
+
 ### Qualitative Mission Briefings Without Exact Numbers (`missions.ts`, `missions.test.ts`, `GameApp.tsx`, `docs/adr/0004-no-exact-numbers-in-mission-descriptions.md`)
 
 - **Spoiler-Free Mission Descriptions (`M1`–`M10`)**: Removed exact spawn timestamps, boss/target/phase/double counts, stun durations, measurements, and tonnages from every mission's `description`, `shortObjective`, `tacticalTwist`, `deployBanner`, `newlyDeployedUnits`, `.mission-boss-spotlight` tags, and classified `M4` Arsenal intel while preserving canonical terminology (`S-400`, `Article 5`, `CARS-BOT 3000`, `MK-9000`).

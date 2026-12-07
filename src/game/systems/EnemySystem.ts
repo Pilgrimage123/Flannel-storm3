@@ -6436,17 +6436,17 @@ export class EnemySystem {
           : kind === "kadyrov"
             ? Math.round(KADYROV_BASE_HP * pressure)
             : kind === "catherine"
-              ? Math.round(4400 * pressure)
+              ? Math.round(17600 * pressure)
               : kind === "babayaga"
-                ? Math.round(5060 * pressure)
+                ? Math.round(20240 * pressure)
                 : kind === "volokov"
-                  ? Math.round(5600 * pressure)
+                  ? Math.round(22400 * pressure)
                   : kind === "mech"
-                    ? Math.round(4860 * pressure)
+                    ? Math.round(19440 * pressure)
                     : kind === "prigozhin"
-                      ? Math.round(3740 * pressure)
+                      ? Math.round(14960 * pressure)
                       : kind === "boss"
-                        ? Math.round((460 + this.bossCount * 260) * 1.8 * pressure)
+                        ? Math.round((460 + this.bossCount * 260) * 7.2 * pressure)
                         : kind === "general"
                           ? computeGeneralHp(pressure)
                           : kind === "turtle"

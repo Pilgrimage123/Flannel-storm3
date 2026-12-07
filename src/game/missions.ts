@@ -1293,7 +1293,7 @@ export function getMissionHudCue(
 export function computeMissionGeneralHp(zeroBasedIndex: number, pressure: number): number {
   const idx = Math.max(0, Math.floor(zeroBasedIndex));
   const safePressure = Math.max(1, pressure);
-  return Math.round((900 + idx * 210) * 2.2 * safePressure);
+  return Math.round((900 + idx * 210) * 8.8 * safePressure);
 }
 
 /**

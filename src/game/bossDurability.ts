@@ -4,8 +4,8 @@ export const BOSS_ENTRANCE_GRACE_SEC = 1.5;
 export const BOSS_PHASE_GATE_INVULN_SEC = 1.0;
 export const BOSS_VIEWPORT_MARGIN_PX = 40;
 
-export const MULTI_TARGET_DPS_CAP_RATIO = 0.08;
-export const MAJOR_BOSS_DPS_CAP_RATIO = 0.04;
+export const MULTI_TARGET_DPS_CAP_RATIO = 0.02;
+export const MAJOR_BOSS_DPS_CAP_RATIO = 0.01;
 export const BOSS_BURST_OVERFLOW_EFFICIENCY = 0.25;
 export const BOSS_STAGGER_CAP_MULTIPLIER = 2.0;
 

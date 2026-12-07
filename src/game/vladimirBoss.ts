@@ -5,7 +5,7 @@ export type VladimirPhase = 1 | 2 | 3;
 
 export type VladimirAttackKind = "red_line_bluff" | "fake_bubbles" | "bear_dash" | "bunker_spiral";
 
-export const VLADIMIR_BASE_HP = 18500;
+export const VLADIMIR_BASE_HP = 74000;
 export const VLADIMIR_PHASE2_HP_RATIO = 0.6;
 export const VLADIMIR_PHASE3_HP_RATIO = 0.3;
 

@@ -1,9 +1,16 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import {
+  ACT2_START_SEC,
+  ARSENAL_WALL_SEC,
   BANK_90_SEC,
+  BARBELL_START_SEC,
+  BIKE_START_SEC,
+  BOOTS_STOMP_SEC,
+  BREN_ACQUIRED_SEC,
   CALM_METER_START_SEC,
   CINK_TURN_SEC,
+  CLOSEUP_START_SEC,
   collectDemoAudioCues,
   computeDemoMovieState,
   computeParachuteArrivalState,
@@ -11,31 +18,52 @@ import {
   DEMO_MOVIE_BEATS,
   DEMO_MOVIE_DURATION_SEC,
   DIALOGUE_START_SEC,
+  DOOR_OPEN_SEC,
   EKONOMIKA_START_SEC,
+  FINAL_DIALOGUE_START_SEC,
   formatMovieClock,
   GASTRO_START_SEC,
   HEADLINE_ZOOM_START_SEC,
   HLAS_LIDU_START_SEC,
+  JUMP_RAMP_OPEN_SEC,
   KULTURA_START_SEC,
+  MAG_SLAM_SEC,
+  MAX_LEVEL_SEC,
+  METAL_DROP_SEC,
   OVERLOAD_HIT_SEC,
   PAPER_FOLD_SEC,
+  READY_DEPLOY_SEC,
+  ROBO_DRESS_SEC,
+  SAFETY_KLAK_SEC,
   SPY_ALERT_SEC,
+  STANDUP_START_SEC,
+  SUIT_RIP_SEC,
   SUNGLASSES_DROP_SEC,
   TOMAS_PANEL_START_SEC,
+  VEST_SNAP_SEC,
+  WARPAINT_CINK_SEC,
+  WORKOUT_START_SEC,
 } from "./demoMovie";
 
-describe("demo movie Scene 1 (Presidential Special) choreography timeline", () => {
-  it("defines 6 contiguous story beats spanning the full Scene 1 duration", () => {
-    assert.equal(DEMO_MOVIE_BEATS.length, 6);
+describe("demo movie (Act 1 + Act 2) choreography timeline", () => {
+  it("defines 10 contiguous story beats (6 Act 1 + 4 Act 2) spanning the full 95.0s duration", () => {
+    assert.equal(DEMO_MOVIE_BEATS.length, 10);
     assert.equal(DEMO_MOVIE_BEATS[0]!.startSec, 0);
     for (let i = 1; i < DEMO_MOVIE_BEATS.length; i++) {
       assert.equal(DEMO_MOVIE_BEATS[i]!.startSec, DEMO_MOVIE_BEATS[i - 1]!.endSec);
     }
+    for (let i = 0; i < 6; i++) {
+      assert.equal(DEMO_MOVIE_BEATS[i]!.act, 1);
+    }
+    for (let i = 6; i < 10; i++) {
+      assert.equal(DEMO_MOVIE_BEATS[i]!.act, 2);
+    }
+    assert.equal(DEMO_MOVIE_BEATS[5]!.endSec, ACT2_START_SEC);
     assert.equal(DEMO_MOVIE_BEATS[DEMO_MOVIE_BEATS.length - 1]!.endSec, DEMO_MOVIE_DURATION_SEC);
   });
 
-  it("includes all 6 canonical Scene 1 dialogue lines (Petr Pavel, Eva Pavlová, Pilot)", () => {
-    assert.equal(DEMO_DIALOGUE_LINES.length, 6);
+  it("includes all 7 canonical dialogue lines across Act 1 and Act 2", () => {
+    assert.equal(DEMO_DIALOGUE_LINES.length, 7);
     assert.equal(DEMO_DIALOGUE_LINES[0]!.speaker, "pavel");
     assert.ok(DEMO_DIALOGUE_LINES[0]!.text.includes("S tím musím něco udělat"));
     assert.equal(DEMO_DIALOGUE_LINES[1]!.speaker, "eva");
@@ -48,11 +76,14 @@ describe("demo movie Scene 1 (Presidential Special) choreography timeline", () =
     assert.ok(DEMO_DIALOGUE_LINES[4]!.text.includes("nákupy v Paříži"));
     assert.equal(DEMO_DIALOGUE_LINES[5]!.speaker, "pavel");
     assert.equal(DEMO_DIALOGUE_LINES[5]!.text, "I’ll be back.");
+    assert.equal(DEMO_DIALOGUE_LINES[6]!.speaker, "pavel");
+    assert.ok(DEMO_DIALOGUE_LINES[6]!.text.includes("Putin zaplatí"));
   });
 
   it("clamps negative and out-of-range timestamps and formats multi-minute clocks cleanly", () => {
     const neg = computeDemoMovieState(-5);
     assert.equal(neg.timeSec, 0);
+    assert.equal(neg.act, 1);
     assert.equal(neg.beatId, "cabin_headline");
     assert.equal(neg.finished, false);
 
@@ -63,11 +94,12 @@ describe("demo movie Scene 1 (Presidential Special) choreography timeline", () =
     assert.equal(over.timeSec, DEMO_MOVIE_DURATION_SEC);
     assert.equal(over.progress, 1);
     assert.equal(over.finished, true);
-    assert.equal(over.beatId, "turn_ukraine");
+    assert.equal(over.act, 2);
+    assert.equal(over.beatId, "ready_to_deploy");
 
     assert.equal(formatMovieClock(0), "00:00.0");
     assert.equal(formatMovieClock(9.2), "00:09.2");
-    assert.equal(formatMovieClock(53.0), "00:53.0");
+    assert.equal(formatMovieClock(95.0), "01:35.0");
   });
 
   it("progresses Presidential Calm (PREZIDENTSKÝ KLID) from 100% -> 80% -> 60% -> 40% -> 15% -> 0% Overload across newspaper panels", () => {
@@ -181,6 +213,137 @@ describe("demo movie Scene 1 (Presidential Special) choreography timeline", () =
       collectDemoAudioCues(SUNGLASSES_DROP_SEC + 0.4, SUNGLASSES_DROP_SEC + 0.7).includes(
         "sunglasses_click",
       ),
+    );
+  });
+
+  it("choreographs Act 2 (Non-Diplomatic Solutions Room): door, workout, vz.95 & CZ BREN 2, close-up & Ready to Deploy", () => {
+    const sAisle = computeDemoMovieState(ACT2_START_SEC + 1.0, "cs");
+    assert.equal(sAisle.act, 2);
+    assert.equal(sAisle.cabin.active, false);
+    assert.equal(sAisle.armory.active, true);
+    assert.equal(sAisle.beatId, "armory_door");
+    assert.equal(sAisle.armory.subScene, "aisle");
+    assert.ok(sAisle.armory.aisleWalkProgress > 0.2);
+
+    const sDoor = computeDemoMovieState(DOOR_OPEN_SEC + 0.8, "cs");
+    assert.ok(sDoor.armory.doorOpenProgress > 0.4);
+    assert.ok(sDoor.armory.smokeAlpha > 0.4);
+
+    const sMetalHud = computeDemoMovieState(METAL_DROP_SEC + 0.3, "cs");
+    assert.equal(sMetalHud.armory.hudVisible, true);
+    assert.equal(sMetalHud.armory.diplomacyPct, 0);
+    assert.equal(sMetalHud.armory.metalMusicActive, true);
+
+    const sPushups = computeDemoMovieState(WORKOUT_START_SEC + 1.8, "cs");
+    assert.equal(sPushups.beatId, "montage_workout");
+    assert.equal(sPushups.armory.subScene, "pushups");
+    assert.ok(sPushups.armory.pushupCount > 10 && sPushups.armory.pushupCount <= 50);
+
+    const sBarbell = computeDemoMovieState(BARBELL_START_SEC + 1.0, "cs");
+    assert.equal(sBarbell.armory.subScene, "barbell");
+
+    const sBike = computeDemoMovieState(BIKE_START_SEC + 1.2, "cs");
+    assert.equal(sBike.armory.subScene, "bike");
+    assert.ok(sBike.armory.bikeFlameAlpha > 0.5);
+
+    const sMax = computeDemoMovieState(MAX_LEVEL_SEC + 0.3, "cs");
+    assert.equal(sMax.armory.maxLevelAlpha, 1);
+
+    const sRip = computeDemoMovieState(SUIT_RIP_SEC + 0.5, "cs");
+    assert.equal(sRip.beatId, "montage_gear_arsenal");
+    assert.equal(sRip.armory.subScene, "suit_rip");
+    assert.ok(sRip.armory.suitRipProgress > 0.5);
+
+    const sRobo = computeDemoMovieState(WARPAINT_CINK_SEC + 0.2, "cs");
+    assert.equal(sRobo.armory.subScene, "robo_dress");
+    assert.ok(sRobo.armory.hairCinkAlpha > 0.2);
+
+    const sArsenal = computeDemoMovieState(BREN_ACQUIRED_SEC + 0.5, "cs");
+    assert.equal(sArsenal.armory.subScene, "arsenal");
+    assert.equal(sArsenal.armory.legendaryBannerAlpha, 1);
+    assert.ok(sArsenal.armory.tacticalModePct >= 80);
+
+    const sCloseup = computeDemoMovieState(FINAL_DIALOGUE_START_SEC + 1.2, "cs");
+    assert.equal(sCloseup.beatId, "ready_to_deploy");
+    assert.equal(sCloseup.armory.subScene, "closeup");
+    assert.equal(sCloseup.armory.bassDroneActive, true);
+    assert.equal(sCloseup.armory.metalMusicActive, false);
+    assert.equal(sCloseup.speechBubble?.style, "fiery");
+    assert.ok(sCloseup.speechBubble?.text.includes("Putin zaplatí"));
+
+    const sReady = computeDemoMovieState(READY_DEPLOY_SEC + 0.5, "cs");
+    assert.equal(sReady.armory.readyToDeploy, true);
+    assert.equal(sReady.armory.metalMusicActive, true);
+    assert.equal(sReady.armory.tacticalModePct, 100);
+    assert.equal(sReady.armory.jumpLightGreen, true);
+
+    const sRamp = computeDemoMovieState(JUMP_RAMP_OPEN_SEC + 2.5, "cs");
+    assert.ok(sRamp.armory.jumpRampProgress > 0.5);
+  });
+
+  it("drives deterministic virtual camera rig and seamless Act 1 -> Act 2 story kinematics", () => {
+    const sReact = computeDemoMovieState(EKONOMIKA_START_SEC + 1.0, "cs");
+    assert.ok(sReact.cabin.reactionCamProgress > 0.5);
+
+    const sBank = computeDemoMovieState(BANK_90_SEC + 0.6, "cs");
+    assert.ok(sBank.camera.tiltDeg < -5);
+    assert.ok(sBank.cabin.evaBraceLean > 0.5);
+
+    const sPush = computeDemoMovieState(SUNGLASSES_DROP_SEC + 1.2, "cs");
+    assert.ok(sPush.camera.zoom > 1.1);
+
+    const sStand = computeDemoMovieState(STANDUP_START_SEC + 0.8, "cs");
+    assert.ok(sStand.cabin.pavelStandUpProgress > 0.5);
+
+    const sAisle = computeDemoMovieState(ACT2_START_SEC + 4.0, "cs");
+    assert.ok(sAisle.camera.zoom > 1.1);
+
+    const sWhip = computeDemoMovieState(WORKOUT_START_SEC + 0.04, "cs");
+    assert.ok(Math.abs(sWhip.camera.whipPanX) > 20);
+
+    const sRoboLow = computeDemoMovieState(ROBO_DRESS_SEC + 0.2, "cs");
+    const sRoboHigh = computeDemoMovieState(WARPAINT_CINK_SEC + 0.8, "cs");
+    assert.ok(sRoboLow.camera.panY > 10);
+    assert.ok(sRoboHigh.camera.panY < -10);
+
+    const sLeone = computeDemoMovieState(FINAL_DIALOGUE_START_SEC + 2.0, "cs");
+    assert.ok(sLeone.camera.zoom > 1.05);
+    assert.ok(sLeone.camera.vignette > 0.3);
+  });
+
+  it("fires Act 2 audio cues strictly once on forward timeline crossings", () => {
+    assert.ok(
+      collectDemoAudioCues(DOOR_OPEN_SEC - 0.05, DOOR_OPEN_SEC + 0.05).includes("door_hiss"),
+    );
+    assert.ok(
+      collectDemoAudioCues(METAL_DROP_SEC - 0.05, METAL_DROP_SEC + 0.1).includes("metal_riff"),
+    );
+    assert.ok(
+      collectDemoAudioCues(MAX_LEVEL_SEC - 0.05, MAX_LEVEL_SEC + 0.05).includes(
+        "max_level_fanfare",
+      ),
+    );
+    assert.ok(collectDemoAudioCues(SUIT_RIP_SEC - 0.05, SUIT_RIP_SEC + 0.05).includes("suit_rip"));
+    assert.ok(collectDemoAudioCues(ROBO_DRESS_SEC, ROBO_DRESS_SEC + 0.2).includes("robo_dress"));
+    assert.ok(
+      collectDemoAudioCues(BOOTS_STOMP_SEC - 0.05, BOOTS_STOMP_SEC + 0.05).includes("boots_bum"),
+    );
+    assert.ok(
+      collectDemoAudioCues(VEST_SNAP_SEC - 0.05, VEST_SNAP_SEC + 0.05).includes("vest_klik_klak"),
+    );
+    assert.ok(
+      collectDemoAudioCues(ARSENAL_WALL_SEC, BREN_ACQUIRED_SEC + 0.05).includes("legendary_chime"),
+    );
+    assert.ok(
+      collectDemoAudioCues(MAG_SLAM_SEC - 0.05, MAG_SLAM_SEC + 0.05).includes("mag_ck_cak"),
+    );
+    assert.ok(
+      collectDemoAudioCues(CLOSEUP_START_SEC - 0.05, CLOSEUP_START_SEC + 0.1).includes(
+        "bass_drone",
+      ),
+    );
+    assert.ok(
+      collectDemoAudioCues(SAFETY_KLAK_SEC - 0.05, SAFETY_KLAK_SEC + 0.05).includes("safety_klak"),
     );
   });
 

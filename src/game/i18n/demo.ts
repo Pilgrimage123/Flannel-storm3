@@ -38,6 +38,11 @@ export const DEMO_DIALOGUE_TEXT: readonly Localized[] = [
     cs: "I’ll be back.",
     uk: "I’ll be back.",
   },
+  {
+    en: "Putin will pay for how he hurt the Czech nation.",
+    cs: "Putin zaplatí za to, jak ublížil českému národu.",
+    uk: "Путін заплатить за те, як він скривдив чеський народ.",
+  },
 ];
 
 export const DEMO_BEATS_COPY: Record<DemoBeatId, Localized<{ title: string; subtitle: string }>> = {
@@ -123,6 +128,62 @@ export const DEMO_BEATS_COPY: Record<DemoBeatId, Localized<{ title: string; subt
     uk: {
       title: "ПОВЕРТАЙТЕ НА УКРАЇНУ · 90°",
       subtitle: "ПЕТР ПАВЕЛ: «I’LL BE BACK.» · OPERATION: FLANNEL STORM",
+    },
+  },
+  armory_door: {
+    en: {
+      title: "NON-DIPLOMATIC SOLUTIONS",
+      subtitle: "ARMORED BLAST DOOR · PŠŠŠT! · DIPLOMACY: 0 %",
+    },
+    cs: {
+      title: "NEDIPLOMATICKÁ ŘEŠENÍ",
+      subtitle: "PANCÉŘOVÉ DVEŘE · PŠŠŠT! · DIPLOMACIE: 0 %",
+    },
+    uk: {
+      title: "НЕДИПЛОМАТИЧНІ РІШЕННЯ",
+      subtitle: "БРОНЬОВАНІ ДВЕРІ · PŠŠŠT! · ДИПЛОМАТІЯ: 0 %",
+    },
+  },
+  montage_workout: {
+    en: {
+      title: "WORKOUT · MAX LEVEL!",
+      subtitle: "+10 STR · +25 STAMINA · MAX LEVEL!",
+    },
+    cs: {
+      title: "POSILOVÁNÍ · MAX LEVEL!",
+      subtitle: "+10 STR · +25 STAMINA · MAX LEVEL!",
+    },
+    uk: {
+      title: "ТРЕНУВАННЯ · MAX LEVEL!",
+      subtitle: "+10 STR · +25 STAMINA · MAX LEVEL!",
+    },
+  },
+  montage_gear_arsenal: {
+    en: {
+      title: "GEAR UP & CZ BREN 2",
+      subtitle: "LEGENDARY WEAPON ACQUIRED: CZ BREN 2 · ČK-ČAK!",
+    },
+    cs: {
+      title: "PŘEVLÉKÁNÍ & CZ BREN 2",
+      subtitle: "LEGENDARY WEAPON ACQUIRED: CZ BREN 2 · ČK-ČAK!",
+    },
+    uk: {
+      title: "СПОРЯДЖЕННЯ & CZ BREN 2",
+      subtitle: "LEGENDARY WEAPON ACQUIRED: CZ BREN 2 · ČK-ČAK!",
+    },
+  },
+  ready_to_deploy: {
+    en: {
+      title: "READY TO DEPLOY!",
+      subtitle: "KLAK! · READY TO DEPLOY!",
+    },
+    cs: {
+      title: "READY TO DEPLOY!",
+      subtitle: "KLAK! · READY TO DEPLOY!",
+    },
+    uk: {
+      title: "READY TO DEPLOY!",
+      subtitle: "KLAK! · READY TO DEPLOY!",
     },
   },
 };
@@ -311,5 +372,25 @@ export const DEMO_EXTRA_COPY = {
     en: "COCKPIT",
     cs: "KOKPIT",
     uk: "КАБІНА",
+  },
+  neonDoorSign: {
+    en: "NON-DIPLOMATIC SOLUTIONS",
+    cs: "NEDIPLOMATICKÁ ŘEŠENÍ",
+    uk: "НЕДИПЛОМАТИЧНІ РІШЕННЯ",
+  },
+  diplomacyLabel: {
+    en: "DIPLOMACY",
+    cs: "DIPLOMACIE",
+    uk: "ДИПЛОМАТІЯ",
+  },
+  tacticalModeLabel: {
+    en: "TACTICAL MODE",
+    cs: "TAKTICKÝ REŽIM",
+    uk: "ТАКТИЧНИЙ РЕЖИМ",
+  },
+  act2DialogueSubtitle: {
+    en: "{speaker} · NON-DIPLOMATIC SOLUTIONS",
+    cs: "{speaker} · NEDIPLOMATICKÁ ŘEŠENÍ",
+    uk: "{speaker} · НЕДИПЛОМАТИЧНІ РІШЕННЯ",
   },
 } as const;

@@ -6,6 +6,8 @@ import {
 } from "../demoMovie";
 import { getLocale, pick } from "../i18n";
 import { DEMO_EXTRA_COPY } from "../i18n/demo";
+import { renderDemoMovieAct2Overlay, renderDemoMovieAct2World } from "./demoMovieAct2Renderer";
+import { createDemoMovieAct2Sprites, type DemoMovieAct2Sprites } from "./demoMovieAct2Sprites";
 
 const INK = "#10140d";
 
@@ -389,6 +391,7 @@ export interface DemoMovieSpriteBank {
   evaLowered: HTMLCanvasElement;
   evaShocked: HTMLCanvasElement;
   pilot: HTMLCanvasElement;
+  act2: DemoMovieAct2Sprites;
 }
 
 export function createDemoMovieSpriteBank(): DemoMovieSpriteBank {
@@ -400,6 +403,7 @@ export function createDemoMovieSpriteBank(): DemoMovieSpriteBank {
     evaLowered: buildEvaSunglassesBust(true, false),
     evaShocked: buildEvaSunglassesBust(true, true),
     pilot: buildPilotBust(),
+    act2: createDemoMovieAct2Sprites(),
   };
 }
 
@@ -526,7 +530,7 @@ function renderPresidentialCabin(
   pxRect(ctx, 216, 106, 76, 68, "#9a3412");
   pxRect(ctx, 226, 108, 56, 16, "#b45309");
 
-  // 5. EVA PAVLOVÁ seated opposite Pavel
+  // 5. EVA PAVLOVÁ seated opposite Pavel (bracing against G-force on 90° bank!)
   const evaSprite =
     cabin.evaMood === "bank_shock"
       ? bank.evaShocked
@@ -534,9 +538,14 @@ function renderPresidentialCabin(
         ? bank.evaLowered
         : bank.evaBored;
   const evaTalkBounce = cabin.activeSpeaker === "eva" && cabin.mouthOpen ? -2 : 0;
-  const ex = 194;
-  const ey = 84 + Math.round(-cabin.breathPx * 0.7) + evaTalkBounce;
-  ctx.drawImage(evaSprite, ex, ey);
+  const ex = 194 + Math.round(cabin.evaBraceLean * 12);
+  const ey =
+    84 + Math.round(-cabin.breathPx * 0.7) + evaTalkBounce + Math.round(cabin.evaBraceLean * 4);
+  ctx.save();
+  ctx.translate(ex + 60, ey + 90);
+  ctx.rotate(cabin.evaBraceLean * 0.14);
+  ctx.drawImage(evaSprite, -60, -90);
+  ctx.restore();
 
   // Live talking mouth flap on Eva
   if (cabin.activeSpeaker === "eva" && cabin.mouthOpen) {
@@ -582,12 +591,13 @@ function renderPresidentialCabin(
   ctx.fillText(catWords[1] ?? "BUTIKY", 0, 10, 72);
   ctx.restore();
 
-  // 6. PETR PAVEL in dark suit with lapel flag pin
+  // 6. PETR PAVEL in dark suit with lapel flag pin (physically stands up into Act 2 aisle!)
   const pavelTurn = cabin.pavelTurnToCockpit > 0.45;
   const pavelSprite = pavelTurn ? bank.pavelSuitTurn : bank.pavelSuitFront;
   const pavelTalkBounce = cabin.activeSpeaker === "pavel" && cabin.mouthOpen ? -2 : 0;
-  const px = 18;
-  const py = 82 + Math.round(cabin.breathPx) + pavelTalkBounce;
+  const stand = cabin.pavelStandUpProgress;
+  const px = 18 + Math.round(stand * 96);
+  const py = 82 + Math.round(cabin.breathPx) + pavelTalkBounce - Math.round(stand * 22);
   ctx.drawImage(pavelSprite, px, py);
 
   // Live talking mouth flap under Pavel's gray mustache
@@ -705,11 +715,11 @@ function renderPresidentialCabin(
   pxRect(ctx, 116, 192, 82, 2, "#b45309");
 
   const slide = cabin.glassSlideProgress;
-  const glassX = 166 + Math.round(slide * 145);
-  const glassY = 171 + Math.round(slide * slide * 68);
+  const glassX = 166 + Math.round(slide * 155);
+  const glassY = 171 + Math.round(slide * slide * 78 - Math.sin(slide * Math.PI) * 14);
   ctx.save();
   ctx.translate(glassX, glassY);
-  ctx.rotate(slide * 1.2);
+  ctx.rotate(slide * 1.45);
   // Pixel cocktail glass + pink drink + striped straw
   pxRect(ctx, -8, -14, 2, 14, "#f43f5e"); // straw
   pxRect(ctx, -10, -8, 20, 18, INK);
@@ -717,29 +727,112 @@ function renderPresidentialCabin(
   pxRect(ctx, -8, -2, 16, 10, "#fb7185");
   pxRect(ctx, -6, 10, 12, 3, INK);
   ctx.restore();
+  // Pink splash droplets as glass tumbles off table
+  if (slide > 0.2 && slide < 0.95) {
+    pxRect(ctx, glassX - 16, glassY - 12, 4, 4, "#fb7185");
+    pxRect(ctx, glassX + 14, glassY - 18, 3, 3, "#f43f5e");
+  }
+}
+
+/**
+ * Comic "REACTION CAM" inset showing Pavel's zoomed-in face reacting live to each newspaper hit.
+ */
+function renderPavelReactionCam(
+  ctx: CanvasRenderingContext2D,
+  bank: DemoMovieSpriteBank,
+  state: DemoMovieState,
+) {
+  const { cabin } = state;
+  if (cabin.reactionCamProgress <= 0.05) return;
+
+  const rx = 368;
+  const ry = 74;
+  const rw = 102;
+  const rh = 114;
+
+  ctx.save();
+  ctx.globalAlpha = cabin.reactionCamProgress;
+  pxRect(ctx, rx - 3, ry - 3, rw + 6, rh + 6, INK);
+  pxRect(
+    ctx,
+    rx,
+    ry,
+    rw,
+    rh,
+    cabin.pavelMood === "overload"
+      ? "#7f1d1d"
+      : cabin.pavelMood === "twitch"
+        ? "#451a03"
+        : "#1e293b",
+  );
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(rx + 2, ry + 2, rw - 4, rh - 4);
+  ctx.clip();
+  ctx.drawImage(bank.pavelSuitFront, 18, 8, 84, 72, rx - 6, ry + 12, 114, 98);
+
+  if (cabin.sweatDropProgress > 0 && cabin.sweatDropProgress < 1) {
+    const sy = ry + 34 + Math.round(cabin.sweatDropProgress * 22);
+    pxRect(ctx, rx + 26, sy, 5, 7, INK);
+    pxRect(ctx, rx + 27, sy + 1, 3, 5, "#38bdf8");
+  }
+  if (cabin.eyesNarrowed) {
+    pxRect(ctx, rx + 35, ry + 48, 12, 3, "#cf8c68");
+    pxRect(ctx, rx + 58, ry + 48, 12, 3, "#cf8c68");
+  }
+  if (cabin.rightEyeTwitch > 0.5) {
+    pxRect(ctx, rx + 34, ry + 47, 13, 4, "#a36242");
+    pxRect(ctx, rx + 36, ry + 51, 9, 2, "#1e293b");
+  }
+  if (cabin.foreheadVeinPulse > 0.05) {
+    const vs = cabin.foreheadVeinPulse > 0.55 ? 2 : 1;
+    pxRect(ctx, rx + 62, ry + 34, 8, 2 * vs, "#ef4444");
+    pxRect(ctx, rx + 65, ry + 31, 2 * vs, 8, "#dc2626");
+  }
+  if (cabin.pavelMood === "overload") {
+    for (let s = 0; s < 3; s++) {
+      const sy = ry + 16 - ((Math.floor(state.timeSec * 28) + s * 6) % 14);
+      pxRect(ctx, rx + 24 + s * 22, sy, 10, 6, "#fca5a5");
+    }
+  }
+  ctx.restore();
+
+  pxRect(ctx, rx + 2, ry + 2, rw - 4, 15, "#090d16");
+  ctx.fillStyle = "#00f5d4";
+  ctx.font = 'bold 10px "Pixelify Sans", monospace';
+  ctx.textAlign = "center";
+  ctx.fillText("PAVEL CAM", rx + rw / 2, ry + 13);
+  ctx.restore();
 }
 
 /**
  * Renders the zoomed-in Newspaper Showcase and its 6 comedic arcade panels with 2x enlarged typography!
  */
-function renderNewspaperOverlay(ctx: CanvasRenderingContext2D, state: DemoMovieState) {
-  const { newspaper } = state;
+function renderNewspaperOverlay(
+  ctx: CanvasRenderingContext2D,
+  bank: DemoMovieSpriteBank,
+  state: DemoMovieState,
+) {
+  const { newspaper, cabin } = state;
   if (newspaper.zoom <= 0.03 || !newspaper.panelId) return;
 
   const loc = getLocale();
   const z = newspaper.zoom;
+  const splitCam = cabin.reactionCamProgress > 0.05;
   ctx.save();
   ctx.fillStyle = `rgba(8, 12, 8, ${(0.58 * z).toFixed(2)})`;
   ctx.fillRect(0, 0, DEMO_MOVIE_WIDTH, DEMO_MOVIE_HEIGHT);
 
-  const cx = DEMO_MOVIE_WIDTH / 2;
+  const cx = splitCam ? 186 : DEMO_MOVIE_WIDTH / 2;
   const cy = DEMO_MOVIE_HEIGHT / 2 + 15;
   ctx.translate(cx, cy);
   const flipScaleX =
     newspaper.pageTurnProgress > 0
       ? Math.max(0.15, Math.abs(Math.cos(newspaper.pageTurnProgress * Math.PI)))
       : 1;
-  ctx.scale(z * flipScaleX, z);
+  const cardScale = splitCam ? 0.8 : 1;
+  ctx.scale(z * flipScaleX * cardScale, z * cardScale);
 
   const cardW = 436;
   const cardH = 174;
@@ -790,6 +883,7 @@ function renderNewspaperOverlay(ctx: CanvasRenderingContext2D, state: DemoMovieS
   renderPanelContent(ctx, newspaper.panelId, left, top, cardW, cardH, state);
 
   ctx.restore();
+  renderPavelReactionCam(ctx, bank, state);
 }
 
 function renderPanelContent(
@@ -1246,22 +1340,59 @@ export function renderDemoMovieFrame(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
+  reducedMotion = false,
 ) {
   ctx.imageSmoothingEnabled = false;
   ctx.save();
 
-  if (state.cameraShake > 0.02) {
-    const sx = Math.round(Math.sin(state.timeSec * 67) * state.cameraShake * 5);
-    const sy = Math.round(Math.cos(state.timeSec * 53) * state.cameraShake * 4);
-    ctx.translate(sx, sy);
+  // Virtual Camera Rig + Shake applied cleanly to the World Layer
+  const shakeX =
+    state.cameraShake > 0.02 ? Math.round(Math.sin(state.timeSec * 67) * state.cameraShake * 5) : 0;
+  const shakeY =
+    state.cameraShake > 0.02 ? Math.round(Math.cos(state.timeSec * 53) * state.cameraShake * 4) : 0;
+  const cam = state.camera;
+
+  ctx.translate(DEMO_MOVIE_WIDTH / 2 + shakeX + cam.whipPanX, DEMO_MOVIE_HEIGHT / 2 + shakeY);
+  if (Math.abs(cam.tiltDeg) > 0.01) {
+    ctx.rotate((cam.tiltDeg * Math.PI) / 180);
+  }
+  if (Math.abs(cam.zoom - 1) > 0.002) {
+    ctx.scale(cam.zoom, cam.zoom);
+  }
+  ctx.translate(-DEMO_MOVIE_WIDTH / 2 - cam.panX, -DEMO_MOVIE_HEIGHT / 2 - cam.panY);
+
+  if (state.act === 2) {
+    renderDemoMovieAct2World(ctx, bank, state);
+  } else {
+    renderPresidentialCabin(ctx, bank, state);
   }
 
-  renderPresidentialCabin(ctx, bank, state);
-  renderNewspaperOverlay(ctx, state);
-  renderCalmMeter(ctx, state);
-  drawSpeechBubble(ctx, state);
-
   ctx.restore();
+
+  // Screen-Space Overlays (kept crisp and unclipped across camera zooms/tilts)
+  if (state.act === 2) {
+    renderDemoMovieAct2Overlay(ctx, state, reducedMotion);
+  } else {
+    renderNewspaperOverlay(ctx, bank, state);
+    renderCalmMeter(ctx, state);
+    drawSpeechBubble(ctx, state);
+  }
+
+  // Atmospheric Edge Vignette
+  if (cam.vignette > 0.02) {
+    const grad = ctx.createRadialGradient(
+      DEMO_MOVIE_WIDTH / 2,
+      DEMO_MOVIE_HEIGHT / 2,
+      DEMO_MOVIE_WIDTH * 0.25,
+      DEMO_MOVIE_WIDTH / 2,
+      DEMO_MOVIE_HEIGHT / 2,
+      DEMO_MOVIE_WIDTH * 0.65,
+    );
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(1, `rgba(4,6,4,${cam.vignette.toFixed(2)})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, DEMO_MOVIE_WIDTH, DEMO_MOVIE_HEIGHT);
+  }
 
   // Cinematic Letterbox Bars
   if (state.letterboxPx > 0) {

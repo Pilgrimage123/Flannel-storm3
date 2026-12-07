@@ -8,7 +8,16 @@ import {
 } from "./i18n/demo";
 
 export type DemoBeatId =
-  "cabin_headline" | "ekonomika" | "hlas_lidu" | "gastro" | "kultura_overload" | "turn_ukraine";
+  | "cabin_headline"
+  | "ekonomika"
+  | "hlas_lidu"
+  | "gastro"
+  | "kultura_overload"
+  | "turn_ukraine"
+  | "armory_door"
+  | "montage_workout"
+  | "montage_gear_arsenal"
+  | "ready_to_deploy";
 
 export type DemoPanelId =
   "front_page" | "ekonomika" | "hlas_martina" | "hlas_tomas" | "gastro" | "kultura";
@@ -27,7 +36,19 @@ export type DemoAudioCueId =
   | "mustache_cink"
   | "pilot_roger"
   | "plane_bank"
-  | "sunglasses_click";
+  | "sunglasses_click"
+  | "door_hiss"
+  | "metal_riff"
+  | "stat_blip"
+  | "max_level_fanfare"
+  | "suit_rip"
+  | "robo_dress"
+  | "boots_bum"
+  | "vest_klik_klak"
+  | "legendary_chime"
+  | "mag_ck_cak"
+  | "bass_drone"
+  | "safety_klak";
 
 export type DemoSpeakerId = "pavel" | "eva" | "pilot";
 export type EvaMood = "bored_sip" | "lowered_glasses" | "storm_cloud" | "bank_shock";
@@ -44,6 +65,7 @@ export type PavelMood =
 
 export interface DemoBeatSpec {
   readonly index: number;
+  readonly act: 1 | 2;
   readonly id: DemoBeatId;
   readonly code: string;
   readonly title: string;
@@ -69,6 +91,19 @@ export interface DemoSpeechBubble {
   readonly text: string;
   readonly visibleChars: number;
   readonly alpha: number;
+  readonly style: "normal" | "fiery";
+}
+
+export type ArmorySubScene =
+  "aisle" | "pushups" | "barbell" | "bike" | "suit_rip" | "robo_dress" | "arsenal" | "closeup";
+
+export interface DemoCameraState {
+  readonly zoom: number;
+  readonly panX: number;
+  readonly panY: number;
+  readonly tiltDeg: number;
+  readonly whipPanX: number;
+  readonly vignette: number;
 }
 
 export interface DemoMovieState {
@@ -76,6 +111,7 @@ export interface DemoMovieState {
   readonly durationSec: number;
   readonly progress: number;
   readonly finished: boolean;
+  readonly act: 1 | 2;
   readonly beatIndex: number;
   readonly beatId: DemoBeatId;
   readonly beatCode: string;
@@ -86,6 +122,7 @@ export interface DemoMovieState {
   readonly letterboxPx: number;
   readonly transitionAlpha: number;
   readonly cameraShake: number;
+  readonly camera: DemoCameraState;
   readonly flashAlpha: number;
   readonly elevatorMusicActive: boolean;
   readonly calmMeter: {
@@ -133,6 +170,51 @@ export interface DemoMovieState {
     readonly mouthOpen: boolean;
     readonly dialogueIndex: number;
     readonly dialogueCount: number;
+    readonly pavelStandUpProgress: number;
+    readonly evaBraceLean: number;
+    readonly reactionCamProgress: number;
+  };
+  readonly armory: {
+    readonly active: boolean;
+    readonly subScene: ArmorySubScene;
+    readonly hudVisible: boolean;
+    readonly diplomacyPct: number;
+    readonly tacticalModePct: number;
+    readonly hudDimmed: boolean;
+    readonly readyToDeploy: boolean;
+    readonly readyFlash: number;
+    readonly aisleWalkProgress: number;
+    readonly neonFlicker: number;
+    readonly doorOpenProgress: number;
+    readonly smokeAlpha: number;
+    readonly pushupCount: number;
+    readonly pushupPhase: number;
+    readonly barbellLiftPhase: number;
+    readonly bikeSpeed: number;
+    readonly bikeFlameAlpha: number;
+    readonly maxLevelAlpha: number;
+    readonly suitRipProgress: number;
+    readonly tieFlyProgress: number;
+    readonly roboArmPhase: number;
+    readonly bootsStompProgress: number;
+    readonly vestSnapProgress: number;
+    readonly patchLandProgress: number;
+    readonly warpaintProgress: number;
+    readonly hairCinkAlpha: number;
+    readonly arsenalOpenProgress: number;
+    readonly brenRaiseProgress: number;
+    readonly brenAuraAlpha: number;
+    readonly legendaryBannerAlpha: number;
+    readonly magSlamProgress: number;
+    readonly parachuteProgress: number;
+    readonly mugSchnitzelProgress: number;
+    readonly closeupZoom: number;
+    readonly reflectionPhase: number;
+    readonly safetyKlakAlpha: number;
+    readonly jumpLightGreen: boolean;
+    readonly jumpRampProgress: number;
+    readonly metalMusicActive: boolean;
+    readonly bassDroneActive: boolean;
   };
 }
 
@@ -153,7 +235,33 @@ export const DIALOGUE_START_SEC = 31.2;
 export const CINK_TURN_SEC = 38.6;
 export const BANK_90_SEC = 43.2;
 export const SUNGLASSES_DROP_SEC = 48.8;
-export const DEMO_MOVIE_DURATION_SEC = 53.0;
+export const STANDUP_START_SEC = 51.8;
+
+// Act 2: MÍSTNOST „NEDIPLOMATICKÁ ŘEŠENÍ“ – ARKÁDOVÁ MONTÁŽ (53.0s -> 95.0s)
+export const ACT2_START_SEC = 53.0;
+export const DOOR_OPEN_SEC = 56.2;
+export const METAL_DROP_SEC = 58.4;
+export const WORKOUT_START_SEC = 60.0;
+export const BARBELL_START_SEC = 63.6;
+export const BIKE_START_SEC = 67.2;
+export const MAX_LEVEL_SEC = 69.8;
+export const GEAR_START_SEC = 71.0;
+export const SUIT_RIP_SEC = 71.5;
+export const ROBO_DRESS_SEC = 73.2;
+export const BOOTS_STOMP_SEC = 74.6;
+export const VEST_SNAP_SEC = 75.6;
+export const WARPAINT_CINK_SEC = 76.8;
+export const ARSENAL_WALL_SEC = 78.0;
+export const BREN_ACQUIRED_SEC = 79.6;
+export const MAG_SLAM_SEC = 82.0;
+export const PROPS_CLIP_SEC = 83.2;
+export const CLOSEUP_START_SEC = 85.0;
+export const FINAL_DIALOGUE_START_SEC = 86.0;
+export const FINAL_DIALOGUE_END_SEC = 90.4;
+export const SAFETY_KLAK_SEC = 90.6;
+export const READY_DEPLOY_SEC = 90.8;
+export const JUMP_RAMP_OPEN_SEC = 91.2;
+export const DEMO_MOVIE_DURATION_SEC = 95.0;
 
 /**
  * Final dialogue sequence in Scene 1 after Pavel folds the newspaper:
@@ -225,13 +333,24 @@ export const DEMO_DIALOGUE_LINES: readonly DemoDialogueLine[] = [
     pavelMood: "sunglasses",
     evaMood: "bank_shock",
   },
+  {
+    index: 6,
+    startSec: FINAL_DIALOGUE_START_SEC,
+    endSec: FINAL_DIALOGUE_END_SEC,
+    speaker: "pavel",
+    speakerName: "PETR PAVEL",
+    text: "Putin zaplatí za to, jak ublížil českému národu.",
+    pavelMood: "sunglasses",
+    evaMood: "bank_shock",
+  },
 ] as const;
 
 export const DEMO_MOVIE_BEATS: readonly DemoBeatSpec[] = [
   {
     index: 0,
+    act: 1,
     id: "cabin_headline",
-    code: "01/06",
+    code: "01/10",
     title: "INTERIÉR SPECIÁLU · DEN",
     startSec: 0.0,
     endSec: EKONOMIKA_START_SEC,
@@ -239,8 +358,9 @@ export const DEMO_MOVIE_BEATS: readonly DemoBeatSpec[] = [
   },
   {
     index: 1,
+    act: 1,
     id: "ekonomika",
-    code: "02/06",
+    code: "02/10",
     title: "RUBRIKA EKONOMIKA · KLID 80 %",
     startSec: EKONOMIKA_START_SEC,
     endSec: HLAS_LIDU_START_SEC,
@@ -248,8 +368,9 @@ export const DEMO_MOVIE_BEATS: readonly DemoBeatSpec[] = [
   },
   {
     index: 2,
+    act: 1,
     id: "hlas_lidu",
-    code: "03/06",
+    code: "03/10",
     title: "SLOUPEK HLAS LIDU · KLID 40 %",
     startSec: HLAS_LIDU_START_SEC,
     endSec: GASTRO_START_SEC,
@@ -257,8 +378,9 @@ export const DEMO_MOVIE_BEATS: readonly DemoBeatSpec[] = [
   },
   {
     index: 3,
+    act: 1,
     id: "gastro",
-    code: "04/06",
+    code: "04/10",
     title: "RUBRIKA GASTRO · KLID 15 %",
     startSec: GASTRO_START_SEC,
     endSec: KULTURA_START_SEC,
@@ -266,8 +388,9 @@ export const DEMO_MOVIE_BEATS: readonly DemoBeatSpec[] = [
   },
   {
     index: 4,
+    act: 1,
     id: "kultura_overload",
-    code: "05/06",
+    code: "05/10",
     title: "RUBRIKA KULTURA · OVERLOAD 0 %",
     startSec: KULTURA_START_SEC,
     endSec: DIALOGUE_START_SEC,
@@ -275,12 +398,53 @@ export const DEMO_MOVIE_BEATS: readonly DemoBeatSpec[] = [
   },
   {
     index: 5,
+    act: 1,
     id: "turn_ukraine",
-    code: "06/06",
+    code: "06/10",
     title: "OTOČTE TO NA UKRAJINU · 90°",
     startSec: DIALOGUE_START_SEC,
-    endSec: DEMO_MOVIE_DURATION_SEC,
+    endSec: ACT2_START_SEC,
     subtitle: "PETR PAVEL: „I’LL BE BACK.“ · OPERATION: FLANNEL STORM",
+  },
+  {
+    index: 6,
+    act: 2,
+    id: "armory_door",
+    code: "07/10",
+    title: "NEDIPLOMATICKÁ ŘEŠENÍ",
+    startSec: ACT2_START_SEC,
+    endSec: WORKOUT_START_SEC,
+    subtitle: "PANCÉŘOVÉ DVEŘE · PŠŠŠT! · DIPLOMACIE: 0 %",
+  },
+  {
+    index: 7,
+    act: 2,
+    id: "montage_workout",
+    code: "08/10",
+    title: "POSILOVÁNÍ · MAX LEVEL!",
+    startSec: WORKOUT_START_SEC,
+    endSec: GEAR_START_SEC,
+    subtitle: "+10 STR · +25 STAMINA · MAX LEVEL!",
+  },
+  {
+    index: 8,
+    act: 2,
+    id: "montage_gear_arsenal",
+    code: "09/10",
+    title: "PŘEVLÉKÁNÍ & CZ BREN 2",
+    startSec: GEAR_START_SEC,
+    endSec: CLOSEUP_START_SEC,
+    subtitle: "LEGENDARY WEAPON ACQUIRED: CZ BREN 2 · ČK-ČAK!",
+  },
+  {
+    index: 9,
+    act: 2,
+    id: "ready_to_deploy",
+    code: "10/10",
+    title: "READY TO DEPLOY!",
+    startSec: CLOSEUP_START_SEC,
+    endSec: DEMO_MOVIE_DURATION_SEC,
+    subtitle: "KLAK! · READY TO DEPLOY!",
   },
 ] as const;
 
@@ -298,8 +462,30 @@ function buildElevatorLoopCues(): CuePoint[] {
   return notes;
 }
 
+function buildMetalLoopCues(): CuePoint[] {
+  const notes: CuePoint[] = [];
+  // Aggressive 16-bit synth-metal chug during Act 2 montage (58.4s -> 84.9s) and finale (90.8s -> 92.9s)
+  for (let t = METAL_DROP_SEC; t < CLOSEUP_START_SEC - 0.1; t += 0.18) {
+    notes.push({ timeSec: Number(t.toFixed(2)), cue: "metal_riff" });
+  }
+  for (let t = READY_DEPLOY_SEC; t < DEMO_MOVIE_DURATION_SEC - 0.1; t += 0.18) {
+    notes.push({ timeSec: Number(t.toFixed(2)), cue: "metal_riff" });
+  }
+  return notes;
+}
+
+function buildBassDroneCues(): CuePoint[] {
+  const notes: CuePoint[] = [];
+  for (let t = CLOSEUP_START_SEC; t < FINAL_DIALOGUE_END_SEC; t += 0.9) {
+    notes.push({ timeSec: Number(t.toFixed(2)), cue: "bass_drone" });
+  }
+  return notes;
+}
+
 const DEMO_AUDIO_CUES: readonly CuePoint[] = [
   ...buildElevatorLoopCues(),
+  ...buildMetalLoopCues(),
+  ...buildBassDroneCues(),
   { timeSec: HEADLINE_ZOOM_START_SEC + 0.1, cue: "headline_sting" },
   { timeSec: EKONOMIKA_START_SEC + 0.15, cue: "damage_bip" },
   { timeSec: HLAS_LIDU_START_SEC + 0.15, cue: "damage_bip" },
@@ -320,6 +506,23 @@ const DEMO_AUDIO_CUES: readonly CuePoint[] = [
   { timeSec: 44.26, cue: "voice_eva" },
   { timeSec: SUNGLASSES_DROP_SEC + 0.55, cue: "sunglasses_click" },
   { timeSec: 49.76, cue: "voice_pavel" },
+  // Act 2 SFX
+  { timeSec: DOOR_OPEN_SEC, cue: "door_hiss" },
+  { timeSec: WORKOUT_START_SEC + 0.55, cue: "stat_blip" },
+  { timeSec: WORKOUT_START_SEC + 1.45, cue: "stat_blip" },
+  { timeSec: WORKOUT_START_SEC + 2.35, cue: "stat_blip" },
+  { timeSec: MAX_LEVEL_SEC, cue: "max_level_fanfare" },
+  { timeSec: SUIT_RIP_SEC, cue: "suit_rip" },
+  { timeSec: ROBO_DRESS_SEC + 0.1, cue: "robo_dress" },
+  { timeSec: ROBO_DRESS_SEC + 0.75, cue: "robo_dress" },
+  { timeSec: BOOTS_STOMP_SEC, cue: "boots_bum" },
+  { timeSec: VEST_SNAP_SEC, cue: "vest_klik_klak" },
+  { timeSec: WARPAINT_CINK_SEC + 0.15, cue: "mustache_cink" },
+  { timeSec: BREN_ACQUIRED_SEC, cue: "legendary_chime" },
+  { timeSec: MAG_SLAM_SEC, cue: "mag_ck_cak" },
+  { timeSec: PROPS_CLIP_SEC + 0.25, cue: "vest_klik_klak" },
+  { timeSec: FINAL_DIALOGUE_START_SEC + 0.08, cue: "voice_pavel" },
+  { timeSec: SAFETY_KLAK_SEC, cue: "safety_klak" },
 ];
 
 function clamp01(v: number): number {
@@ -340,6 +543,130 @@ function easeOutCubic(t: number): number {
 function easeInOutCubic(t: number): number {
   const x = clamp01(t);
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * clamp01(t);
+}
+
+function computeCameraState(
+  timeSec: number,
+  act: 1 | 2,
+  subScene: ArmorySubScene,
+  activeSpeaker: DemoSpeakerId | null,
+  hitFlash: number,
+): DemoCameraState {
+  if (act === 1) {
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let tiltDeg = 0;
+    const whipPanX = 0;
+    let vignette = 0.14;
+
+    if (timeSec < HEADLINE_ZOOM_START_SEC) {
+      const p = easeInOutCubic(segment(timeSec, 0, HEADLINE_ZOOM_START_SEC));
+      zoom = lerp(1.0, 1.05, p);
+      panX = lerp(-10, 0, p);
+    } else if (timeSec < DIALOGUE_START_SEC) {
+      zoom = 1 + hitFlash * 0.04;
+      vignette = 0.22;
+    } else if (timeSec < BANK_90_SEC) {
+      zoom = 1.04;
+      if (activeSpeaker === "pavel") panX = -14;
+      else if (activeSpeaker === "eva") panX = 14;
+      else if (activeSpeaker === "pilot") panX = 22;
+      vignette = 0.2;
+    } else if (timeSec < SUNGLASSES_DROP_SEC) {
+      const rollIn = easeOutCubic(segment(timeSec, BANK_90_SEC, BANK_90_SEC + 0.6));
+      const settle = easeInOutCubic(segment(timeSec, BANK_90_SEC + 0.6, BANK_90_SEC + 2.2));
+      tiltDeg = lerp(0, -14, rollIn) + lerp(0, 9, settle);
+      zoom = 1.04 + rollIn * 0.04;
+      panX = activeSpeaker === "eva" ? 14 : 0;
+      vignette = 0.26;
+    } else if (timeSec < STANDUP_START_SEC) {
+      const push = easeOutCubic(segment(timeSec, SUNGLASSES_DROP_SEC, SUNGLASSES_DROP_SEC + 1.0));
+      zoom = lerp(1.04, 1.18, push);
+      panX = lerp(0, -48, push);
+      panY = lerp(0, -8, push);
+      tiltDeg = lerp(-5, -2, push);
+      vignette = lerp(0.26, 0.36, push);
+    } else {
+      const stand = easeInOutCubic(segment(timeSec, STANDUP_START_SEC, ACT2_START_SEC));
+      zoom = lerp(1.18, 1.04, stand);
+      panX = lerp(-48, 0, stand);
+      panY = lerp(-8, 4, stand);
+      tiltDeg = lerp(-2, 0, stand);
+      vignette = lerp(0.36, 0.24, stand);
+    }
+    return { zoom, panX, panY, tiltDeg, whipPanX, vignette };
+  }
+
+  // Act 2 Cinematography
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let tiltDeg = 0;
+  let whipPanX = 0;
+  let vignette = 0.22;
+
+  const whipCuts: ReadonlyArray<readonly [number, number]> = [
+    [WORKOUT_START_SEC, 1],
+    [BARBELL_START_SEC, -1],
+    [BIKE_START_SEC, 1],
+    [GEAR_START_SEC, -1],
+    [ARSENAL_WALL_SEC, 1],
+  ];
+  for (const [cut, dir] of whipCuts) {
+    if (timeSec >= cut && timeSec < cut + 0.18) {
+      const wp = 1 - easeOutCubic(segment(timeSec, cut, cut + 0.18));
+      whipPanX = Math.round(dir * 110 * wp);
+    }
+  }
+
+  if (subScene === "aisle") {
+    const p = easeInOutCubic(segment(timeSec, ACT2_START_SEC, WORKOUT_START_SEC));
+    zoom = lerp(1.0, 1.24, p);
+    panY = lerp(8, -10, p);
+    vignette = lerp(0.24, 0.34, p);
+  } else if (subScene === "pushups") {
+    const p = easeOutCubic(segment(timeSec, WORKOUT_START_SEC, BARBELL_START_SEC));
+    zoom = lerp(1.0, 1.08, p);
+    panY = 8;
+    tiltDeg = -1.5;
+  } else if (subScene === "barbell") {
+    const p = easeOutCubic(segment(timeSec, BARBELL_START_SEC, BIKE_START_SEC));
+    zoom = lerp(1.02, 1.09, p);
+    tiltDeg = 1.5;
+  } else if (subScene === "bike") {
+    const p = easeOutCubic(segment(timeSec, BIKE_START_SEC, MAX_LEVEL_SEC));
+    const maxPunch = easeOutCubic(segment(timeSec, MAX_LEVEL_SEC, GEAR_START_SEC));
+    zoom = lerp(1.02, 1.09, p) + maxPunch * 0.08;
+    vignette = 0.28 + maxPunch * 0.14;
+  } else if (subScene === "suit_rip") {
+    const p = easeOutCubic(segment(timeSec, SUIT_RIP_SEC, ROBO_DRESS_SEC));
+    zoom = lerp(1.04, 1.12, p);
+    panX = lerp(-12, 12, p);
+  } else if (subScene === "robo_dress") {
+    // Vertical hero tilt-up from combat boots -> tactical vest -> patches & war-paint visor
+    const p = easeInOutCubic(segment(timeSec, ROBO_DRESS_SEC, ARSENAL_WALL_SEC));
+    zoom = lerp(1.22, 1.24, p);
+    panY = lerp(36, -28, p);
+    vignette = 0.3;
+  } else if (subScene === "arsenal") {
+    const pull = easeOutCubic(segment(timeSec, ARSENAL_WALL_SEC, BREN_ACQUIRED_SEC));
+    const punch = easeOutCubic(segment(timeSec, BREN_ACQUIRED_SEC, CLOSEUP_START_SEC));
+    zoom = lerp(1.12, 1.02, pull) + punch * 0.12;
+    vignette = 0.25 + punch * 0.14;
+  } else {
+    // Sergio Leone slow dolly-in -> pullback on Jump Ramp open!
+    const dolly = easeInOutCubic(segment(timeSec, CLOSEUP_START_SEC, SAFETY_KLAK_SEC));
+    const rampPull = easeOutCubic(segment(timeSec, JUMP_RAMP_OPEN_SEC, DEMO_MOVIE_DURATION_SEC));
+    zoom = lerp(1.0, 1.18, dolly) - rampPull * 0.14;
+    vignette = lerp(0.25, 0.58, dolly) - rampPull * 0.18;
+  }
+
+  return { zoom, panX, panY, tiltDeg, whipPanX, vignette };
 }
 
 function resolveBeat(timeSec: number, locale: Locale = getLocale()): DemoBeatSpec {
@@ -413,7 +740,7 @@ export function computeDemoMovieState(
   const beat = resolveBeat(timeSec, locale);
   const beatProgress = segment(timeSec, beat.startSec, beat.endSec);
 
-  // Subtle arcade scan pulse when jumping between newspaper columns
+  // Subtle arcade scan pulse when jumping between newspaper columns or montage cuts
   const panelCuts = [
     HEADLINE_ZOOM_START_SEC,
     EKONOMIKA_START_SEC,
@@ -422,6 +749,14 @@ export function computeDemoMovieState(
     GASTRO_START_SEC,
     KULTURA_START_SEC,
     PAPER_FOLD_SEC,
+    ACT2_START_SEC,
+    WORKOUT_START_SEC,
+    BARBELL_START_SEC,
+    BIKE_START_SEC,
+    GEAR_START_SEC,
+    ROBO_DRESS_SEC,
+    ARSENAL_WALL_SEC,
+    CLOSEUP_START_SEC,
   ];
   let transitionAlpha = 0;
   for (const cut of panelCuts) {
@@ -622,9 +957,34 @@ export function computeDemoMovieState(
     timeSec >= SUNGLASSES_DROP_SEC + 0.54 && timeSec <= SUNGLASSES_DROP_SEC + 0.78
       ? (1 - (timeSec - (SUNGLASSES_DROP_SEC + 0.54)) / 0.24) * 0.45
       : 0;
-  const cameraShake = Math.max(hitShake, overloadShake, foldShake, bankShake, glassesClickShake);
 
-  // Brief flash on headline zoom, overload explosion, and sunglasses click
+  // Act 2 camera shakes
+  const act2ShakePoints: ReadonlyArray<readonly [number, number, number]> = [
+    [DOOR_OPEN_SEC, 0.45, 0.55],
+    [MAX_LEVEL_SEC, 0.55, 0.85],
+    [SUIT_RIP_SEC, 0.35, 0.65],
+    [BOOTS_STOMP_SEC, 0.4, 0.75],
+    [VEST_SNAP_SEC, 0.25, 0.4],
+    [BREN_ACQUIRED_SEC, 0.45, 0.7],
+    [MAG_SLAM_SEC, 0.28, 0.5],
+    [SAFETY_KLAK_SEC, 0.32, 0.55],
+  ];
+  let act2Shake = 0;
+  for (const [start, dur, amp] of act2ShakePoints) {
+    if (timeSec >= start && timeSec <= start + dur) {
+      act2Shake = Math.max(act2Shake, (1 - (timeSec - start) / dur) * amp);
+    }
+  }
+  const cameraShake = Math.max(
+    hitShake,
+    overloadShake,
+    foldShake,
+    bankShake,
+    glassesClickShake,
+    act2Shake,
+  );
+
+  // Brief flash on headline zoom, overload explosion, sunglasses click, and Act 2 montage cuts
   const headlineFlash =
     timeSec >= HEADLINE_ZOOM_START_SEC && timeSec <= HEADLINE_ZOOM_START_SEC + 0.25
       ? Math.sin(
@@ -641,7 +1001,28 @@ export function computeDemoMovieState(
           segment(timeSec, SUNGLASSES_DROP_SEC + 0.52, SUNGLASSES_DROP_SEC + 0.72) * Math.PI,
         ) * 0.35
       : 0;
-  const flashAlpha = Math.max(headlineFlash, overloadFlash, clickFlash);
+
+  const act2FlashPoints: ReadonlyArray<readonly [number, number, number]> = [
+    [METAL_DROP_SEC, 0.28, 0.55],
+    [WORKOUT_START_SEC, 0.22, 0.45],
+    [BARBELL_START_SEC, 0.22, 0.45],
+    [BIKE_START_SEC, 0.22, 0.45],
+    [MAX_LEVEL_SEC, 0.35, 0.65],
+    [GEAR_START_SEC, 0.22, 0.45],
+    [ARSENAL_WALL_SEC, 0.22, 0.45],
+    [BREN_ACQUIRED_SEC, 0.4, 0.7],
+    [READY_DEPLOY_SEC, 0.35, 0.65],
+  ];
+  let act2Flash = 0;
+  for (const [start, dur, amp] of act2FlashPoints) {
+    if (timeSec >= start && timeSec <= start + dur) {
+      act2Flash = Math.max(
+        act2Flash,
+        Math.sin(segment(timeSec, start, start + dur) * Math.PI) * amp,
+      );
+    }
+  }
+  const flashAlpha = Math.max(headlineFlash, overloadFlash, clickFlash, act2Flash);
 
   const letterboxPx = 16;
 
@@ -663,27 +1044,61 @@ export function computeDemoMovieState(
     );
     activeSpeaker = dialogueLine.speaker;
     mouthOpen = lineElapsed < lineDur - 0.35 && Math.floor(timeSec * 8.5) % 2 === 0;
+    const isFiery = beat.act === 2;
     speechBubble = {
       speakerId: dialogueLine.speaker,
       speaker: dialogueLine.speakerName,
       text: dialogueLine.text,
       visibleChars,
       alpha: clamp01(fadeIn * fadeOut),
+      style: isFiery ? "fiery" : "normal",
     };
     const lineNum = String(dialogueLine.index + 1).padStart(2, "0");
     const totalLines = String(DEMO_DIALOGUE_LINES.length).padStart(2, "0");
-    subtitle = interpolate(pick(DEMO_EXTRA_COPY.dialogueSubtitle, locale), {
-      speaker: dialogueLine.speakerName,
-      line: lineNum,
-      total: totalLines,
-    });
+    subtitle = isFiery
+      ? interpolate(pick(DEMO_EXTRA_COPY.act2DialogueSubtitle, locale), {
+          speaker: dialogueLine.speakerName,
+        })
+      : interpolate(pick(DEMO_EXTRA_COPY.dialogueSubtitle, locale), {
+          speaker: dialogueLine.speakerName,
+          line: lineNum,
+          total: totalLines,
+        });
   }
+
+  // Act 2 Armory Montage State
+  const armoryActive = timeSec >= ACT2_START_SEC;
+  let subScene: ArmorySubScene = "aisle";
+  if (timeSec >= CLOSEUP_START_SEC) subScene = "closeup";
+  else if (timeSec >= ARSENAL_WALL_SEC) subScene = "arsenal";
+  else if (timeSec >= ROBO_DRESS_SEC) subScene = "robo_dress";
+  else if (timeSec >= GEAR_START_SEC) subScene = "suit_rip";
+  else if (timeSec >= BIKE_START_SEC) subScene = "bike";
+  else if (timeSec >= BARBELL_START_SEC) subScene = "barbell";
+  else if (timeSec >= WORKOUT_START_SEC) subScene = "pushups";
+
+  let tacticalModePct = 0;
+  if (timeSec >= BREN_ACQUIRED_SEC) {
+    tacticalModePct = Math.round(
+      80 + 20 * easeOutCubic(segment(timeSec, BREN_ACQUIRED_SEC, CLOSEUP_START_SEC - 0.5)),
+    );
+  } else if (timeSec >= GEAR_START_SEC) {
+    tacticalModePct = Math.round(45 + 35 * segment(timeSec, GEAR_START_SEC, ARSENAL_WALL_SEC));
+  } else if (timeSec >= WORKOUT_START_SEC) {
+    tacticalModePct = Math.round(45 * segment(timeSec, WORKOUT_START_SEC, GEAR_START_SEC));
+  }
+
+  const metalMusicActive =
+    (timeSec >= METAL_DROP_SEC && timeSec < CLOSEUP_START_SEC) || timeSec >= READY_DEPLOY_SEC;
+  const bassDroneActive = timeSec >= CLOSEUP_START_SEC && timeSec < SAFETY_KLAK_SEC;
+  const camera = computeCameraState(timeSec, beat.act, subScene, activeSpeaker, hitFlash);
 
   return {
     timeSec,
     durationSec: DEMO_MOVIE_DURATION_SEC,
     progress: clamp01(timeSec / DEMO_MOVIE_DURATION_SEC),
     finished,
+    act: beat.act,
     beatIndex: beat.index,
     beatId: beat.id,
     beatCode: beat.code,
@@ -694,6 +1109,7 @@ export function computeDemoMovieState(
     letterboxPx,
     transitionAlpha: clamp01(transitionAlpha),
     cameraShake,
+    camera,
     flashAlpha,
     elevatorMusicActive,
     calmMeter: {
@@ -718,7 +1134,7 @@ export function computeDemoMovieState(
       subtext: panelCopy.subtext,
     },
     cabin: {
-      active: true,
+      active: !armoryActive,
       breathPx: Math.sin(timeSec * 3.4) * 1,
       cloudOffsetPx: (timeSec * 52) % 240,
       bankAngleDeg,
@@ -741,6 +1157,91 @@ export function computeDemoMovieState(
       mouthOpen,
       dialogueIndex: dialogueLine ? dialogueLine.index : -1,
       dialogueCount: DEMO_DIALOGUE_LINES.length,
+      pavelStandUpProgress: easeInOutCubic(segment(timeSec, STANDUP_START_SEC, ACT2_START_SEC)),
+      evaBraceLean: easeOutCubic(segment(timeSec, BANK_90_SEC, BANK_90_SEC + 0.7)),
+      reactionCamProgress:
+        timeSec >= EKONOMIKA_START_SEC && timeSec < PAPER_FOLD_SEC
+          ? easeOutCubic(segment(timeSec, EKONOMIKA_START_SEC, EKONOMIKA_START_SEC + 0.45)) *
+            (1 - segment(timeSec, PAPER_FOLD_SEC - 0.35, PAPER_FOLD_SEC))
+          : 0,
+    },
+    armory: {
+      active: armoryActive,
+      subScene,
+      hudVisible: timeSec >= METAL_DROP_SEC,
+      diplomacyPct: 0,
+      tacticalModePct,
+      hudDimmed: timeSec >= CLOSEUP_START_SEC && timeSec < READY_DEPLOY_SEC,
+      readyToDeploy: timeSec >= READY_DEPLOY_SEC,
+      readyFlash: timeSec >= READY_DEPLOY_SEC ? 0.5 + 0.5 * Math.sin(timeSec * 18) : 0,
+      aisleWalkProgress: easeOutCubic(segment(timeSec, ACT2_START_SEC, DOOR_OPEN_SEC)),
+      neonFlicker: Math.sin(timeSec * 31) > -0.65 && Math.cos(timeSec * 19) > -0.7 ? 1 : 0.35,
+      doorOpenProgress: easeInOutCubic(segment(timeSec, DOOR_OPEN_SEC, DOOR_OPEN_SEC + 1.4)),
+      smokeAlpha:
+        segment(timeSec, DOOR_OPEN_SEC + 0.2, DOOR_OPEN_SEC + 1.2) *
+        (1 - segment(timeSec, WORKOUT_START_SEC - 0.5, WORKOUT_START_SEC)),
+      pushupCount:
+        timeSec >= WORKOUT_START_SEC
+          ? Math.min(
+              50,
+              Math.floor(segment(timeSec, WORKOUT_START_SEC, BARBELL_START_SEC - 0.2) * 50),
+            )
+          : 0,
+      pushupPhase: timeSec >= WORKOUT_START_SEC ? (timeSec * 28) % 1 : 0,
+      barbellLiftPhase:
+        timeSec >= BARBELL_START_SEC ? 0.5 + 0.5 * Math.sin((timeSec - BARBELL_START_SEC) * 8) : 0,
+      bikeSpeed:
+        timeSec >= BIKE_START_SEC
+          ? Math.min(1, segment(timeSec, BIKE_START_SEC, MAX_LEVEL_SEC))
+          : 0,
+      bikeFlameAlpha:
+        timeSec >= BIKE_START_SEC + 0.6
+          ? easeOutCubic(segment(timeSec, BIKE_START_SEC + 0.6, BIKE_START_SEC + 1.4))
+          : 0,
+      maxLevelAlpha:
+        timeSec >= MAX_LEVEL_SEC && timeSec < GEAR_START_SEC
+          ? easeOutCubic(segment(timeSec, MAX_LEVEL_SEC, MAX_LEVEL_SEC + 0.25))
+          : 0,
+      suitRipProgress: easeOutCubic(segment(timeSec, SUIT_RIP_SEC, SUIT_RIP_SEC + 0.85)),
+      tieFlyProgress: easeOutCubic(segment(timeSec, SUIT_RIP_SEC + 0.2, ROBO_DRESS_SEC - 0.1)),
+      roboArmPhase: timeSec >= ROBO_DRESS_SEC ? (timeSec * 12) % 1 : 0,
+      bootsStompProgress: easeOutCubic(segment(timeSec, BOOTS_STOMP_SEC, BOOTS_STOMP_SEC + 0.4)),
+      vestSnapProgress: easeOutCubic(segment(timeSec, VEST_SNAP_SEC, VEST_SNAP_SEC + 0.4)),
+      patchLandProgress: easeOutCubic(segment(timeSec, VEST_SNAP_SEC + 0.35, WARPAINT_CINK_SEC)),
+      warpaintProgress: easeOutCubic(
+        segment(timeSec, WARPAINT_CINK_SEC - 0.35, WARPAINT_CINK_SEC + 0.2),
+      ),
+      hairCinkAlpha:
+        timeSec >= WARPAINT_CINK_SEC && timeSec <= WARPAINT_CINK_SEC + 0.9
+          ? Math.sin(segment(timeSec, WARPAINT_CINK_SEC, WARPAINT_CINK_SEC + 0.9) * Math.PI)
+          : 0,
+      arsenalOpenProgress: easeOutCubic(segment(timeSec, ARSENAL_WALL_SEC, ARSENAL_WALL_SEC + 0.8)),
+      brenRaiseProgress: easeOutCubic(
+        segment(timeSec, BREN_ACQUIRED_SEC - 0.4, BREN_ACQUIRED_SEC + 0.4),
+      ),
+      brenAuraAlpha:
+        timeSec >= BREN_ACQUIRED_SEC
+          ? easeOutCubic(segment(timeSec, BREN_ACQUIRED_SEC, BREN_ACQUIRED_SEC + 0.35))
+          : 0,
+      legendaryBannerAlpha:
+        timeSec >= BREN_ACQUIRED_SEC && timeSec < MAG_SLAM_SEC + 0.4
+          ? easeOutCubic(segment(timeSec, BREN_ACQUIRED_SEC, BREN_ACQUIRED_SEC + 0.25))
+          : 0,
+      magSlamProgress: easeOutCubic(segment(timeSec, MAG_SLAM_SEC, MAG_SLAM_SEC + 0.45)),
+      parachuteProgress: easeOutCubic(segment(timeSec, PROPS_CLIP_SEC, PROPS_CLIP_SEC + 0.6)),
+      mugSchnitzelProgress: easeOutCubic(
+        segment(timeSec, PROPS_CLIP_SEC + 0.35, CLOSEUP_START_SEC),
+      ),
+      closeupZoom: easeOutCubic(segment(timeSec, CLOSEUP_START_SEC, CLOSEUP_START_SEC + 1.1)),
+      reflectionPhase: (timeSec * 2.2) % 1,
+      safetyKlakAlpha:
+        timeSec >= SAFETY_KLAK_SEC && timeSec <= SAFETY_KLAK_SEC + 0.9
+          ? Math.sin(segment(timeSec, SAFETY_KLAK_SEC, SAFETY_KLAK_SEC + 0.9) * Math.PI)
+          : 0,
+      jumpLightGreen: timeSec >= SAFETY_KLAK_SEC,
+      jumpRampProgress: easeOutCubic(segment(timeSec, JUMP_RAMP_OPEN_SEC, DEMO_MOVIE_DURATION_SEC)),
+      metalMusicActive,
+      bassDroneActive,
     },
   };
 }

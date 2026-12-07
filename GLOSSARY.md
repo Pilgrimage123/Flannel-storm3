@@ -236,3 +236,17 @@ Vladimír's Phase 3 bullet-hell climax (`<30% HP`): splits into **5 identical bu
 
 **Červené tlačítko (bez baterek)**:
 The comical final trophy found inside the **Golden Chest** left behind after Vladimír's upward rocket escape at `0 HP` in Mission 10 — grants **`+50 % ZASTRAŠOVÁNÍ · NEDĚLÁ VŮBEC NIC`** and is enshrined on the Mission 10 Grand Victory Debrief card.
+
+### Introductory Movie
+
+**Introductory Movie**:
+Multi-act 16-bit retro parody cinematic preceding deployment, following General Pavel from the Presidential Special cabin (Act 1) into the Non-Diplomatic Solutions Room montage (Act 2).
+
+**Act**:
+A major narrative segment of the Introductory Movie (`Act 1: Presidential Special`, `Act 2: Non-Diplomatic Solutions Room`).
+
+**Beat**:
+A named, jumpable timeline chapter within an Act (`01/10`–`10/10`).
+
+**Non-Diplomatic Solutions Room (`Místnost „Nediplomatická řešení“`)**:
+Secret armored tactical room at the rear of the Presidential Special where General Pavel trains, gears up in his Czech vz. 95 combat uniform, acquires `CZ BREN 2`, and readies at the cracking rear cargo ramp and green Jump Light for his Mission 1 parachute deployment.

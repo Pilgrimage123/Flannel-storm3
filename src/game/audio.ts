@@ -5,6 +5,7 @@ export class Synth {
   private lastGemTime = 0;
   private timers: number[] = [];
   private pulseTimer: number | null = null;
+  private metalStep = 0;
 
   // C major / pentatonic ascending frequencies for dopamine pickups
   private readonly gemScale = [
@@ -1230,6 +1231,143 @@ export class Synth {
       }, idx * 55);
       this.timers.push(id);
     });
+  }
+
+  /** Act 2 Intro: loud hydraulic armored door hiss + mechanical slide */
+  movieDoorHiss() {
+    if (this.muted) return;
+    this.noise(0.95, 0.22, 3400, 620);
+    this.tone(110, 0.65, "sawtooth", 0.08, 65);
+  }
+
+  /** Act 2 Intro: aggressive 16-bit synth-metal chug & drum step */
+  movieMetalRiff() {
+    if (this.muted) return;
+    // E Phrygian / heavy metal 16th-step riff pattern
+    const roots = [82.41, 82.41, 87.31, 82.41, 98.0, 82.41, 110.0, 92.5];
+    const step = this.metalStep++ % 16;
+    const root = roots[step % roots.length]!;
+    const fifth = root * 1.5;
+    // Distorted sawtooth + square power chord
+    this.tone(root, 0.13, "sawtooth", 0.085, root * 0.99);
+    this.tone(fifth, 0.11, "square", 0.055, fifth * 0.99);
+    if (step % 4 === 0) {
+      // Kick drum punch
+      this.tone(115, 0.09, "sine", 0.14, 38);
+    } else if (step % 4 === 2) {
+      // Snare burst
+      this.noise(0.08, 0.11, 2600, 750);
+    }
+  }
+
+  /** Act 2 Intro: crisp ascending arcade +10 STR / +25 STAMINA stat blip */
+  movieStatBlip() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(587.33, 0.05, "square", 0.09, 880);
+    const id = window.setTimeout(() => {
+      this.tone(1174.66, 0.08, "square", 0.09, 1567.98);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 55);
+    this.timers.push(id);
+  }
+
+  /** Act 2 Intro: MAX LEVEL! triumphant 8-bit arpeggio + explosion */
+  movieMaxLevel() {
+    if (this.muted || typeof window === "undefined") return;
+    this.boom(true);
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.12, "square", 0.1, f * 1.03);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 48);
+      this.timers.push(id);
+    });
+  }
+
+  /** Act 2 Intro: suit chest-rip + boomerang tie whoosh + dartboard thud */
+  movieSuitRip() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.22, 0.2, 4200, 950);
+    this.tone(480, 0.16, "sawtooth", 0.08, 190);
+    const id = window.setTimeout(() => {
+      this.tone(140, 0.08, "triangle", 0.12, 65);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 320);
+    this.timers.push(id);
+  }
+
+  /** Act 2 Intro: rapid mechanical robotic arm dressing servos */
+  movieRoboDress() {
+    if (this.muted || typeof window === "undefined") return;
+    const clicks = [0, 90, 180, 270];
+    clicks.forEach((delay, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(680 + idx * 140, 0.04, "square", 0.075, 420);
+        this.noise(0.03, 0.07, 2800, 1200);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, delay);
+      this.timers.push(id);
+    });
+  }
+
+  /** Act 2 Intro: heavy combat boots stomp (*BUM!*) */
+  movieBootsBum() {
+    if (this.muted) return;
+    this.boom(true);
+    this.noise(0.18, 0.18, 650, 120);
+  }
+
+  /** Act 2 Intro: tactical vest double buckle snap (*KLIK-KLAK!*) */
+  movieVestKlikKlak() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(1120, 0.035, "square", 0.09, 640);
+    const id = window.setTimeout(() => {
+      this.tone(1480, 0.04, "square", 0.1, 820);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 85);
+    this.timers.push(id);
+  }
+
+  /** Act 2 Intro: golden-aura LEGENDARY WEAPON ACQUIRED fanfare */
+  movieLegendaryChime() {
+    if (this.muted || typeof window === "undefined") return;
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1567.98];
+    chord.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.28, "triangle", 0.1, f);
+        this.tone(f * 2, 0.18, "sine", 0.05);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 60);
+      this.timers.push(id);
+    });
+  }
+
+  /** Act 2 Intro: metallic CZ BREN 2 magazine slam (*ČK-ČAK!*) */
+  movieMagCkCak() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.04, 0.13, 3600, 1400);
+    this.tone(860, 0.035, "square", 0.09, 420);
+    const id = window.setTimeout(() => {
+      this.noise(0.05, 0.15, 3200, 1100);
+      this.tone(1280, 0.045, "square", 0.1, 560);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 110);
+    this.timers.push(id);
+  }
+
+  /** Act 2 Intro: tense low bass drone during close-up speech */
+  movieBassDrone() {
+    if (this.muted) return;
+    this.tone(55, 0.85, "sawtooth", 0.065, 53);
+    this.tone(110, 0.85, "triangle", 0.04, 108);
+  }
+
+  /** Act 2 Intro: sharp metallic weapon safety click (*KLAK!*) */
+  movieSafetyKlak() {
+    if (this.muted) return;
+    this.tone(1860, 0.03, "square", 0.13, 720);
+    this.noise(0.035, 0.12, 4200, 1800);
   }
 
   stop() {

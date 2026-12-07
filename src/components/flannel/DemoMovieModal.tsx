@@ -78,6 +78,42 @@ function playMovieCue(cue: DemoAudioCueId) {
     case "sunglasses_click":
       synth.movieSunglassesClick();
       break;
+    case "door_hiss":
+      synth.movieDoorHiss();
+      break;
+    case "metal_riff":
+      synth.movieMetalRiff();
+      break;
+    case "stat_blip":
+      synth.movieStatBlip();
+      break;
+    case "max_level_fanfare":
+      synth.movieMaxLevel();
+      break;
+    case "suit_rip":
+      synth.movieSuitRip();
+      break;
+    case "robo_dress":
+      synth.movieRoboDress();
+      break;
+    case "boots_bum":
+      synth.movieBootsBum();
+      break;
+    case "vest_klik_klak":
+      synth.movieVestKlikKlak();
+      break;
+    case "legendary_chime":
+      synth.movieLegendaryChime();
+      break;
+    case "mag_ck_cak":
+      synth.movieMagCkCak();
+      break;
+    case "bass_drone":
+      synth.movieBassDrone();
+      break;
+    case "safety_klak":
+      synth.movieSafetyKlak();
+      break;
   }
 }
 
@@ -132,11 +168,23 @@ export function DemoMovieModal({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
       const rawState = computeDemoMovieState(t, locale);
-      const state =
-        reducedMotionRef.current && rawState.cameraShake > 0
-          ? { ...rawState, cameraShake: 0 }
-          : rawState;
-      renderDemoMovieFrame(ctx, bank, state);
+      const reduced = Boolean(reducedMotionRef.current);
+      const state = reduced
+        ? {
+            ...rawState,
+            cameraShake: 0,
+            flashAlpha: Math.min(0.15, rawState.flashAlpha),
+            camera: {
+              ...rawState.camera,
+              zoom: 1 + (rawState.camera.zoom - 1) * 0.25,
+              panX: rawState.camera.panX * 0.25,
+              panY: rawState.camera.panY * 0.25,
+              tiltDeg: 0,
+              whipPanX: 0,
+            },
+          }
+        : rawState;
+      renderDemoMovieFrame(ctx, bank, state, reduced);
     },
     [locale],
   );

@@ -7,7 +7,7 @@ A 16-bit retro parody bullet-heaven action game where General Pavel defends the 
 ### Campaign & Objectives
 
 **Campaign**:
-The 10-mission liberation progression (`M1` through `M10`): Act I (`M1`–`M4`) appears as the entire 4-mission campaign until `M4` (`Tsar-Tank Apocalypse`) is defeated, triggering a Fake Final-Victory celebration that flips into the Act II plot-twist reveal (`M5`–`M10`, culminating in `M10` `Pán Dlouhého Stolu`).
+The 10-mission sequential liberation progression (`M1` → `M2` → `M3` → `M4` → Fake Final-Victory & Act II Plot Twist → `M5` → `M6` → `M7` → `M8` → `M9` → `M10`): Act I (`M1`–`M4`) appears as the entire 4-mission campaign until `M4` (`Tsar-Tank Apocalypse`) is defeated, triggering a Fake Final-Victory celebration that flips into the Act II plot-twist reveal (`M5`–`M10`, culminating in `M10` `Pán Dlouhého Stolu`). Each mission unlocks sequentially upon clearing the preceding operation.
 
 **Locale**:
 The active player-facing language (`en` English, `cs` Czech, `uk` Ukrainian) governing all mission briefings, combat callouts, boss dialogue, HUD telemetry, and post-mission debriefs.
@@ -26,7 +26,7 @@ The mission-specific subset of regular hostile types eligible to deploy in waves
 The starting Sector and battlefield preset where General Pavel deploys at the start of a mission.
 
 **Endless Patrol**:
-Continuous survival mode entered after winning any mission, unlocking the full combined-arms Unit Roster (`ALL_REGULAR_HOSTILES`) and rotating across all 8 major bosses.
+Continuous survival mode entered after winning any mission, drawing its Unit Roster from all regular hostiles unlocked up to the player's current campaign progress and rotating across all 8 major bosses.
 
 **Rally Flag**:
 One of 5 tactical sector flagpoles on the battlefield that all start occupied and can be liberated by holding their perimeter or detonating an Article 5 Ambush nearby.
@@ -84,11 +84,20 @@ The repeatable three-card overflow requisition pool offered on level-up once all
 General Pavel's persistent post-mission career level calculated after every run from collected dog tags (plus Victory Spoils and a `1.5x` Overdrive multiplier on victory), advancing absurdly fast through a low, capped XP curve (`vanityXpNeed`).
 
 **Dog Tag Audit**:
-The 16-bit celebratory post-mission ceremony (`PostMissionLevelUp.tsx`) that launches collected dog tags into an Overdrive XP bar, fires pixel spark bursts and ascending chiptune arpeggios, and rapidly ticks up Pavel's Vanity Level and Fake Stats before transitioning to the Debrief card.
+The 90s arcade celebratory post-mission ceremony choreographed into three beats: (1) an Overdrive XP & Vanity Level cascade fueled by collected dog tags, (2) a staggered gradual fill of the six Fake Stat gauges followed by the live **Czech Republic Popularity** poll meter, and (3) a dramatic **Arsenal Unlock** and **Hostile Intel Unlock** fanfare on first-time mission victories before transitioning to the Debrief card.
 
 **Fake Stats**:
 Six purely cosmetic parody career attributes (`Manly Charm`, `Coolness`, `Instagram Followers`, `Beard Density`, `Flannel Swag`, and `Pilsner Tolerance`) that skyrocket with every Vanity Level gained and deliberately exert **0% effect** on in-game combat math.
 _Avoid_: combat attributes, passive buffs
+
+**Czech Republic Popularity (`Popularita v ČR`)**:
+A dedicated full-width live opinion poll gauge displayed beneath the six Fake Stats during the Dog Tag Audit; despite frantic surges, it is perpetually stuck oscillating between `48%` and `52%` (`±2%` margin of error) with **0% effect** on gameplay.
+
+**Arsenal Unlock**:
+A permanent weapon or passive upgrade unlocked for in-run level-up drafts upon clearing a specific Campaign mission for the first time, starting from a balanced starter kit (`CZ BREN 2`, `800,000 Shells`, `Throwing Rambo Knife`, `Lumberjack Physique`, `Pilsner Hydration`, `NAFO Fella`) and expanding across `M1`–`M6`.
+
+**Hostile Intel Unlock**:
+The briefing reveal of newly encountered regular enemy archetypes unlocked for the next Campaign operation and added to the Endless Patrol pool upon a first-time mission clear (withheld after `M4` so the Act II plot twist remains unspoiled).
 
 ### Arsenal & Allies
 

@@ -108,8 +108,18 @@ import {
 import { WeaponSystem } from "./systems/WeaponSystem";
 import { getLocale, interpolate, pick, setLocale, type Locale } from "./i18n";
 import { RALLY_FLAG_NAMES, SCENE_COPY, TERRAIN_ZONE_COPY } from "./i18n/gameplay";
-import { getMissionDef, separateEdgeIndicator, type MissionId } from "./missions";
-import type { BData, Kind, Stats, UpgradeId } from "./types";
+import {
+  getMissionDef,
+  separateEdgeIndicator,
+  type MissionId,
+  type RegularHostileKind,
+} from "./missions";
+import type { BData, Kind, PassiveId, Stats, UpgradeId, WeaponId } from "./types";
+import {
+  computeUnlockedRegularHostiles,
+  computeUnlockedUpgrades,
+  getAllUpgradeIdsSet,
+} from "./unlocks";
 import { getVladimirChestItem } from "./vladimirBoss";
 
 const WORLD = 3600;
@@ -291,15 +301,29 @@ export class GameScene extends Phaser.Scene {
   lootSystem!: LootSystem;
   enemySystem!: EnemySystem;
 
+  private unlockedUpgrades: Set<WeaponId | PassiveId> = getAllUpgradeIdsSet();
+  private unlockedHostiles: readonly RegularHostileKind[] | undefined = undefined;
   private unsubs: Array<() => void> = [];
 
   constructor() {
     super("game");
   }
 
-  init(data?: { started?: boolean; missionId?: MissionId; parachuteDrop?: boolean }) {
+  init(data?: {
+    started?: boolean;
+    missionId?: MissionId;
+    parachuteDrop?: boolean;
+    completedMissions?: number[];
+  }) {
     this.missionId = data?.missionId ?? this.missionId ?? 1;
     this.started = data?.started ?? false;
+    if (data?.completedMissions) {
+      this.unlockedUpgrades = computeUnlockedUpgrades(data.completedMissions);
+      this.unlockedHostiles = computeUnlockedRegularHostiles(data.completedMissions);
+    } else {
+      this.unlockedUpgrades = getAllUpgradeIdsSet();
+      this.unlockedHostiles = undefined;
+    }
     this.parachuteDropPending = !!data?.parachuteDrop;
     this.parachuteDropT = this.parachuteDropPending ? this.parachuteDropDur : 0;
     this.parachuteDetachT = 0;
@@ -586,6 +610,7 @@ export class GameScene extends Phaser.Scene {
         isAlive: () => this.alive,
         getTimeSurvived: () => this.timeSurvived,
         getMissionId: () => this.missionId,
+        getUnlockedHostiles: () => this.unlockedHostiles,
         isEnemyBogged: (x, y) => isInsideMudBog(x, y, this.terrainBlueprint.mudHazards),
         isOnSuburbCurbOrMud: (x, y) => isOnSuburbCurbOrMud(x, y, this.terrainBlueprint),
         getGhostContrailSlowMul: (x, y) => this.getGhostContrailSlowMul(x, y),
@@ -923,6 +948,7 @@ export class GameScene extends Phaser.Scene {
         pushStats: () => this.pushStats(),
         onGhostPassiveUpgraded: (rank) => this.onGhostPassiveUpgraded(rank),
         wlevel: (id) => this.weaponSystem.wlevel(id),
+        getUnlockedUpgrades: () => this.unlockedUpgrades,
         upgradeWeapon: (id) => {
           const existing = this.weaponSystem.weapons.find((w) => w.id === id);
           if (existing) existing.level = Math.min(WEAPON_MAX_RANK, existing.level + 1);
@@ -1250,11 +1276,14 @@ export class GameScene extends Phaser.Scene {
         typeof payload === "object" && payload !== null ? payload.missionId : payload;
       const parachuteDrop =
         typeof payload === "object" && payload !== null ? !!payload.parachuteDrop : false;
+      const completedMissions =
+        typeof payload === "object" && payload !== null ? payload.completedMissions : undefined;
       if (this.scene.isPaused()) this.scene.resume();
       this.scene.restart({
         started: true,
         missionId: missionId ?? this.missionId,
         parachuteDrop,
+        completedMissions,
       });
     };
     const onQuit = () => {

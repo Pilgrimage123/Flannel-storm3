@@ -11,13 +11,18 @@ import { formatNumber, interpolate, pick, useLocale } from "@/game/i18n";
 import { CEREMONY_COPY } from "@/game/i18n/ui";
 import {
   computeArcadeFeverState,
+  computeCeremonyBeatTimeline,
+  computeCzechPopularityPercent,
+  FAKE_STAT_SPECS,
   formatCompactVanityNumber,
   getFakeStatSpecs,
   interpolateVanityFrame,
   resolveProgressiveCallouts,
+  type FakeStatId,
   type PostMissionVanityResult,
   type VanityFrameSnapshot,
 } from "@/game/vanityProgression";
+import type { PostMissionUnlocks } from "@/game/unlocks";
 import pavelPortraitLoud from "@/assets/images/pavel_hud_loud_v2_1795894848410.jpg";
 import pavelPortraitStealth from "@/assets/images/pavel_hud_stealth_v2_1795894848362.jpg";
 
@@ -83,17 +88,20 @@ const ARCADE_PALETTE = [
   "#ffffff",
 ];
 const XP_SEGMENTS = 24;
-const STAT_MINI_SEGMENTS = 10;
+const STAT_MINI_SEGMENTS = 16;
+const POPULARITY_SEGMENTS = 20;
 
 export function PostMissionLevelUp({
   result,
   missionId,
   victory,
+  unlocks,
   onDone,
 }: {
   result: PostMissionVanityResult;
   missionId: MissionId;
   victory: boolean;
+  unlocks?: PostMissionUnlocks | null;
   onDone: () => void;
 }) {
   const locale = useLocale();
@@ -108,14 +116,21 @@ export function PostMissionLevelUp({
   );
 
   const pixelUrls = useMemo(() => getVanityPixelDataUrls(), []);
+  const hasUnlocks = Boolean(
+    unlocks?.isFirstClear && (unlocks.arsenal.length > 0 || unlocks.hostiles.length > 0),
+  );
 
-  // Adaptive duration between 2.4s and 3.6s so massive 90+ level cascades feel exhilarating
+  // Adaptive duration for the 3-beat 90s arcade choreography
   const durationMs = useMemo(() => {
     if (reducedMotion) return 0;
-    return Math.min(3600, Math.max(2400, 1850 + Math.min(1750, result.levelsGained * 24)));
-  }, [reducedMotion, result.levelsGained]);
+    if (hasUnlocks) {
+      return Math.min(6000, Math.max(4600, 4400 + Math.min(1600, result.levelsGained * 16)));
+    }
+    return Math.min(4800, Math.max(3600, 3400 + Math.min(1400, result.levelsGained * 16)));
+  }, [hasUnlocks, reducedMotion, result.levelsGained]);
 
   const [progress, setProgress] = useState(reducedMotion ? 1 : 0);
+  const [pollClockSec, setPollClockSec] = useState(0);
   const [pulseKey, setPulseKey] = useState(0);
   const [rankPopKey, setRankPopKey] = useState(0);
   const [barFlashKey, setBarFlashKey] = useState(0);
@@ -129,10 +144,18 @@ export function PostMissionLevelUp({
   const shakePowerRef = useRef(0);
   const flashAlphaRef = useRef(0);
   const rankFlashQueuedRef = useRef(false);
+  const slammedStatsRef = useRef<Set<FakeStatId>>(new Set());
+  const popBoingedRef = useRef(false);
+  const unlockFanfareRef = useRef(false);
+
+  const timeline = useMemo(
+    () => computeCeremonyBeatTimeline(progress, hasUnlocks),
+    [hasUnlocks, progress],
+  );
 
   const snapshot: VanityFrameSnapshot = useMemo(
-    () => interpolateVanityFrame(result, progress, locale),
-    [locale, result, progress],
+    () => interpolateVanityFrame(result, timeline.xpProgress, locale),
+    [locale, result, timeline.xpProgress],
   );
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
@@ -141,24 +164,47 @@ export function PostMissionLevelUp({
   const fever = useMemo(
     () =>
       computeArcadeFeverState(
-        progress,
+        progress >= 1 ? 1 : timeline.xpProgress,
         levelsGainedSoFar,
         result.previousTitle,
         snapshot.title,
         locale,
       ),
-    [levelsGainedSoFar, locale, progress, result.previousTitle, snapshot.title],
+    [
+      levelsGainedSoFar,
+      locale,
+      progress,
+      result.previousTitle,
+      snapshot.title,
+      timeline.xpProgress,
+    ],
   );
   const feverRef = useRef(fever);
   feverRef.current = fever;
 
   const progressiveCallouts = useMemo(
-    () => resolveProgressiveCallouts(result, snapshot, progress, locale),
-    [locale, progress, result, snapshot],
+    () => resolveProgressiveCallouts(result, snapshot, timeline.xpProgress, locale),
+    [locale, result, snapshot, timeline.xpProgress],
+  );
+
+  const czechPopularity = useMemo(
+    () =>
+      reducedMotion ? 50 : computeCzechPopularityPercent(pollClockSec, timeline.popularityProgress),
+    [pollClockSec, reducedMotion, timeline.popularityProgress],
   );
 
   const rankTier = getVanityRankTier(snapshot.level);
   const done = progress >= 1;
+
+  // Keep Czech Republic Popularity subtly flickering between 48-52% even after the ceremony settles
+  useEffect(() => {
+    if (reducedMotion || typeof window === "undefined") return;
+    const start = performance.now();
+    const id = window.setInterval(() => {
+      setPollClockSec((performance.now() - start) / 1000);
+    }, 180);
+    return () => window.clearInterval(id);
+  }, [reducedMotion]);
 
   const skipToFinish = useCallback(() => {
     progressRef.current = 1;
@@ -194,9 +240,15 @@ export function PostMissionLevelUp({
       progressRef.current = p;
       setProgress(p);
 
-      const snap = interpolateVanityFrame(result, p);
+      const curTimeline = computeCeremonyBeatTimeline(p, hasUnlocks);
+      const snap = interpolateVanityFrame(result, curTimeline.xpProgress);
       const gained = Math.max(0, snap.level - result.previous.vanityLevel);
-      const curFever = computeArcadeFeverState(p, gained, result.previousTitle, snap.title);
+      const curFever = computeArcadeFeverState(
+        p >= 1 ? 1 : curTimeline.xpProgress,
+        gained,
+        result.previousTitle,
+        snap.title,
+      );
 
       if (snap.level > lastLevelRef.current) {
         const jump = snap.level - lastLevelRef.current;
@@ -219,6 +271,30 @@ export function PostMissionLevelUp({
         synth.vanityRankUp();
       }
 
+      // Beat 2: Staggered Fake Stat bar slams
+      for (let i = 0; i < FAKE_STAT_SPECS.length; i++) {
+        const sid = FAKE_STAT_SPECS[i]!.id;
+        if (curTimeline.statFills[sid] >= 1 && !slammedStatsRef.current.has(sid)) {
+          slammedStatsRef.current.add(sid);
+          shakePowerRef.current = Math.max(shakePowerRef.current, 3.2);
+          synth.vanityStatBarSlam(i);
+        }
+      }
+
+      // Beat 2 finale: Czech Republic Popularity ceiling boing
+      if (curTimeline.popularityProgress >= 0.65 && !popBoingedRef.current) {
+        popBoingedRef.current = true;
+        synth.vanityPopularityBoing();
+      }
+
+      // Beat 3: New Arsenal & Hostile Intel fanfare
+      if (hasUnlocks && curTimeline.unlockProgress >= 0.08 && !unlockFanfareRef.current) {
+        unlockFanfareRef.current = true;
+        shakePowerRef.current = Math.max(shakePowerRef.current, 9.0);
+        flashAlphaRef.current = Math.max(flashAlphaRef.current, 0.52);
+        synth.vanityUnlockFanfare(Boolean(unlocks?.arsenal.length));
+      }
+
       if (p >= 1) {
         finishedRef.current = true;
         shakePowerRef.current = 12;
@@ -233,7 +309,7 @@ export function PostMissionLevelUp({
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [durationMs, reducedMotion, result]);
+  }, [durationMs, hasUnlocks, reducedMotion, result, unlocks]);
 
   // Keyboard controls: Space/Enter skips then continues; Escape always exits to Debrief
   useEffect(() => {
@@ -882,21 +958,23 @@ export function PostMissionLevelUp({
           ) : null}
         </div>
 
-        {/* 6 Cosmetic Pixel-Art Fake Stat Cards */}
+        {/* 6 Cosmetic Pixel-Art Fake Stat Cards (Staggered Gradually Filling Bars) */}
         <div className="fake-stats-grid" data-testid="fake-stats-grid">
           {statSpecs.map((spec) => {
-            const val = snapshot.stats[spec.id];
-            const delta = snapshot.deltas[spec.id];
-            const finalDelta = Math.max(1, result.statDeltas[spec.id]);
-            const fillRatio = Math.max(0, Math.min(1, delta / finalDelta));
-            const litMini = Math.max(delta > 0 ? 1 : 0, Math.round(fillRatio * STAT_MINI_SEGMENTS));
+            const fillRatio = timeline.statFills[spec.id];
+            const delta = Math.round(result.statDeltas[spec.id] * fillRatio);
+            const val = result.previous.fakeStats[spec.id] + delta;
+            const litMini =
+              fillRatio <= 0.01 ? 0 : Math.max(1, Math.round(fillRatio * STAT_MINI_SEGMENTS));
             const iconUrl = pixelUrls.stats[spec.id];
+            const surging = !done && fillRatio > 0 && fillRatio < 1;
+            const slammed = fillRatio >= 1 && delta > 0;
 
             return (
               <div
                 key={spec.id}
-                className={`fake-stat-card ${!done && delta > 0 ? "surging" : ""}`}
-                style={{ borderColor: delta > 0 ? spec.color : undefined }}
+                className={`fake-stat-card ${surging ? "surging" : ""} ${slammed ? "slammed" : ""}`}
+                style={{ borderColor: fillRatio > 0 ? spec.color : undefined }}
                 data-testid={`fake-stat-${spec.id}`}
               >
                 <div className="fake-stat-head-row">
@@ -930,7 +1008,7 @@ export function PostMissionLevelUp({
                   {Array.from({ length: STAT_MINI_SEGMENTS }, (_, idx) => (
                     <span
                       key={idx}
-                      className="fake-stat-mini-seg"
+                      className={`fake-stat-mini-seg ${idx < litMini ? "lit" : ""}`}
                       style={{
                         backgroundColor: idx < litMini ? spec.color : "#141f14",
                       }}
@@ -943,6 +1021,117 @@ export function PostMissionLevelUp({
             );
           })}
         </div>
+
+        {/* 7th Dedicated Full-Width Gag Stat: Czech Republic Popularity (Forever 48%–52%) */}
+        <div
+          className={`czech-pop-panel ${timeline.popularityProgress > 0 && timeline.popularityProgress < 1 ? "surging" : ""}`}
+          data-testid="fake-stat-czechPopularity"
+        >
+          <div className="czech-pop-head">
+            <div className="czech-pop-title-group">
+              {pixelUrls.czechPopularity ? (
+                <img
+                  src={pixelUrls.czechPopularity}
+                  alt={pick(CEREMONY_COPY.czechPopularityAlt, locale)}
+                  className="fake-stat-pixel-icon"
+                />
+              ) : null}
+              <div>
+                <div className="czech-pop-label">
+                  {pick(CEREMONY_COPY.czechPopularityLabel, locale)}
+                </div>
+                <div className="czech-pop-flavor">
+                  {pick(CEREMONY_COPY.czechPopularityFlavor, locale)}
+                </div>
+              </div>
+            </div>
+            <div className="czech-pop-readout-group">
+              <span className="czech-pop-badge">
+                {pick(CEREMONY_COPY.czechPopularityBadge, locale)}
+              </span>
+              <strong className="czech-pop-pct" data-testid="czech-popularity-value">
+                {czechPopularity}%
+              </strong>
+            </div>
+          </div>
+
+          <div className="czech-pop-meter" aria-hidden="true">
+            <span className="czech-pop-centerline" />
+            {Array.from({ length: POPULARITY_SEGMENTS }, (_, idx) => {
+              // Map 20 segments across 40%..60% so 48..52% dances visibly around the 50% centerline
+              const segPct = 40 + idx;
+              const active = segPct <= czechPopularity;
+              const isPeak = segPct === czechPopularity;
+              return (
+                <span
+                  key={idx}
+                  className={`czech-pop-seg ${active ? "lit" : ""} ${isPeak ? "peak" : ""}`}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Beat 3: Dramatic 90s "NEW UNLOCK!" Showcase (First-Time Victories Only) */}
+        {hasUnlocks && timeline.unlockProgress > 0 && unlocks ? (
+          <div className="ceremony-unlocks-panel" data-testid="ceremony-unlocks">
+            <div className="ceremony-unlocks-header">
+              <span>
+                {unlocks.arsenal.length > 0
+                  ? pick(CEREMONY_COPY.unlockBannerArsenal, locale)
+                  : pick(CEREMONY_COPY.unlockBannerHostiles, locale)}
+              </span>
+              {unlocks.unlockedNextMissionId ? (
+                <span className="ceremony-unlock-mission-pill">
+                  {interpolate(pick(CEREMONY_COPY.unlockNextMissionTag, locale), {
+                    id: unlocks.unlockedNextMissionId,
+                  })}
+                </span>
+              ) : null}
+            </div>
+
+            <div className="ceremony-unlocks-grid">
+              {unlocks.arsenal.map((item) => (
+                <div
+                  key={item.id}
+                  className="ceremony-unlock-card arsenal"
+                  data-testid={`unlock-arsenal-${item.id}`}
+                >
+                  {pixelUrls.arsenalUnlock ? (
+                    <img src={pixelUrls.arsenalUnlock} alt="" className="ceremony-unlock-icon" />
+                  ) : null}
+                  <div className="ceremony-unlock-copy">
+                    <span className="ceremony-unlock-kind">
+                      {item.kind === "weapon"
+                        ? pick(CEREMONY_COPY.unlockKindWeapon, locale)
+                        : pick(CEREMONY_COPY.unlockKindPassive, locale)}
+                    </span>
+                    <strong>{item.name}</strong>
+                    <small>{item.blurb}</small>
+                  </div>
+                </div>
+              ))}
+
+              {unlocks.hostiles.map((hostileName) => (
+                <div
+                  key={hostileName}
+                  className="ceremony-unlock-card hostile"
+                  data-testid={`unlock-hostile-${hostileName}`}
+                >
+                  {pixelUrls.hostileUnlock ? (
+                    <img src={pixelUrls.hostileUnlock} alt="" className="ceremony-unlock-icon" />
+                  ) : null}
+                  <div className="ceremony-unlock-copy">
+                    <span className="ceremony-unlock-kind">
+                      {pick(CEREMONY_COPY.unlockKindHostile, locale)}
+                    </span>
+                    <strong>{hostileName}</strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {/* Progressive Milestone Callout Strip */}
         {progressiveCallouts.length > 0 ? (

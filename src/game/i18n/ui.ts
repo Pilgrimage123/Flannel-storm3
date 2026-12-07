@@ -213,6 +213,56 @@ export const CEREMONY_COPY = {
     cs: "PŘETOČIT K HLÁŠENÍ",
     uk: "ПРИСКОРИТИ ДО ЗВІТУ",
   },
+  czechPopularityLabel: {
+    en: "CZECH REPUBLIC POPULARITY",
+    cs: "POPULARITA V ČR",
+    uk: "ПОПУЛЯРНІСТЬ У ЧЕХІЇ",
+  },
+  czechPopularityBadge: {
+    en: "LIVE POLL · STUCK 50/50",
+    cs: "ŽIVÝ PRŮZKUM · ZASEKNUTO 50/50",
+    uk: "ЖИВЕ ОПИТУВАННЯ · ЗАСТРЯГЛО 50/50",
+  },
+  czechPopularityFlavor: {
+    en: "0% DMG · ±2% MARGIN OF ERROR · FOREVER 48–52%",
+    cs: "0 % POŠK. · ODCHYLKA ±2 % · NAVŽDY 48–52 %",
+    uk: "0% ШКОДИ · ПОХИБКА ±2% · НАВІКИ 48–52%",
+  },
+  czechPopularityAlt: {
+    en: "Czech Republic Popularity pixel flag icon",
+    cs: "Pixelová ikona české vlajky",
+    uk: "Піксельна іконка прапора Чехії",
+  },
+  unlockBannerArsenal: {
+    en: "NEW ARSENAL UNLOCKED!",
+    cs: "NOVÝ ARZENÁL ODEMČEN!",
+    uk: "НОВИЙ АРСЕНАЛ РОЗБЛОКОВАНО!",
+  },
+  unlockBannerHostiles: {
+    en: "INCOMING HOSTILE INTEL!",
+    cs: "HLÁŠENÍ O NOVÝCH NEPŘÁTELÍCH!",
+    uk: "ДАНІ ПРО НОВИХ ВОРОГІВ!",
+  },
+  unlockNextMissionTag: {
+    en: "OPERATION M{id} READY",
+    cs: "OPERACE M{id} PŘIPRAVENA",
+    uk: "ОПЕРАЦІЯ M{id} ГОТОВА",
+  },
+  unlockKindWeapon: {
+    en: "WEAPON",
+    cs: "ZBRAŇ",
+    uk: "ЗБРОЯ",
+  },
+  unlockKindPassive: {
+    en: "PASSIVE",
+    cs: "PASIV",
+    uk: "ПАСИВ",
+  },
+  unlockKindHostile: {
+    en: "HOSTILE INTEL",
+    cs: "NEPŘÁTELSKÁ JEDNOTKA",
+    uk: "ВОРОЖА ОДИНИЦЯ",
+  },
 } as const;
 
 export const APP_UI_COPY = {
@@ -288,6 +338,26 @@ export const APP_UI_COPY = {
     en: "NEW:",
     cs: "NOVĚ:",
     uk: "НОВЕ:",
+  },
+  missionLockedBadge: {
+    en: "LOCKED · CLEAR M{req}",
+    cs: "ZAMČENO · SPLŇ M{req}",
+    uk: "ЗАБЛОКОВАНО · ПРОЙДІТЬ M{req}",
+  },
+  arsenalLockedBadge: {
+    en: "LOCKED · CLEAR M{req}",
+    cs: "ZAMČENO · SPLŇ M{req}",
+    uk: "ЗАБЛОКОВАНО · ПРОЙДІТЬ M{req}",
+  },
+  arsenalClassifiedTitle: {
+    en: "CLASSIFIED PROTOTYPE",
+    cs: "TAJNÝ PROTOTYP",
+    uk: "ЗАСЕКРЕЧЕНИЙ ПРОТОТИП",
+  },
+  arsenalLockedDesc: {
+    en: "Complete Operation M{req} to unlock this item for in-run level-up drafts.",
+    cs: "Dokonči operaci M{req} a odemkni tuto výbavu do výběru vylepšení.",
+    uk: "Завершіть операцію M{req}, щоб розблокувати це спорядження в грі.",
   },
   spotlights: {
     volokovAlt: {

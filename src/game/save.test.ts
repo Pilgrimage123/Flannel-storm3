@@ -30,10 +30,10 @@ describe("save system", () => {
     }
   });
 
-  it("returns default v3 save data with M1-M4 unlocked when localStorage is empty", () => {
+  it("returns default v3 save data with M1 unlocked when localStorage is empty", () => {
     const save = loadSave();
     expect(save.version).toBe(3);
-    expect(save.unlockedMission).toBe(4);
+    expect(save.unlockedMission).toBe(1);
     expect(save.bestTime).toBe(0);
     expect(save.totalKills).toBe(0);
     expect(save.bestLevel).toBe(0);
@@ -144,9 +144,9 @@ describe("save system", () => {
     expect(formatTime(-10)).toBe("00:00");
   });
 
-  it("keeps M5-M9 hidden until M4 is beaten, then unlocks all 9 missions with Act II reveal flag", () => {
+  it("unlocks missions sequentially M1->M4, keeps M5-M10 hidden until M4 is beaten, then unlocks Act II sequentially", () => {
     const initial = loadSave();
-    expect(initial.unlockedMission).toBe(4);
+    expect(initial.unlockedMission).toBe(1);
     expect(initial.completedMissions).toEqual([]);
 
     const lossM1 = recordRunWithVanity({
@@ -159,9 +159,10 @@ describe("save system", () => {
       victory: false,
       missionId: 1,
     });
-    expect(lossM1.save.unlockedMission).toBe(4);
+    expect(lossM1.save.unlockedMission).toBe(1);
     expect(lossM1.save.completedMissions).toEqual([]);
     expect(lossM1.unlockedActTwoNow).toBe(false);
+    expect(lossM1.unlocks.isFirstClear).toBe(false);
 
     const winM1 = recordRunWithVanity({
       time: 225,
@@ -173,9 +174,11 @@ describe("save system", () => {
       victory: true,
       missionId: 1,
     });
-    expect(winM1.save.unlockedMission).toBe(4);
+    expect(winM1.save.unlockedMission).toBe(2);
     expect(winM1.save.completedMissions).toEqual([1]);
     expect(winM1.unlockedActTwoNow).toBe(false);
+    expect(winM1.unlocks.isFirstClear).toBe(true);
+    expect(winM1.unlocks.arsenal.map((a) => a.id)).toEqual(["drone", "optics"]);
 
     const winM3 = recordRunWithVanity({
       time: 225,
@@ -201,9 +204,10 @@ describe("save system", () => {
       victory: true,
       missionId: 4,
     });
-    expect(winM4First.save.unlockedMission).toBe(10);
+    expect(winM4First.save.unlockedMission).toBe(5);
     expect(winM4First.save.completedMissions).toEqual([1, 3, 4]);
     expect(winM4First.unlockedActTwoNow).toBe(true);
+    expect(winM4First.unlocks.hideNextHostilesForActTwoTwist).toBe(true);
 
     // Replaying M4 after Act II is unlocked does not re-trigger first-time Act II reveal
     const winM4Replay = recordRunWithVanity({
@@ -216,8 +220,9 @@ describe("save system", () => {
       victory: true,
       missionId: 4,
     });
-    expect(winM4Replay.save.unlockedMission).toBe(10);
+    expect(winM4Replay.save.unlockedMission).toBe(5);
     expect(winM4Replay.unlockedActTwoNow).toBe(false);
+    expect(winM4Replay.unlocks.isFirstClear).toBe(false);
   });
 
   it("sanitizes corrupted campaign mission fields in storage", () => {
@@ -303,7 +308,7 @@ describe("save system", () => {
     expect(migrated.shake).toBe(false);
     // Old v1 M2 (Prigozhin) -> v3 M3, old v1 M4 (Mech) -> v3 M6
     expect(migrated.completedMissions).toEqual([1, 3, 6]);
-    expect(migrated.unlockedMission).toBe(10);
+    expect(migrated.unlockedMission).toBe(7);
 
     const persisted = JSON.parse(localStorage.getItem("flannel-storm-v1")!) as SaveData;
     expect(persisted.version).toBe(3);
@@ -319,7 +324,7 @@ describe("save system", () => {
     const migratedPair = loadSave();
     // Old v1 M3 (S-400) -> v3 M2, old v1 M5 (Volokov) -> v3 M5
     expect(migratedPair.completedMissions).toEqual([2, 5]);
-    expect(migratedPair.unlockedMission).toBe(10);
+    expect(migratedPair.unlockedMission).toBe(6);
   });
 
   it("does not double-count runs or prior kills when continuing into endless patrol", () => {
@@ -362,7 +367,7 @@ describe("save system", () => {
     expect(endlessDeathSave.totalKills).toBe(215);
     expect(endlessDeathSave.bestTime).toBe(310);
     expect(endlessDeathSave.bestCombo).toBe(35);
-    expect(endlessDeathSave.unlockedMission).toBe(4);
+    expect(endlessDeathSave.unlockedMission).toBe(2);
     expect(endlessDeathSave.completedMissions).toEqual([1]);
     // 38 + 12 endless delta = 50 total tags (never double-counted 30!)
     expect(endlessDeathSave.vanity?.totalDogTags).toBe(50);

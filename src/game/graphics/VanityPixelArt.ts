@@ -300,6 +300,73 @@ export function buildPixelDogTagGrid(gold: boolean, tilted: boolean): PixelCanva
 }
 
 /**
+ * Builds an 18x18 logical (scale 2 -> 36x36px) crisp 16-bit pixel-art Czech Republic
+ * flag + live zigzag poll icon for the "Czech Republic Popularity" 48-52% gag gauge.
+ */
+export function buildCzechPopularityPixelGrid(): PixelCanvas {
+  const g = new PixelCanvas(18, 18, 2);
+  const white = "#f8fafc";
+  const red = "#dc2626";
+  const blue = "#1d4ed8";
+  const gold = "#ffd60a";
+
+  // Flag frame (14x10 centered)
+  g.rect(2, 4, 14, 5, white);
+  g.rect(2, 9, 14, 5, red);
+  // Blue Czech chevron wedge on left
+  g.rect(2, 4, 2, 10, blue);
+  g.rect(4, 5, 2, 8, blue);
+  g.rect(6, 6, 2, 6, blue);
+  g.rect(8, 8, 1, 2, blue);
+
+  // Tiny 50/50 poll needle spark on bottom-right
+  g.rect(11, 10, 5, 4, "#0f172a");
+  g.set(12, 12, gold);
+  g.set(13, 11, "#00f5d4");
+  g.set(14, 12, gold);
+  g.set(15, 11, "#ff4d6d");
+
+  g.addOutline(INK);
+  return g;
+}
+
+/**
+ * Builds an 18x18 16-bit golden crate/star badge for Beat 3 Arsenal Unlocks.
+ */
+export function buildArsenalUnlockBadgeGrid(): PixelCanvas {
+  const g = new PixelCanvas(18, 18, 2);
+  g.rect(3, 4, 12, 10, "#d97706");
+  g.rect(4, 5, 10, 2, "#fde047");
+  g.rect(4, 11, 10, 2, "#92400e");
+  // Golden star emblem
+  g.rect(8, 6, 2, 6, "#ffffff");
+  g.rect(6, 8, 6, 2, "#ffffff");
+  g.set(7, 7, "#ffd60a");
+  g.set(10, 7, "#ffd60a");
+  g.set(7, 10, "#ffd60a");
+  g.set(10, 10, "#ffd60a");
+  g.addOutline(INK);
+  return g;
+}
+
+/**
+ * Builds an 18x18 16-bit crimson radar/skull badge for Beat 3 Hostile Intel Unlocks.
+ */
+export function buildHostileUnlockBadgeGrid(): PixelCanvas {
+  const g = new PixelCanvas(18, 18, 2);
+  g.rect(4, 3, 10, 11, "#991b1b");
+  g.rect(5, 4, 8, 9, "#ef4444");
+  // Warning visor eyes
+  g.rect(6, 7, 2, 2, "#ffd60a");
+  g.rect(10, 7, 2, 2, "#ffd60a");
+  g.rect(7, 11, 4, 1, "#0f172a");
+  // Alert beacon top
+  g.rect(8, 1, 2, 2, "#ffd60a");
+  g.addOutline(INK);
+  return g;
+}
+
+/**
  * Builds a 4-point 90s arcade starburst glint sprite.
  */
 export function buildPixelStarburstGrid(color: string): PixelCanvas {
@@ -325,6 +392,9 @@ export interface VanityCanvasSprites {
 let cachedDataUrls: {
   stats: Record<FakeStatId, string>;
   emblems: Record<VanityRankTier, string>;
+  czechPopularity: string;
+  arsenalUnlock: string;
+  hostileUnlock: string;
 } | null = null;
 
 let cachedCanvasSprites: VanityCanvasSprites | null = null;
@@ -332,6 +402,9 @@ let cachedCanvasSprites: VanityCanvasSprites | null = null;
 export function getVanityPixelDataUrls(): {
   stats: Record<FakeStatId, string>;
   emblems: Record<VanityRankTier, string>;
+  czechPopularity: string;
+  arsenalUnlock: string;
+  hostileUnlock: string;
 } {
   if (cachedDataUrls) return cachedDataUrls;
   if (typeof document === "undefined") {
@@ -345,6 +418,9 @@ export function getVanityPixelDataUrls(): {
         pilsnerTolerance: "",
       },
       emblems: { 0: "", 1: "", 2: "", 3: "", 4: "", 5: "", 6: "" },
+      czechPopularity: "",
+      arsenalUnlock: "",
+      hostileUnlock: "",
     };
   }
 
@@ -367,7 +443,13 @@ export function getVanityPixelDataUrls(): {
     emblems[tier] = buildRankEmblemGrid(tier).toCanvas().toDataURL("image/png");
   }
 
-  cachedDataUrls = { stats, emblems };
+  cachedDataUrls = {
+    stats,
+    emblems,
+    czechPopularity: buildCzechPopularityPixelGrid().toCanvas().toDataURL("image/png"),
+    arsenalUnlock: buildArsenalUnlockBadgeGrid().toCanvas().toDataURL("image/png"),
+    hostileUnlock: buildHostileUnlockBadgeGrid().toCanvas().toDataURL("image/png"),
+  };
   return cachedDataUrls;
 }
 

@@ -2,7 +2,10 @@ import type { Locale } from "./i18n/types";
 import type { MissionId } from "./missions";
 import type { RunResult, Stats, UpgradeId, UpgradeOffer } from "./types";
 
-export type DeployPayload = MissionId | { missionId: MissionId; parachuteDrop?: boolean } | null;
+export type DeployPayload =
+  | MissionId
+  | { missionId: MissionId; parachuteDrop?: boolean; completedMissions?: number[] }
+  | null;
 
 export type BusMap = {
   "engine-ready": null;

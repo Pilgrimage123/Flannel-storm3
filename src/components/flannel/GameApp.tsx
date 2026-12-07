@@ -52,6 +52,7 @@ import { getKadyrovPhaseLabel } from "@/game/kadyrovBoss";
 import { getVladimirChestItem, getVladimirPhaseLabel } from "@/game/vladimirBoss";
 import {
   ACT_ONE_MISSION_COUNT,
+  ALL_REGULAR_HOSTILES,
   clampVisibleMissionId,
   getMissionDef,
   getVisibleCampaignSummary,
@@ -63,6 +64,13 @@ import {
 import { HARDCORE_BASE_BATTERY, HARDCORE_BASE_HP, PILSNER_RAGE_SEC } from "@/game/rules";
 import { formatTime, loadSave, patchSettings, recordRunWithVanity } from "@/game/save";
 import { synth } from "@/game/audio";
+import {
+  buildEffectiveCompletedMissions,
+  computeUnlockedRegularHostiles,
+  computeUnlockedUpgrades,
+  getUpgradeUnlockMission,
+  type PostMissionUnlocks,
+} from "@/game/unlocks";
 import {
   createDefaultVanityProfile,
   formatCompactVanityNumber,
@@ -96,7 +104,7 @@ const blankSave = (): SaveData => ({
   runs: 0,
   muted: false,
   shake: true,
-  unlockedMission: ACT_ONE_MISSION_COUNT,
+  unlockedMission: 1,
   completedMissions: [],
   vanity: createDefaultVanityProfile(),
 });
@@ -130,6 +138,7 @@ export function GameApp() {
   const [offers, setOffers] = useState<UpgradeOffer[] | null>(null);
   const [over, setOver] = useState<RunResult | null>(null);
   const [vanityResult, setVanityResult] = useState<PostMissionVanityResult | null>(null);
+  const [pendingUnlocks, setPendingUnlocks] = useState<PostMissionUnlocks | null>(null);
   const [ceremonyOpen, setCeremonyOpen] = useState(false);
   const [fakeEndingPhase, setFakeEndingPhase] = useState<FakeEndingPhase>("none");
   const [justUnlockedActTwo, setJustUnlockedActTwo] = useState(false);
@@ -148,6 +157,7 @@ export function GameApp() {
   const bannerTimerRef = useRef<number | null>(null);
   const bannerSeqRef = useRef(0);
   const autoStartedRef = useRef(false);
+  const urlOverrideMissionRef = useRef<MissionId | null>(null);
   const readyRef = useRef(false);
   const pendingDeployRef = useRef<{ missionId: MissionId; parachuteDrop?: boolean } | null>(null);
 
@@ -185,7 +195,12 @@ export function GameApp() {
   const deploy = useCallback(
     (missionOverride?: MissionId, options?: { parachuteDrop?: boolean }) => {
       const requested = missionOverride ?? selectedMissionId;
-      const clampedId = clampVisibleMissionId(requested, loadSave().completedMissions);
+      const stored = loadSave();
+      const effectiveCompleted = buildEffectiveCompletedMissions(
+        stored.completedMissions,
+        urlOverrideMissionRef.current,
+      );
+      const clampedId = clampVisibleMissionId(requested, effectiveCompleted);
       const chosen = getMissionDef(clampedId).id;
       setSelectedMissionId(chosen);
       synth.ensure();
@@ -197,6 +212,7 @@ export function GameApp() {
       setMovieOpen(false);
       setOver(null);
       setVanityResult(null);
+      setPendingUnlocks(null);
       setCeremonyOpen(false);
       setFakeEndingPhase("none");
       setJustUnlockedActTwo(false);
@@ -209,10 +225,11 @@ export function GameApp() {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur();
       }
-      bus.emit(
-        "deploy",
-        options?.parachuteDrop ? { missionId: chosen, parachuteDrop: true } : chosen,
-      );
+      bus.emit("deploy", {
+        missionId: chosen,
+        parachuteDrop: !!options?.parachuteDrop,
+        completedMissions: effectiveCompleted,
+      });
     },
     [selectedMissionId],
   );
@@ -238,6 +255,7 @@ export function GameApp() {
     setMode("menu");
     setOver(null);
     setVanityResult(null);
+    setPendingUnlocks(null);
     setCeremonyOpen(false);
     setFakeEndingPhase("none");
     setOffers(null);
@@ -253,10 +271,7 @@ export function GameApp() {
     syncDocumentLocale(initialLocale);
     setSave(stored);
     setSelectedMissionId(
-      resolveDefaultSelectedMission(
-        stored.unlockedMission ?? ACT_ONE_MISSION_COUNT,
-        stored.completedMissions ?? [],
-      ),
+      resolveDefaultSelectedMission(stored.unlockedMission ?? 1, stored.completedMissions ?? []),
     );
     synth.muted = stored.muted;
     const offReady = bus.on("engine-ready", () => {
@@ -275,9 +290,11 @@ export function GameApp() {
         save: updated,
         vanityResult: nextVanity,
         unlockedActTwoNow,
+        unlocks,
       } = recordRunWithVanity(result);
       setSave(updated);
       setVanityResult(nextVanity);
+      setPendingUnlocks(unlocks);
       setCeremonyOpen(nextVanity.shouldShowCeremony);
       if (unlockedActTwoNow) {
         setFakeEndingPhase("fake_victory");
@@ -354,10 +371,18 @@ export function GameApp() {
       autoStartedRef.current = true;
       const mParam = Number(params.get("mission"));
       const stored = loadSave();
-      const override =
+      const rawOverride =
         Number.isInteger(mParam) && mParam >= 1 && mParam <= MISSIONS.length
-          ? clampVisibleMissionId(mParam, stored.completedMissions)
-          : undefined;
+          ? (mParam as MissionId)
+          : null;
+      urlOverrideMissionRef.current = rawOverride;
+      const effectiveCompleted = buildEffectiveCompletedMissions(
+        stored.completedMissions,
+        rawOverride,
+      );
+      const override = rawOverride
+        ? clampVisibleMissionId(rawOverride, effectiveCompleted)
+        : undefined;
       deploy(override);
     }
   }, [ready, deploy]);
@@ -507,6 +532,7 @@ export function GameApp() {
   function handleEndless() {
     setOver(null);
     setVanityResult(null);
+    setPendingUnlocks(null);
     setCeremonyOpen(false);
     setFakeEndingPhase("none");
     setPaused(false);
@@ -556,6 +582,7 @@ export function GameApp() {
           offers={offers}
           over={over}
           vanityResult={vanityResult}
+          pendingUnlocks={pendingUnlocks}
           ceremonyOpen={ceremonyOpen}
           fakeEndingPhase={fakeEndingPhase}
           paused={paused}
@@ -748,20 +775,30 @@ function Menu({
             {visibleMissions.map((m) => {
               const selected = activeMission.id === m.id;
               const done = completedSet.has(m.id);
+              const locked = m.id > (save.unlockedMission ?? 1);
               const newlyRevealed = justUnlockedActTwo && m.id > ACT_ONE_MISSION_COUNT;
               return (
                 <button
                   key={m.id}
                   type="button"
-                  className={`mission-tab ${selected ? "selected" : ""} ${done ? "done" : ""} ${newlyRevealed ? "newly-unlocked" : ""}`}
+                  disabled={locked}
+                  className={`mission-tab ${selected ? "selected" : ""} ${done ? "done" : ""} ${locked ? "locked" : ""} ${newlyRevealed ? "newly-unlocked" : ""}`}
                   aria-pressed={selected}
                   data-testid={`mission-tab-${m.id}`}
                   aria-label={interpolate(pick(APP_UI_COPY.missionHeader, locale), {
                     id: m.id,
                     title: m.title,
                   })}
-                  title={`${m.title}: ${m.shortObjective}`}
-                  onClick={() => onSelectMission(m.id)}
+                  title={
+                    locked
+                      ? interpolate(pick(APP_UI_COPY.missionLockedBadge, locale), {
+                          req: Math.max(1, m.id - 1),
+                        })
+                      : `${m.title}: ${m.shortObjective}`
+                  }
+                  onClick={() => {
+                    if (!locked) onSelectMission(m.id);
+                  }}
                 >
                   <span>{m.code}</span>
                   {done ? <Check className="mission-tab-icon" /> : null}
@@ -1082,6 +1119,7 @@ function Menu({
         <Arsenal
           locale={locale}
           hiddenUnlocked={summary.hiddenUnlocked}
+          completedMissions={save.completedMissions ?? []}
           onClose={() => onPanel("none")}
         />
       ) : null}
@@ -1136,17 +1174,31 @@ const ACT_TWO_INTEL_KINDS = new Set<string>([
 function Arsenal({
   locale,
   hiddenUnlocked,
+  completedMissions,
   onClose,
 }: {
   locale: Locale;
   hiddenUnlocked: boolean;
+  completedMissions: readonly number[];
   onClose: () => void;
 }) {
   const weapons = getWeapons(locale);
   const passives = getPassives(locale);
+  const unlockedUpgrades = computeUnlockedUpgrades(completedMissions);
+  const unlockedHostileSet = new Set<string>(computeUnlockedRegularHostiles(completedMissions));
+  const regularHostileSet = new Set<string>(ALL_REGULAR_HOSTILES);
   const invaderSpecs = Object.keys(ENEMY_VISUAL_SPECS)
     .map((kind) => getEnemyVisualSpec(kind, locale))
-    .filter((spec) => hiddenUnlocked || !ACT_TWO_INTEL_KINDS.has(spec.kind))
+    .filter((spec) => {
+      if (!hiddenUnlocked && ACT_TWO_INTEL_KINDS.has(spec.kind)) return false;
+      if (regularHostileSet.has(spec.kind)) {
+        return unlockedHostileSet.has(spec.kind);
+      }
+      if (spec.kind === "matryoshka_mini") {
+        return unlockedHostileSet.has("matryoshka");
+      }
+      return true;
+    })
     .map((spec) =>
       !hiddenUnlocked && spec.kind === "balloon_tank"
         ? {
@@ -1166,93 +1218,154 @@ function Arsenal({
       <div className="sheet-card">
         <h2>{pick(APP_UI_COPY.arsenalHeading, locale)}</h2>
         <div className="codex">
-          {weapons.map((weapon) => (
-            <article
-              key={weapon.id}
-              className={weapon.id === "bren" ? "bren-showcase-card" : undefined}
-            >
-              <h3>
-                {weapon.name}
-                {weapon.covert ? (
-                  <span
-                    style={{
-                      marginLeft: 8,
-                      padding: "2px 6px",
-                      fontSize: "0.68em",
-                      letterSpacing: "0.08em",
-                      borderRadius: 4,
-                      background: "rgba(0, 245, 212, 0.16)",
-                      border: "1px solid rgba(0, 245, 212, 0.55)",
-                      color: "#5ce1e6",
-                      verticalAlign: "middle",
-                    }}
-                  >
-                    {pick(APP_UI_COPY.covertBadge, locale)}
-                  </span>
-                ) : null}
-              </h3>
-              {weapon.id === "bren" && brenLoudSrc ? (
-                <div className="bren-preview-strip">
-                  <div className="bren-preview-box">
-                    <img
-                      src={brenLoudSrc}
-                      alt="CZ BREN 2 5.56mm Assault Rifle (Loud Configuration)"
-                    />
-                    <span>{pick(APP_UI_COPY.brenLoudSpec, locale)}</span>
-                  </div>
-                  {brenStealthSrc ? (
-                    <div className="bren-preview-box stealth">
+          {weapons.map((weapon) => {
+            const isUnlocked = unlockedUpgrades.has(weapon.id);
+            const reqMission = getUpgradeUnlockMission(weapon.id);
+            if (
+              !isUnlocked &&
+              reqMission !== null &&
+              reqMission >= ACT_ONE_MISSION_COUNT &&
+              !hiddenUnlocked
+            ) {
+              return null;
+            }
+            if (!isUnlocked && reqMission !== null) {
+              return (
+                <article key={weapon.id} className="locked">
+                  <h3>
+                    {pick(APP_UI_COPY.arsenalClassifiedTitle, locale)}
+                    <span className="mission-locked-pill" style={{ marginLeft: 8 }}>
+                      {interpolate(pick(APP_UI_COPY.arsenalLockedBadge, locale), {
+                        req: reqMission,
+                      })}
+                    </span>
+                  </h3>
+                  <p>
+                    {interpolate(pick(APP_UI_COPY.arsenalLockedDesc, locale), { req: reqMission })}
+                  </p>
+                </article>
+              );
+            }
+            return (
+              <article
+                key={weapon.id}
+                className={weapon.id === "bren" ? "bren-showcase-card" : undefined}
+              >
+                <h3>
+                  {weapon.name}
+                  {weapon.covert ? (
+                    <span
+                      style={{
+                        marginLeft: 8,
+                        padding: "2px 6px",
+                        fontSize: "0.68em",
+                        letterSpacing: "0.08em",
+                        borderRadius: 4,
+                        background: "rgba(0, 245, 212, 0.16)",
+                        border: "1px solid rgba(0, 245, 212, 0.55)",
+                        color: "#5ce1e6",
+                        verticalAlign: "middle",
+                      }}
+                    >
+                      {pick(APP_UI_COPY.covertBadge, locale)}
+                    </span>
+                  ) : null}
+                </h3>
+                {weapon.id === "bren" && brenLoudSrc ? (
+                  <div className="bren-preview-strip">
+                    <div className="bren-preview-box">
                       <img
-                        src={brenStealthSrc}
-                        alt="CZ BREN 2 5.56mm Assault Rifle (Flannel Stealth Suppressor)"
+                        src={brenLoudSrc}
+                        alt="CZ BREN 2 5.56mm Assault Rifle (Loud Configuration)"
                       />
-                      <span>{pick(APP_UI_COPY.brenStealthSpec, locale)}</span>
+                      <span>{pick(APP_UI_COPY.brenLoudSpec, locale)}</span>
                     </div>
-                  ) : null}
-                </div>
-              ) : null}
-              <p>
-                {interpolate(pick(APP_UI_COPY.weaponSummary, locale), {
-                  loud: weapon.loud,
-                  ambush: weapon.ambush,
-                })}
-                {weapon.stealth
-                  ? interpolate(pick(APP_UI_COPY.weaponStealthSummary, locale), {
-                      stealth: weapon.stealth,
-                    })
-                  : ""}
-              </p>
-            </article>
-          ))}
-          {passives.map((passive) => (
-            <article
-              key={passive.id}
-              className={passive.id === "ghost" ? "ghost-showcase-card" : undefined}
-              data-testid={passive.id === "ghost" ? "ghost-arsenal-card" : undefined}
-            >
-              <h3>
-                {passive.name}
-                {passive.id === "ghost" ? (
-                  <span className="ghost-codex-tag">{pick(APP_UI_COPY.airSupBadge, locale)}</span>
-                ) : null}
-              </h3>
-              {passive.id === "ghost" && ghostJetSrc ? (
-                <div className="bren-preview-strip">
-                  <div className="bren-preview-box ghost-preview-box">
-                    <img src={ghostJetSrc} alt="Ghost of Kyiv Spectral MiG-29 Fighter Jet" />
-                    <span>{pick(APP_UI_COPY.ghostJetSpec, locale)}</span>
+                    {brenStealthSrc ? (
+                      <div className="bren-preview-box stealth">
+                        <img
+                          src={brenStealthSrc}
+                          alt="CZ BREN 2 5.56mm Assault Rifle (Flannel Stealth Suppressor)"
+                        />
+                        <span>{pick(APP_UI_COPY.brenStealthSpec, locale)}</span>
+                      </div>
+                    ) : null}
                   </div>
-                  {ghostTridentSrc ? (
-                    <div className="bren-preview-box ghost-preview-box gold">
-                      <img src={ghostTridentSrc} alt="Winged Ukrainian Trident Rare Field Pickup" />
-                      <span>{pick(APP_UI_COPY.ghostTridentSpec, locale)}</span>
-                    </div>
+                ) : null}
+                <p>
+                  {interpolate(pick(APP_UI_COPY.weaponSummary, locale), {
+                    loud: weapon.loud,
+                    ambush: weapon.ambush,
+                  })}
+                  {weapon.stealth
+                    ? interpolate(pick(APP_UI_COPY.weaponStealthSummary, locale), {
+                        stealth: weapon.stealth,
+                      })
+                    : ""}
+                </p>
+              </article>
+            );
+          })}
+          {passives.map((passive) => {
+            const isUnlocked = unlockedUpgrades.has(passive.id);
+            const reqMission = getUpgradeUnlockMission(passive.id);
+            if (
+              !isUnlocked &&
+              reqMission !== null &&
+              reqMission >= ACT_ONE_MISSION_COUNT &&
+              !hiddenUnlocked
+            ) {
+              return null;
+            }
+            if (!isUnlocked && reqMission !== null) {
+              return (
+                <article key={passive.id} className="locked">
+                  <h3>
+                    {pick(APP_UI_COPY.arsenalClassifiedTitle, locale)}
+                    <span className="mission-locked-pill" style={{ marginLeft: 8 }}>
+                      {interpolate(pick(APP_UI_COPY.arsenalLockedBadge, locale), {
+                        req: reqMission,
+                      })}
+                    </span>
+                  </h3>
+                  <p>
+                    {interpolate(pick(APP_UI_COPY.arsenalLockedDesc, locale), { req: reqMission })}
+                  </p>
+                </article>
+              );
+            }
+            return (
+              <article
+                key={passive.id}
+                className={passive.id === "ghost" ? "ghost-showcase-card" : undefined}
+                data-testid={passive.id === "ghost" ? "ghost-arsenal-card" : undefined}
+              >
+                <h3>
+                  {passive.name}
+                  {passive.id === "ghost" ? (
+                    <span className="ghost-codex-tag">{pick(APP_UI_COPY.airSupBadge, locale)}</span>
                   ) : null}
-                </div>
-              ) : null}
-              <p>{passive.detail}</p>
-            </article>
-          ))}
+                </h3>
+                {passive.id === "ghost" && ghostJetSrc ? (
+                  <div className="bren-preview-strip">
+                    <div className="bren-preview-box ghost-preview-box">
+                      <img src={ghostJetSrc} alt="Ghost of Kyiv Spectral MiG-29 Fighter Jet" />
+                      <span>{pick(APP_UI_COPY.ghostJetSpec, locale)}</span>
+                    </div>
+                    {ghostTridentSrc ? (
+                      <div className="bren-preview-box ghost-preview-box gold">
+                        <img
+                          src={ghostTridentSrc}
+                          alt="Winged Ukrainian Trident Rare Field Pickup"
+                        />
+                        <span>{pick(APP_UI_COPY.ghostTridentSpec, locale)}</span>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                <p>{passive.detail}</p>
+              </article>
+            );
+          })}
         </div>
         <h2 className="roster-heading">{pick(APP_UI_COPY.rosterHeading, locale)}</h2>
         <div className="codex">
@@ -1395,6 +1508,7 @@ function PlayChrome({
   offers,
   over,
   vanityResult,
+  pendingUnlocks,
   ceremonyOpen,
   fakeEndingPhase,
   paused,
@@ -1418,6 +1532,7 @@ function PlayChrome({
   offers: UpgradeOffer[] | null;
   over: RunResult | null;
   vanityResult: PostMissionVanityResult | null;
+  pendingUnlocks: PostMissionUnlocks | null;
   ceremonyOpen: boolean;
   fakeEndingPhase: FakeEndingPhase;
   paused: boolean;
@@ -2322,6 +2437,7 @@ function PlayChrome({
           result={vanityResult}
           missionId={over.missionId ?? 1}
           victory={!!over.victory}
+          unlocks={pendingUnlocks}
           onDone={onCloseCeremony}
         />
       ) : null}

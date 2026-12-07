@@ -1,11 +1,12 @@
 import { sanitizeLocale } from "./i18n/core";
 import {
-  ACT_ONE_MISSION_COUNT,
   areHiddenMissionsUnlocked,
+  computeUnlockedMission,
   computeUnlockedMissionAfterRun,
   MISSIONS,
 } from "./missions";
 import type { RunResult, SaveData } from "./types";
+import { computeFirstClearUnlocks, type PostMissionUnlocks } from "./unlocks";
 import {
   createDefaultVanityProfile,
   resolvePostMissionVanity,
@@ -25,7 +26,7 @@ const empty = (): SaveData => ({
   runs: 0,
   muted: false,
   shake: true,
-  unlockedMission: ACT_ONE_MISSION_COUNT,
+  unlockedMission: 1,
   completedMissions: [],
   vanity: createDefaultVanityProfile(),
 });
@@ -109,9 +110,7 @@ export function loadSave(): SaveData {
         : parsed.version === 2
           ? migrateV2CompletedMissions(parsed.completedMissions)
           : sanitizeCompletedMissions(parsed.completedMissions);
-    const unlockedMission = areHiddenMissionsUnlocked(completedMissions)
-      ? MISSIONS.length
-      : ACT_ONE_MISSION_COUNT;
+    const unlockedMission = computeUnlockedMission(completedMissions);
     const data: SaveData = {
       version: 3,
       bestTime: sanitizeNum(parsed.bestTime, 0),
@@ -149,9 +148,11 @@ export function recordRunWithVanity(result: RunResult): {
   save: SaveData;
   vanityResult: PostMissionVanityResult;
   unlockedActTwoNow: boolean;
+  unlocks: PostMissionUnlocks;
 } {
   const data = loadSave();
-  const wasActTwoUnlocked = areHiddenMissionsUnlocked(data.completedMissions);
+  const previousCompleted = [...(data.completedMissions ?? [])];
+  const wasActTwoUnlocked = areHiddenMissionsUnlocked(previousCompleted);
   if (!result.endlessContinuation) {
     data.runs += 1;
   }
@@ -163,15 +164,15 @@ export function recordRunWithVanity(result: RunResult): {
   data.bestCombo = Math.max(data.bestCombo, Math.max(0, result.maxCombo || 0));
   const missionId = result.missionId ?? 1;
   if (result.victory) {
-    const completed = new Set<number>(data.completedMissions ?? []);
+    const completed = new Set<number>(previousCompleted);
     completed.add(missionId);
     data.completedMissions = Array.from(completed).sort((a, b) => a - b);
   }
   data.unlockedMission = computeUnlockedMissionAfterRun(
-    data.unlockedMission ?? ACT_ONE_MISSION_COUNT,
+    data.unlockedMission ?? 1,
     missionId,
     !!result.victory,
-    data.completedMissions,
+    previousCompleted,
   );
   const dogTagsEarned = Math.max(0, Math.floor((result.dogTagsDelta ?? result.dogTags) || 0));
   const prevVanity = sanitizeVanityProfile(data.vanity);
@@ -179,10 +180,19 @@ export function recordRunWithVanity(result: RunResult): {
     dogTags: dogTagsEarned,
     victory: !!result.victory,
   });
+  const unlocks = computeFirstClearUnlocks(
+    missionId,
+    previousCompleted,
+    !!result.victory,
+    data.locale,
+  );
+  if (unlocks.isFirstClear && (unlocks.arsenal.length > 0 || unlocks.hostiles.length > 0)) {
+    vanityResult.shouldShowCeremony = true;
+  }
   data.vanity = vanityResult.next;
   writeSave(data);
   const unlockedActTwoNow = !wasActTwoUnlocked && areHiddenMissionsUnlocked(data.completedMissions);
-  return { save: data, vanityResult, unlockedActTwoNow };
+  return { save: data, vanityResult, unlockedActTwoNow, unlocks };
 }
 
 export function recordRun(result: RunResult): SaveData {

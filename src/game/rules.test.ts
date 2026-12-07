@@ -247,6 +247,43 @@ describe("game rules", () => {
       .sort()
       .join(",");
     assert.notEqual(secondKey, firstKey);
+
+    // Progressive unlock gating: only offers starter/unlocked upgrades plus already-owned items
+    const starterOnly = new Set<"bren" | "artillery" | "knife" | "lumberjack" | "pilsner" | "nafo">(
+      ["bren", "artillery", "knife", "lumberjack", "pilsner", "nafo"],
+    );
+    const zeroPassives = {
+      lumberjack: 0,
+      pilsner: 0,
+      nafo: 0,
+      ghost: 0,
+      optics: 0,
+      logistics: 0,
+    };
+    const starterOffers = rollUpgradeOffers(
+      { bren: 1 },
+      zeroPassives,
+      () => 0.42,
+      "en",
+      undefined,
+      starterOnly,
+    );
+    for (const offer of starterOffers) {
+      assert.equal(starterOnly.has(offer.id as never), true);
+    }
+    // Already-owned auto-equipped weapons (e.g. drone in M8) remain upgradable even if not in set
+    const withOwnedDrone = rollUpgradeOffers(
+      { bren: 5, artillery: 5, knife: 5, drone: 1 },
+      { ...zeroPassives, lumberjack: 5, pilsner: 5, nafo: 5 },
+      () => 0.1,
+      "en",
+      undefined,
+      starterOnly,
+    );
+    assert.equal(
+      withOwnedDrone.some((o) => o.id === "drone"),
+      true,
+    );
   });
 
   it("defines complete Russian army parody uniform and vehicle specs and alternates animation and <50% HP damage frames", () => {

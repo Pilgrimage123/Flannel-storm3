@@ -568,13 +568,19 @@ describe("campaign missions", () => {
     expect(clampVisibleMissionId(10, [4])).toBe(10);
   });
 
-  it("unlocks M1-M4 first, unlocks M5-M10 upon clearing M4, and picks default selection cleanly", () => {
-    expect(computeUnlockedMissionAfterRun(4, 1, false, [])).toBe(4);
-    expect(computeUnlockedMissionAfterRun(4, 1, true, [1])).toBe(4);
-    expect(computeUnlockedMissionAfterRun(4, 3, true, [1, 2, 3])).toBe(4);
-    expect(computeUnlockedMissionAfterRun(4, 4, true, [1, 2, 3, 4])).toBe(10);
-    expect(computeUnlockedMissionAfterRun(4, 4, false, [4])).toBe(10);
+  it("unlocks M1-M4 sequentially, unlocks M5-M10 sequentially upon clearing M4, and picks default selection cleanly", () => {
+    expect(computeUnlockedMissionAfterRun(1, 1, false, [])).toBe(1);
+    expect(computeUnlockedMissionAfterRun(1, 1, true, [])).toBe(2);
+    expect(computeUnlockedMissionAfterRun(2, 2, true, [1])).toBe(3);
+    expect(computeUnlockedMissionAfterRun(3, 3, true, [1, 2])).toBe(4);
+    expect(computeUnlockedMissionAfterRun(4, 4, true, [1, 2, 3])).toBe(5);
+    expect(computeUnlockedMissionAfterRun(5, 4, false, [4])).toBe(5);
     expect(computeUnlockedMissionAfterRun(10, 10, true, [4, 10])).toBe(10);
+
+    // Endless Patrol respects unlockedHostiles when provided
+    const m1 = getMissionDef(1);
+    const m1Only = rollHostileKind(m1, 180, true, () => 0.5, ["conscript", "scooter"]);
+    expect(["conscript", "scooter"]).toContain(m1Only);
 
     expect(resolveDefaultSelectedMission(4, [])).toBe(1);
     expect(resolveDefaultSelectedMission(4, [1])).toBe(2);

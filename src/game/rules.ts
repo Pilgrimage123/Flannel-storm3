@@ -388,10 +388,19 @@ export function isRiotFrontBlock(bulletVx: number, bulletVy: number, riotAim: nu
 export function areAllUpgradesMaxed(
   weaponLevels: Partial<Record<WeaponId, number>>,
   passiveRanks: Record<PassiveId, number>,
+  unlockedUpgrades?: ReadonlySet<WeaponId | PassiveId>,
 ): boolean {
   return (
-    !WEAPONS.some((w) => (weaponLevels[w.id] ?? 0) < WEAPON_MAX_RANK) &&
-    !PASSIVES.some((p) => (passiveRanks[p.id] ?? 0) < PASSIVE_MAX_RANK)
+    !WEAPONS.some((w) => {
+      const owned = weaponLevels[w.id] ?? 0;
+      if (unlockedUpgrades && owned === 0 && !unlockedUpgrades.has(w.id)) return false;
+      return owned < WEAPON_MAX_RANK;
+    }) &&
+    !PASSIVES.some((p) => {
+      const owned = passiveRanks[p.id] ?? 0;
+      if (unlockedUpgrades && owned === 0 && !unlockedUpgrades.has(p.id)) return false;
+      return owned < PASSIVE_MAX_RANK;
+    })
   );
 }
 
@@ -399,14 +408,19 @@ export function canRerollUpgradeOffers(
   weaponLevels: Partial<Record<WeaponId, number>>,
   passiveRanks: Record<PassiveId, number>,
   currentOfferCount: number,
+  unlockedUpgrades?: ReadonlySet<WeaponId | PassiveId>,
 ): boolean {
   if (currentOfferCount <= 0) return false;
   let coreEligible = 0;
   for (const w of WEAPONS) {
-    if ((weaponLevels[w.id] ?? 0) < WEAPON_MAX_RANK) coreEligible++;
+    const owned = weaponLevels[w.id] ?? 0;
+    if (unlockedUpgrades && owned === 0 && !unlockedUpgrades.has(w.id)) continue;
+    if (owned < WEAPON_MAX_RANK) coreEligible++;
   }
   for (const p of PASSIVES) {
-    if ((passiveRanks[p.id] ?? 0) < PASSIVE_MAX_RANK) coreEligible++;
+    const owned = passiveRanks[p.id] ?? 0;
+    if (unlockedUpgrades && owned === 0 && !unlockedUpgrades.has(p.id)) continue;
+    if (owned < PASSIVE_MAX_RANK) coreEligible++;
   }
   if (coreEligible === 0) {
     return VETERAN_REQUISITIONS.length > currentOfferCount;
@@ -420,6 +434,7 @@ export function rollUpgradeOffers(
   rng: () => number = Math.random,
   locale: Locale = getLocale(),
   previousIds?: readonly UpgradeId[],
+  unlockedUpgrades?: ReadonlySet<WeaponId | PassiveId>,
 ): UpgradeOffer[] {
   const newWeapons: UpgradeOffer[] = [];
   const otherPool: UpgradeOffer[] = [];
@@ -428,11 +443,13 @@ export function rollUpgradeOffers(
   for (const w of WEAPONS) {
     const owned = weaponLevels[w.id] ?? 0;
     if (owned > 0) ownedWeaponCount++;
+    if (unlockedUpgrades && owned === 0 && !unlockedUpgrades.has(w.id)) continue;
     if (owned === 0) newWeapons.push(offerFor(w.id, 1, locale));
     else if (owned < WEAPON_MAX_RANK) otherPool.push(offerFor(w.id, owned + 1, locale));
   }
   for (const p of PASSIVES) {
     const owned = passiveRanks[p.id] ?? 0;
+    if (unlockedUpgrades && owned === 0 && !unlockedUpgrades.has(p.id)) continue;
     if (owned < PASSIVE_MAX_RANK) otherPool.push(offerFor(p.id, owned + 1, locale));
   }
 

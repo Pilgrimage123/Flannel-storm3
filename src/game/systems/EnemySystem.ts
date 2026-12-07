@@ -66,6 +66,7 @@ import {
   shouldTriggerIncomingWarning,
   type MissionHudCue,
   type MissionId,
+  type RegularHostileKind,
   type VanguardSquadSpec,
 } from "../missions";
 import { SpatialGrid } from "../spatial/SpatialGrid";
@@ -443,6 +444,7 @@ export interface EnemyContext {
   isAlive(): boolean;
   getTimeSurvived(): number;
   getMissionId(): MissionId;
+  getUnlockedHostiles?: () => readonly RegularHostileKind[] | undefined;
   isEnemyBogged?(x: number, y: number): boolean;
   isOnSuburbCurbOrMud?(x: number, y: number): boolean;
   hasDroneNear?(x: number, y: number, radius: number): { x: number; y: number } | null;
@@ -1577,7 +1579,13 @@ export class EnemySystem {
 
   rollKind(): Kind {
     const mission = getMissionDef(this.ctx.getMissionId());
-    return rollHostileKind(mission, this.ctx.getTimeSurvived(), this.endlessMode);
+    return rollHostileKind(
+      mission,
+      this.ctx.getTimeSurvived(),
+      this.endlessMode,
+      Math.random,
+      this.ctx.getUnlockedHostiles?.(),
+    );
   }
 
   // Ensure free pool slots for vital spawns (like bosses) by recycling distant grunts
@@ -7370,6 +7378,7 @@ export class EnemySystem {
         timeSurvived,
         this.rushTickIdx++,
         this.endlessMode,
+        this.ctx.getUnlockedHostiles?.(),
       );
       if (rushKind === "dog_pack") {
         this.spawnFormationSquad(rushKind, [{ kind: "dog", count: 4 }], cap);

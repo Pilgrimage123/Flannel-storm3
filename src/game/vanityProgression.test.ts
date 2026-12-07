@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   computeArcadeFeverState,
+  computeCeremonyBeatTimeline,
+  computeCzechPopularityPercent,
   computeLevelStatBurst,
   computeVanityTitle,
   createDefaultVanityProfile,
+  FAKE_STAT_SPECS,
   formatCompactVanityNumber,
   interpolateVanityFrame,
   resolvePostMissionVanity,
@@ -144,5 +147,43 @@ describe("vanityProgression", () => {
     const endCallouts = resolveProgressiveCallouts(res, fEnd, 1);
     expect(endCallouts).toEqual(res.callouts);
     expect(endCallouts.some((c) => c.includes("100K FOLLOWERS"))).toBe(true);
+  });
+
+  it("keeps Czech Republic Popularity forever locked between 48% and 52% while flickering", () => {
+    const seen = new Set<number>();
+    for (let i = 0; i < 120; i++) {
+      const surge = (i % 20) / 19;
+      const pct = computeCzechPopularityPercent(i * 0.13, surge);
+      expect(pct).toBeGreaterThanOrEqual(48);
+      expect(pct).toBeLessThanOrEqual(52);
+      seen.add(pct);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it("choreographs Beat 1 XP, staggered Beat 2 stat bars, and Beat 3 unlocks cleanly", () => {
+    const t0 = computeCeremonyBeatTimeline(0, true);
+    expect(t0.beat).toBe(1);
+    expect(t0.xpProgress).toBe(0);
+    expect(t0.unlockProgress).toBe(0);
+
+    const tMid = computeCeremonyBeatTimeline(0.5, true);
+    expect(tMid.beat).toBe(2);
+    expect(tMid.xpProgress).toBe(1);
+    expect(tMid.statFills[FAKE_STAT_SPECS[0]!.id]).toBeGreaterThan(
+      tMid.statFills[FAKE_STAT_SPECS[5]!.id],
+    );
+
+    const tLate = computeCeremonyBeatTimeline(0.9, true);
+    expect(tLate.beat).toBe(3);
+    expect(tLate.unlockProgress).toBeGreaterThan(0);
+
+    const tDone = computeCeremonyBeatTimeline(1, true);
+    expect(tDone.xpProgress).toBe(1);
+    expect(tDone.popularityProgress).toBe(1);
+    expect(tDone.unlockProgress).toBe(1);
+    for (const spec of FAKE_STAT_SPECS) {
+      expect(tDone.statFills[spec.id]).toBe(1);
+    }
   });
 });

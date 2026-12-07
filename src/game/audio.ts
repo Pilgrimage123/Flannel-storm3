@@ -656,6 +656,43 @@ export class Synth {
     });
   }
 
+  /** Punchy 90s arcade stat-bar lock-in tick + mini bass slam for staggered Beat 2 fills */
+  vanityStatBarSlam(statIndex: number) {
+    if (this.muted) return;
+    const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    const freq = notes[Math.max(0, statIndex) % notes.length] ?? 659.25;
+    this.tone(freq, 0.085, "square", 0.07, freq * 1.25);
+    this.tone(140, 0.09, "triangle", 0.11, 55);
+  }
+
+  /** Comical 2-note rubbery boing when Czech Republic Popularity slams into its 52% ceiling */
+  vanityPopularityBoing() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(420, 0.12, "triangle", 0.09, 260);
+    const id = window.setTimeout(() => {
+      this.tone(240, 0.14, "sawtooth", 0.065, 310);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 90);
+    this.timers.push(id);
+  }
+
+  /** Heroic 90s challenger-style unlock fanfare for Beat 3 Arsenal & Hostile Intel cards */
+  vanityUnlockFanfare(isArsenal = true) {
+    if (this.muted || typeof window === "undefined") return;
+    const notes = isArsenal
+      ? [392.0, 523.25, 659.25, 783.99, 1046.5]
+      : [329.63, 440.0, 554.37, 659.25];
+    notes.forEach((f, i) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.22, "sawtooth", 0.085);
+        this.tone(f * 0.5, 0.22, "square", 0.055);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, i * 55);
+      this.timers.push(id);
+    });
+    this.noise(0.16, 0.14, 2400, 380);
+  }
+
   /** Imperial Baroque brass fanfare + mechanical servo roar for Kateřina II. (CARS-BOT 3000) */
   catherineIntro() {
     if (this.muted || typeof window === "undefined") return;

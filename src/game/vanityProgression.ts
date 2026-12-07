@@ -541,3 +541,77 @@ export function resolveProgressiveCallouts(
   }
   return live;
 }
+
+export interface CeremonyBeatTimeline {
+  beat: 1 | 2 | 3;
+  xpProgress: number;
+  statFills: Record<FakeStatId, number>;
+  popularityProgress: number;
+  unlockProgress: number;
+}
+
+function clamp01(v: number): number {
+  if (!Number.isFinite(v)) return 1;
+  return Math.max(0, Math.min(1, v));
+}
+
+/**
+ * Pure 3-beat choreography mapper for the 90s arcade Post-Mission Dog Tag Audit:
+ * - Beat 1: Overdrive XP & Vanity Level cascade
+ * - Beat 2: Staggered gradual fill of the 6 Fake Stats + Czech Republic Popularity surge
+ * - Beat 3: Dramatic New Arsenal & Hostile Intel unlock fanfare (when `hasUnlocks` is true)
+ */
+export function computeCeremonyBeatTimeline(
+  rawProgress: number,
+  hasUnlocks: boolean,
+): CeremonyBeatTimeline {
+  const p = clamp01(rawProgress);
+
+  const xpEnd = hasUnlocks ? 0.44 : 0.52;
+  const statStart = hasUnlocks ? 0.4 : 0.48;
+  const statStagger = hasUnlocks ? 0.055 : 0.065;
+  const statDur = hasUnlocks ? 0.11 : 0.13;
+  const popStart = hasUnlocks ? 0.7 : 0.84;
+  const popDur = hasUnlocks ? 0.14 : 0.16;
+
+  const xpProgress = p >= 1 ? 1 : clamp01(p / xpEnd);
+  const statFills = {} as Record<FakeStatId, number>;
+  for (let i = 0; i < FAKE_STAT_SPECS.length; i++) {
+    const id = FAKE_STAT_SPECS[i]!.id;
+    const s = statStart + i * statStagger;
+    statFills[id] = p >= 1 ? 1 : clamp01((p - s) / statDur);
+  }
+
+  const popularityProgress = p >= 1 ? 1 : clamp01((p - popStart) / popDur);
+  const unlockProgress = !hasUnlocks ? 0 : p >= 1 ? 1 : clamp01((p - 0.8) / 0.2);
+
+  const beat: 1 | 2 | 3 = hasUnlocks && p >= 0.8 ? 3 : p >= statStart ? 2 : 1;
+
+  return {
+    beat,
+    xpProgress,
+    statFills,
+    popularityProgress,
+    unlockProgress,
+  };
+}
+
+/**
+ * Comical "Czech Republic Popularity" live poll readout that frantically tries to
+ * climb during Beat 2 and forever bounces within the 48%–52% margin of error.
+ */
+export function computeCzechPopularityPercent(elapsedSec: number, surgeProgress: number): number {
+  const t = Number.isFinite(elapsedSec) ? Math.max(0, elapsedSec) : 0;
+  const surge = clamp01(surgeProgress);
+
+  if (surge <= 0.001) {
+    return 50;
+  }
+  if (surge < 1) {
+    const bounce = Math.sin(surge * Math.PI * 5.5) * 2.1 + Math.cos(t * 17.0) * 0.4;
+    return Math.max(48, Math.min(52, Math.round(50 + bounce)));
+  }
+
+  const flicker = Math.sin(t * 4.7) * 1.35 + Math.cos(t * 11.3) * 0.75;
+  return Math.max(48, Math.min(52, Math.round(50 + flicker)));
+}

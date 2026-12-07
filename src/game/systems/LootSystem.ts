@@ -46,6 +46,7 @@ export interface LootContext {
   pushStats(): void;
   wlevel(id: WeaponId): number;
   upgradeWeapon(id: WeaponId): void;
+  getUnlockedUpgrades?: () => ReadonlySet<WeaponId | PassiveId> | undefined;
   findNearestEnemy(x: number, y: number, bossOk: boolean): Phaser.Physics.Arcade.Sprite | null;
   shoot(
     x: number,
@@ -301,7 +302,12 @@ export class LootSystem {
 
   getCanReroll(): boolean {
     if (!this.choosing || this.rerolls <= 0) return false;
-    return canRerollUpgradeOffers(this.weaponLevelMap(), this.ranks, this.lastOfferIds.length || 3);
+    return canRerollUpgradeOffers(
+      this.weaponLevelMap(),
+      this.ranks,
+      this.lastOfferIds.length || 3,
+      this.ctx.getUnlockedUpgrades?.(),
+    );
   }
 
   private openLevel() {
@@ -347,12 +353,17 @@ export class LootSystem {
       Math.random,
       getLocale(),
       previousIds,
+      this.ctx.getUnlockedUpgrades?.(),
     );
   }
 
   pickUpgrade(id: UpgradeId) {
     if (!this.choosing) return;
-    const isAllMaxed = areAllUpgradesMaxed(this.weaponLevelMap(), this.ranks);
+    const isAllMaxed = areAllUpgradesMaxed(
+      this.weaponLevelMap(),
+      this.ranks,
+      this.ctx.getUnlockedUpgrades?.(),
+    );
     if (isAllMaxed) {
       const ovId = id as OverflowUpgradeId;
       if (ovId === "vet_munitions") {

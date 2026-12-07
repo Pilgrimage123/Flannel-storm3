@@ -1086,30 +1086,36 @@ export function getMissionDef(
 export function getAllowedHostiles(
   mission: MissionDef,
   endlessMode: boolean,
+  unlockedHostiles?: readonly RegularHostileKind[],
 ): readonly RegularHostileKind[] {
-  return endlessMode ? ALL_REGULAR_HOSTILES : mission.unitRoster;
+  if (!endlessMode) return mission.unitRoster;
+  return unlockedHostiles && unlockedHostiles.length > 0 ? unlockedHostiles : ALL_REGULAR_HOSTILES;
 }
 
 export function isHostileAllowed(
   mission: MissionDef,
   kind: RegularHostileKind,
   endlessMode: boolean,
+  unlockedHostiles?: readonly RegularHostileKind[],
 ): boolean {
-  if (endlessMode) return true;
+  if (endlessMode) {
+    return unlockedHostiles && unlockedHostiles.length > 0 ? unlockedHostiles.includes(kind) : true;
+  }
   return mission.unitRoster.includes(kind);
 }
 
 /**
  * Zero-allocation weighted hostile picker restricted to the mission's Unit Roster
- * (or all 16 regular hostiles when Endless Patrol is active).
+ * (or unlocked regular hostiles when Endless Patrol is active).
  */
 export function rollHostileKind(
   mission: MissionDef,
   timeSurvived: number,
   endlessMode: boolean,
   rng: () => number = Math.random,
+  unlockedHostiles?: readonly RegularHostileKind[],
 ): RegularHostileKind {
-  const allowed = getAllowedHostiles(mission, endlessMode);
+  const allowed = getAllowedHostiles(mission, endlessMode, unlockedHostiles);
   const baseTable =
     timeSurvived < 25
       ? WAVE_WEIGHTS_0_25
@@ -1151,12 +1157,13 @@ function isRushEligible(
   mission: MissionDef,
   timeSurvived: number,
   endlessMode: boolean,
+  unlockedHostiles?: readonly RegularHostileKind[],
 ): boolean {
   if (rush === "dog_pack" && timeSurvived < 15) return false;
   if (rush === "turtle_squadron" && timeSurvived < 60 && !endlessMode) return false;
   const reqs = SQUAD_RUSH_REQUIREMENTS[rush];
   for (let i = 0; i < reqs.length; i++) {
-    if (!isHostileAllowed(mission, reqs[i]!, endlessMode)) {
+    if (!isHostileAllowed(mission, reqs[i]!, endlessMode, unlockedHostiles)) {
       return false;
     }
   }
@@ -1171,11 +1178,12 @@ export function pickMissionSquadRush(
   timeSurvived: number,
   rushIndex: number,
   endlessMode: boolean,
+  unlockedHostiles?: readonly RegularHostileKind[],
 ): SquadRushKind {
   const pool = endlessMode ? ALL_RUSHES : mission.preferredRushes;
   let eligibleCount = 0;
   for (let i = 0; i < pool.length; i++) {
-    if (isRushEligible(pool[i]!, mission, timeSurvived, endlessMode)) {
+    if (isRushEligible(pool[i]!, mission, timeSurvived, endlessMode, unlockedHostiles)) {
       eligibleCount += 1;
     }
   }
@@ -1186,7 +1194,7 @@ export function pickMissionSquadRush(
   let seen = 0;
   for (let i = 0; i < pool.length; i++) {
     const rush = pool[i]!;
-    if (isRushEligible(rush, mission, timeSurvived, endlessMode)) {
+    if (isRushEligible(rush, mission, timeSurvived, endlessMode, unlockedHostiles)) {
       if (seen === targetSlot) return rush;
       seen += 1;
     }
@@ -1452,19 +1460,53 @@ export function isCampaignComplete(
   return getCompletedMissionCount(completedMissions) >= MISSIONS.length;
 }
 
+/**
+ * Computes the highest sequentially unlocked MissionId purely from `completedMissions`:
+ * - Act I (`M1`–`M4`) unlocks one mission at a time (`1` -> `2` -> `3` -> `4`).
+ * - Once `M4` is cleared, Act II (`M5`–`M10`) also unlocks sequentially (`5` -> ... -> `10`).
+ */
+export function computeUnlockedMission(
+  completedMissions: readonly number[] | undefined | null,
+): number {
+  if (!completedMissions || completedMissions.length === 0) {
+    return 1;
+  }
+  if (areHiddenMissionsUnlocked(completedMissions)) {
+    let maxCompleted = ACT_ONE_MISSION_COUNT;
+    for (const id of completedMissions) {
+      if (
+        typeof id === "number" &&
+        Number.isInteger(id) &&
+        id > maxCompleted &&
+        id <= MISSIONS.length
+      ) {
+        maxCompleted = id;
+      }
+    }
+    return Math.min(MISSIONS.length, maxCompleted + 1);
+  }
+  let maxActOne = 0;
+  for (const id of completedMissions) {
+    if (typeof id === "number" && Number.isInteger(id) && id >= 1 && id < ACT_ONE_MISSION_COUNT) {
+      if (id > maxActOne) maxActOne = id;
+    }
+  }
+  return Math.min(ACT_ONE_MISSION_COUNT, maxActOne + 1);
+}
+
 export function computeUnlockedMissionAfterRun(
   _currentUnlocked: number,
   missionId: MissionId,
   victory: boolean,
   completedMissions: readonly number[] = [],
 ): number {
-  if (
-    areHiddenMissionsUnlocked(completedMissions) ||
-    (victory && missionId >= ACT_ONE_MISSION_COUNT)
-  ) {
-    return MISSIONS.length;
+  if (!victory) {
+    return computeUnlockedMission(completedMissions);
   }
-  return ACT_ONE_MISSION_COUNT;
+  if (completedMissions.includes(missionId)) {
+    return computeUnlockedMission(completedMissions);
+  }
+  return computeUnlockedMission([...completedMissions, missionId]);
 }
 
 /**

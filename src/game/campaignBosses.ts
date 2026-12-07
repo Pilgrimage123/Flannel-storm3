@@ -1,3 +1,12 @@
+import { getLocale, interpolate, pick, type Locale } from "./i18n";
+import {
+  GENERAL_BAR_TAGS,
+  GENERAL_COPY,
+  PRIGOZHIN_COPY,
+  S400_BAR_TAGS,
+  S400_COPY,
+} from "./i18n/bosses";
+
 // Pure, deterministic boss logic for Campaign Operations M1 (3 Target Generals),
 // M2 (3 Escalating Inflatable S-400 Batteries), and M3 (Big Zombie Prigozhin Clone 2-Phase).
 // Decoupled from Phaser/DOM so all state transitions, telegraphs, and Flannel Stealth /
@@ -137,18 +146,40 @@ export function clampGeneralTargetIndex(idx?: number): GeneralTargetIndex {
   return 1;
 }
 
-export function getGeneralArchetype(idx?: number): GeneralArchetypeSpec {
-  return GENERAL_ARCHETYPES[clampGeneralTargetIndex(idx)];
+export function getGeneralArchetype(
+  idx?: number,
+  locale: Locale = getLocale(),
+): GeneralArchetypeSpec {
+  const safeIdx = clampGeneralTargetIndex(idx);
+  const base = GENERAL_ARCHETYPES[safeIdx];
+  const copy = pick(GENERAL_COPY[safeIdx], locale);
+  return {
+    ...base,
+    codeName: copy.codeName,
+    callsign: copy.codeName,
+    titleTag: copy.titleTag,
+    subtitle: copy.titleTag,
+    bossBarTitle: copy.bossBarTitle,
+    signatureQuote: copy.signatureQuote,
+  };
 }
 
 export const getGeneralArchetypeSpec = getGeneralArchetype;
+
+export function getGeneralQuotes(
+  idx: GeneralTargetIndex,
+  locale: Locale = getLocale(),
+): readonly string[] {
+  return pick(GENERAL_COPY[idx], locale).quotes;
+}
 
 export function formatGeneralBossTitle(
   idx: number | undefined,
   staggerKindOrFlag: GeneralStaggerKind | boolean = "none",
   staggerKindArg: GeneralStaggerKind = "parade_disgrace",
+  locale: Locale = getLocale(),
 ): string {
-  const spec = getGeneralArchetype(idx);
+  const spec = getGeneralArchetype(idx, locale);
   const staggerKind: GeneralStaggerKind =
     typeof staggerKindOrFlag === "boolean"
       ? staggerKindOrFlag
@@ -156,10 +187,10 @@ export function formatGeneralBossTitle(
         : "none"
       : staggerKindOrFlag;
   if (staggerKind === "laundry_day_ko") {
-    return `WASHINGOV [${spec.targetIndex}/3] [LAUNDRY KO!]`;
+    return interpolate(pick(GENERAL_BAR_TAGS.laundryKo, locale), { idx: spec.targetIndex });
   }
   if (staggerKind === "parade_disgrace") {
-    return `GEN. #${spec.targetIndex} [PARADE DISGRACE!]`;
+    return interpolate(pick(GENERAL_BAR_TAGS.paradeDisgrace, locale), { idx: spec.targetIndex });
   }
   return spec.bossBarTitle;
 }
@@ -392,16 +423,28 @@ export function clampS400VariantIndex(idx?: number): S400VariantIndex {
   return 1;
 }
 
-export function getS400VariantSpec(idx?: number): S400VariantSpec {
-  return S400_VARIANTS[clampS400VariantIndex(idx)];
+export function getS400VariantSpec(
+  idx?: number,
+  locale: Locale = getLocale(),
+): S400VariantSpec {
+  const safeIdx = clampS400VariantIndex(idx);
+  const base = S400_VARIANTS[safeIdx];
+  const copy = pick(S400_COPY[safeIdx], locale);
+  return {
+    ...base,
+    codeName: copy.name,
+    name: copy.name,
+    bossBarTitle: copy.bossBarTitle,
+  };
 }
 
 export function formatS400BossTitle(
   idx: number | undefined,
   staggerKindOrFlag: S400StaggerKind | boolean = "none",
   activeBlowersOrHoseSevered: number | boolean = 0,
+  locale: Locale = getLocale(),
 ): string {
-  const spec = getS400VariantSpec(idx);
+  const spec = getS400VariantSpec(idx, locale);
   let staggerKind: S400StaggerKind = "none";
   let activeBlowers = 0;
 
@@ -415,13 +458,16 @@ export function formatS400BossTitle(
   }
 
   if (staggerKind === "air_leak_puncture") {
-    return `S-400 [${spec.variantIndex}/3] [PSHHHHHT! LEAK!]`;
+    return interpolate(pick(S400_BAR_TAGS.leak, locale), { idx: spec.variantIndex });
   }
   if (staggerKind === "blower_hose_severed") {
-    return `S-400 [${spec.variantIndex}/3] [HOSE SEVERED!]`;
+    return interpolate(pick(S400_BAR_TAGS.hoseSevered, locale), { idx: spec.variantIndex });
   }
   if (activeBlowers > 0) {
-    return `S-400 [${spec.variantIndex}/3] · BLOWERS:${activeBlowers}`;
+    return interpolate(pick(S400_BAR_TAGS.blowers, locale), {
+      idx: spec.variantIndex,
+      count: activeBlowers,
+    });
   }
   return spec.bossBarTitle;
 }
@@ -563,8 +609,12 @@ export function getPrigozhinAttackQuote(
   attack: PrigozhinAttackKind | "none",
   phase: PrigozhinPhase = 1,
   seed = 0,
+  locale: Locale = getLocale(),
 ): string {
-  const list = phase === 2 ? PRIGOZHIN_QUOTES_PHASE2 : PRIGOZHIN_QUOTES_PHASE1;
+  const list = pick(
+    phase === 2 ? PRIGOZHIN_COPY.phase2Quotes : PRIGOZHIN_COPY.phase1Quotes,
+    locale,
+  );
   const idx = Math.abs(seed + (attack === "leap_slam" ? 2 : 0)) % list.length;
   return list[idx]!;
 }
@@ -573,14 +623,18 @@ export function getPrigozhinPhase(hpFraction: number): PrigozhinPhase {
   return hpFraction <= PRIGOZHIN_PHASE2_HP_THRESHOLD ? 2 : 1;
 }
 
-export function formatPrigozhinBossTitle(phase: PrigozhinPhase, isHammerJammed = false): string {
+export function formatPrigozhinBossTitle(
+  phase: PrigozhinPhase,
+  isHammerJammed = false,
+  locale: Locale = getLocale(),
+): string {
   if (isHammerJammed) {
-    return "ZOMBIE PRIGOZHIN [HAMMER JAMMED!]";
+    return pick(PRIGOZHIN_COPY.barJammed, locale);
   }
   if (phase === 2) {
-    return "ZOMBIE PRIGOZHIN · MUTINY P2";
+    return pick(PRIGOZHIN_COPY.barP2, locale);
   }
-  return "ZOMBIE PRIGOZHIN · WARLORD P1";
+  return pick(PRIGOZHIN_COPY.barP1, locale);
 }
 
 export interface PrigozhinAttackSelectionInput {

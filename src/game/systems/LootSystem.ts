@@ -2,6 +2,8 @@ import * as Phaser from "phaser";
 import { synth } from "../audio";
 import { PASSIVE_MAX_RANK, WEAPONS } from "../catalog";
 import { bus } from "../eventBus";
+import { getLocale, pick } from "../i18n";
+import { LOOT_COPY } from "../i18n/gameplay";
 import {
   areAllUpgradesMaxed,
   HARDCORE_BASE_HP,
@@ -240,7 +242,7 @@ export class LootSystem {
             this.ctx.floater(
               s.x,
               s.y,
-              "+ PILSNER RAGE! +25% HP & OVERDRIVE!",
+              pick(LOOT_COPY.pilsnerPickup, getLocale()),
               "#ffd60a",
               1.35,
               true,
@@ -309,7 +311,7 @@ export class LootSystem {
     if (isAllMaxed) {
       this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 35));
       this.ctx.triggerBeerRage(3.5);
-      this.ctx.banner("FIELD RATIONS +35 HP & PILSNER RAGE!", "#ffd60a");
+      this.ctx.banner(pick(LOOT_COPY.fieldRationsBanner, getLocale()), "#ffd60a");
     } else {
       const weapon = WEAPONS.find((w) => w.id === id);
       if (weapon) {

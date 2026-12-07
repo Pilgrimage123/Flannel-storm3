@@ -1,3 +1,4 @@
+import { sanitizeLocale } from "./i18n/core";
 import {
   ACT_ONE_MISSION_COUNT,
   areHiddenMissionsUnlocked,
@@ -121,6 +122,7 @@ export function loadSave(): SaveData {
       runs: sanitizeNum(parsed.runs, 0),
       muted: typeof parsed.muted === "boolean" ? parsed.muted : false,
       shake: typeof parsed.shake === "boolean" ? parsed.shake : true,
+      locale: sanitizeLocale(parsed.locale),
       unlockedMission,
       completedMissions,
       vanity: sanitizeVanityProfile(parsed.vanity),
@@ -187,10 +189,14 @@ export function recordRun(result: RunResult): SaveData {
   return recordRunWithVanity(result).save;
 }
 
-export function patchSettings(partial: Partial<Pick<SaveData, "muted" | "shake">>) {
+export function patchSettings(partial: Partial<Pick<SaveData, "muted" | "shake" | "locale">>) {
   const data = loadSave();
   if (typeof partial.muted === "boolean") data.muted = partial.muted;
   if (typeof partial.shake === "boolean") data.shake = partial.shake;
+  if (partial.locale !== undefined) {
+    const clean = sanitizeLocale(partial.locale);
+    if (clean) data.locale = clean;
+  }
   writeSave(data);
   return data;
 }

@@ -42,9 +42,13 @@ describe("Kateřina II. Veliká (CARS-BOT 3000) pure boss logic", () => {
     expect(resolveCatherinePhase(1, 1000)).toBe("phase3");
     expect(resolveCatherinePhase(0, 1000)).toBe("phase3");
 
-    expect(getCatherinePhaseLabel("phase1")).toContain("FÁZE I");
-    expect(getCatherinePhaseLabel("phase2")).toContain("FÁZE II");
-    expect(getCatherinePhaseLabel("phase3")).toContain("FÁZE III");
+    expect(getCatherinePhaseLabel("phase1", "en")).toContain("PHASE I");
+    expect(getCatherinePhaseLabel("phase2", "en")).toContain("PHASE II");
+    expect(getCatherinePhaseLabel("phase3", "en")).toContain("PHASE III");
+    expect(getCatherinePhaseLabel("phase1", "cs")).toContain("FÁZE I");
+    expect(getCatherinePhaseLabel("phase2", "cs")).toContain("FÁZE II");
+    expect(getCatherinePhaseLabel("phase3", "cs")).toContain("FÁZE III");
+    expect(getCatherinePhaseLabel("phase1", "uk")).toContain("ФАЗА I");
   });
 
   it("scales movement speed across phases and applies Cyber-Tractor slow and Stun lock", () => {

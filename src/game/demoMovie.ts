@@ -1,3 +1,6 @@
+import { getLocale, interpolate, pick, type Locale } from "./i18n";
+import { DEMO_BEATS_COPY, DEMO_DIALOGUE_TEXT, DEMO_EXTRA_COPY, DEMO_SPEAKERS } from "./i18n/demo";
+
 export type DemoBeatId =
   "flight" | "newspaper" | "eva_dialogue" | "flannel_jump" | "parachute" | "touchdown";
 
@@ -415,25 +418,48 @@ function easeInOutCubic(t: number): number {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
-function resolveBeat(timeSec: number): DemoBeatSpec {
+function resolveBeat(timeSec: number, locale: Locale = getLocale()): DemoBeatSpec {
   for (let i = 0; i < DEMO_MOVIE_BEATS.length; i++) {
     const beat = DEMO_MOVIE_BEATS[i]!;
     if (timeSec < beat.endSec || i === DEMO_MOVIE_BEATS.length - 1) {
-      return beat;
+      const copy = pick(DEMO_BEATS_COPY[beat.id], locale);
+      return { ...beat, title: copy.title, subtitle: copy.subtitle };
     }
   }
-  return DEMO_MOVIE_BEATS[0]!;
+  const first = DEMO_MOVIE_BEATS[0]!;
+  const copy = pick(DEMO_BEATS_COPY[first.id], locale);
+  return { ...first, title: copy.title, subtitle: copy.subtitle };
 }
 
-function resolveDialogueLine(timeSec: number): DemoDialogueLine | null {
+function resolveDialogueLine(
+  timeSec: number,
+  locale: Locale = getLocale(),
+): DemoDialogueLine | null {
   if (timeSec < EVA_DIALOGUE_START_SEC || timeSec >= EVA_DIALOGUE_END_SEC) return null;
   for (let i = 0; i < DEMO_DIALOGUE_LINES.length; i++) {
     const line = DEMO_DIALOGUE_LINES[i]!;
     if (timeSec >= line.startSec && timeSec < line.endSec) {
-      return line;
+      return {
+        ...line,
+        speakerName: pick(DEMO_SPEAKERS[line.speaker], locale),
+        text: pick(DEMO_DIALOGUE_TEXT[line.index]!, locale),
+      };
     }
   }
-  return DEMO_DIALOGUE_LINES[DEMO_DIALOGUE_LINES.length - 1] ?? null;
+  const last = DEMO_DIALOGUE_LINES[DEMO_DIALOGUE_LINES.length - 1];
+  if (!last) return null;
+  return {
+    ...last,
+    speakerName: pick(DEMO_SPEAKERS[last.speaker], locale),
+    text: pick(DEMO_DIALOGUE_TEXT[last.index]!, locale),
+  };
+}
+
+export function getDemoMovieBeats(locale: Locale = getLocale()): DemoBeatSpec[] {
+  return DEMO_MOVIE_BEATS.map((beat) => {
+    const copy = pick(DEMO_BEATS_COPY[beat.id], locale);
+    return { ...beat, title: copy.title, subtitle: copy.subtitle };
+  });
 }
 
 /**
@@ -457,12 +483,15 @@ export function formatMovieClock(sec: number): string {
  * 5. Skydiving & deploying blue-and-gold parachute over Ukraine
  * 6. Touchdown on the Ukrainian steppe ready for combat
  */
-export function computeDemoMovieState(rawTimeSec: number): DemoMovieState {
+export function computeDemoMovieState(
+  rawTimeSec: number,
+  locale: Locale = getLocale(),
+): DemoMovieState {
   const timeSec = Number.isFinite(rawTimeSec)
     ? Math.max(0, Math.min(DEMO_MOVIE_DURATION_SEC, rawTimeSec))
     : 0;
   const finished = timeSec >= DEMO_MOVIE_DURATION_SEC;
-  const beat = resolveBeat(timeSec);
+  const beat = resolveBeat(timeSec, locale);
   const beatProgress = segment(timeSec, beat.startSec, beat.endSec);
 
   // Smooth cross-beat iris/scan transition pulse around hard scene cuts (4.2, 88.4, 92.6)
@@ -491,7 +520,7 @@ export function computeDemoMovieState(rawTimeSec: number): DemoMovieState {
   const newspaperZoom = clamp01(newspaperZoomIn - newspaperZoomOut);
   const headlineReveal = easeOutCubic(segment(timeSec, 5.95, 6.75));
 
-  const dialogueLine = resolveDialogueLine(timeSec);
+  const dialogueLine = resolveDialogueLine(timeSec, locale);
   const jumpLocal = timeSec - FLANNEL_JUMP_START_SEC;
 
   const glassesGlint =
@@ -630,35 +659,39 @@ export function computeDemoMovieState(rawTimeSec: number): DemoMovieState {
     };
     const lineNum = String(dialogueLine.index + 1).padStart(2, "0");
     const totalLines = String(DEMO_DIALOGUE_LINES.length).padStart(2, "0");
-    subtitle = `${dialogueLine.speakerName} (${lineNum}/${totalLines}) · CABIN DEBATE OVER UKRAINE`;
+    subtitle = interpolate(pick(DEMO_EXTRA_COPY.debateSubtitle, locale), {
+      speaker: dialogueLine.speakerName,
+      line: lineNum,
+      total: totalLines,
+    });
   } else if (timeSec >= 7.6 && timeSec < 9.0) {
-    const text = "WASHING MACHINES?! NOT ON MY WATCH.";
+    const text = pick(DEMO_EXTRA_COPY.bubbleWashers, locale);
     activeSpeaker = "pavel";
     mouthOpen = Math.floor(timeSec * 8.5) % 2 === 0;
     speechBubble = {
       speakerId: "pavel",
-      speaker: "PETR PAVEL",
+      speaker: pick(DEMO_SPEAKERS.pavel, locale),
       text,
       visibleChars: text.length,
       alpha: Math.min(1, segment(timeSec, 7.6, 7.85) * (1 - segment(timeSec, 8.75, 9.0) * 0.8)),
     };
   } else if (jumpLocal >= 2.15 && jumpLocal < 3.95) {
-    const text = "HOLD MY PILSNER, EVA! TAKING THE SHORTCUT!";
+    const text = pick(DEMO_EXTRA_COPY.bubbleShortcut, locale);
     activeSpeaker = "pavel";
     mouthOpen = Math.floor(timeSec * 9) % 2 === 0;
     speechBubble = {
       speakerId: "pavel",
-      speaker: "PETR PAVEL",
+      speaker: pick(DEMO_SPEAKERS.pavel, locale),
       text,
       visibleChars: text.length,
       alpha: Math.min(1, segment(jumpLocal, 2.15, 2.4)),
     };
   } else if (timeSec >= PARACHUTE_START_SEC + 1.7 && timeSec < TOUCHDOWN_START_SEC - 0.4) {
-    const text = "ARTICLE 5 AIRMAIL. SLAVA UKRAINI!";
+    const text = pick(DEMO_EXTRA_COPY.bubbleAirmail, locale);
     activeSpeaker = "pavel";
     speechBubble = {
       speakerId: "pavel",
-      speaker: "PETR PAVEL",
+      speaker: pick(DEMO_SPEAKERS.pavel, locale),
       text,
       visibleChars: text.length,
       alpha: Math.min(1, segment(timeSec, PARACHUTE_START_SEC + 1.7, PARACHUTE_START_SEC + 1.95)),

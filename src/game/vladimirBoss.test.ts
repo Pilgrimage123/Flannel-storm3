@@ -47,8 +47,10 @@ describe("vladimirBoss (Mission 10 Final Boss: Vladimír, Pán Dlouhého Stolu)"
       assert.ok(getVladimirQuote(phase, 0).length > 4);
     }
     assert.ok(getVladimirBossTitle(3, true).length <= 38);
-    assert.ok(getVladimirPhaseTransitionBanner(2).includes("MECHA-MEDVĚDA"));
-    assert.ok(getVladimirPhaseTransitionBanner(3).includes("COUVÁ"));
+    assert.ok(getVladimirPhaseTransitionBanner(2, "cs").includes("MECHA-MEDVĚDA"));
+    assert.ok(getVladimirPhaseTransitionBanner(3, "cs").includes("COUVÁ"));
+    assert.ok(getVladimirPhaseTransitionBanner(2, "en").includes("MECHA-BEAR"));
+    assert.ok(getVladimirPhaseTransitionBanner(3, "uk").includes("ВІДСТУПАЄ"));
   });
 
   it("detects rotating long white table sweep collisions and computes 3 orbiting washer positions", () => {
@@ -96,37 +98,41 @@ describe("vladimirBoss (Mission 10 Final Boss: Vladimír, Pán Dlouhého Stolu)"
   });
 
   it("shifts the Red Line bluff comically from POSLEDNÍ VAROVÁNÍ! to TEĎ UŽ OPRAVDU POSLEDNÍ! without firing", () => {
-    assert.equal(getRedLineBluffLabel(0), "POSLEDNÍ VAROVÁNÍ!");
-    const s1 = advanceRedLineBluff(0);
+    assert.equal(getRedLineBluffLabel(0, "en"), "FINAL WARNING!");
+    assert.equal(getRedLineBluffLabel(0, "cs"), "POSLEDNÍ VAROVÁNÍ!");
+    const s1 = advanceRedLineBluff(0, "cs");
     assert.equal(s1.finished, false);
     assert.equal(s1.label, "TEĎ UŽ OPRAVDU POSLEDNÍ!");
     assert.ok(s1.shiftDist > 80);
 
-    const s2 = advanceRedLineBluff(s1.nextStep);
+    const s2 = advanceRedLineBluff(s1.nextStep, "cs");
     assert.equal(s2.finished, false);
     assert.ok(s2.shiftDist > 80);
 
-    const s3 = advanceRedLineBluff(s2.nextStep);
+    const s3 = advanceRedLineBluff(s2.nextStep, "cs");
     assert.equal(s3.finished, true);
     assert.equal(s3.shiftDist, 0);
   });
 
   it("ticks and resets Phase 2's 3-day countdown and applies heavy Tractor stun damage", () => {
-    const mid = stepThreeDayCountdown(VLADIMIR_THREE_DAY_CYCLE_SEC, 4.0);
+    const midEn = stepThreeDayCountdown(VLADIMIR_THREE_DAY_CYCLE_SEC, 4.0, "en");
+    assert.equal(midEn.label, "LEFT: 2 DAYS");
+
+    const mid = stepThreeDayCountdown(VLADIMIR_THREE_DAY_CYCLE_SEC, 4.0, "cs");
     assert.equal(mid.resetTriggered, false);
     assert.equal(mid.daysDisplay, 2);
     assert.equal(mid.label, "ZBÝVÁ: 2 DNY");
 
-    const oneDay = stepThreeDayCountdown(2.0, 0.5);
+    const oneDay = stepThreeDayCountdown(2.0, 0.5, "cs");
     assert.equal(oneDay.daysDisplay, 1);
     assert.equal(oneDay.label, "ZBÝVÁ: 1 DEN");
 
-    const reset = stepThreeDayCountdown(0.2, 0.5);
+    const reset = stepThreeDayCountdown(0.2, 0.5, "cs");
     assert.equal(reset.resetTriggered, true);
     assert.equal(reset.daysDisplay, 3);
     assert.equal(reset.nextRemainingSec, VLADIMIR_THREE_DAY_CYCLE_SEC);
 
-    const tractor = computeTractorHitOutcome({ maxHp: 20000, alreadyStunned: false });
+    const tractor = computeTractorHitOutcome({ maxHp: 20000, alreadyStunned: false }, "cs");
     assert.equal(tractor.damage, Math.round(20000 * VLADIMIR_TRACTOR_DAMAGE_RATIO));
     assert.equal(tractor.stunSec, VLADIMIR_TRACTOR_STUN_SEC);
     assert.ok(tractor.banner.includes("TRAKTOR"));

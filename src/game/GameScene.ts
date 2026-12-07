@@ -106,8 +106,11 @@ import {
   type TerrainBlueprint,
 } from "./systems/TerrainSystem";
 import { WeaponSystem } from "./systems/WeaponSystem";
+import { getLocale, interpolate, pick, setLocale, type Locale } from "./i18n";
+import { RALLY_FLAG_NAMES, SCENE_COPY, TERRAIN_ZONE_COPY } from "./i18n/gameplay";
 import { getMissionDef, separateEdgeIndicator, type MissionId } from "./missions";
 import type { BData, Kind, Stats, UpgradeId } from "./types";
+import { getVladimirChestItem } from "./vladimirBoss";
 
 const WORLD = 3600;
 const HERO_DISPLAY_H = 96;
@@ -747,7 +750,9 @@ export class GameScene extends Phaser.Scene {
               this.fxSystem.floater(
                 entry.flag.x,
                 entry.flag.y - 68,
-                isHighVal ? "+20% FLAG!" : "+8% FLAG!",
+                interpolate(pick(SCENE_COPY.flagProgress, getLocale()), {
+                  pct: isHighVal ? 20 : 8,
+                }),
                 "#38bdf8",
                 0.95,
               );
@@ -766,7 +771,7 @@ export class GameScene extends Phaser.Scene {
             this.fxSystem.comic(
               this.player.x,
               this.player.y - 75,
-              "* RAMPAGE! (10 KILLS)",
+              pick(SCENE_COPY.combo10, getLocale()),
               "#ff9e00",
             );
             synth.combo(1);
@@ -775,7 +780,7 @@ export class GameScene extends Phaser.Scene {
             this.fxSystem.comic(
               this.player.x,
               this.player.y - 75,
-              "! UNSTOPPABLE! (25 KILLS)",
+              pick(SCENE_COPY.combo25, getLocale()),
               "#ff0054",
             );
             synth.combo(2);
@@ -784,7 +789,7 @@ export class GameScene extends Phaser.Scene {
             this.fxSystem.comic(
               this.player.x,
               this.player.y - 75,
-              "* HOLY FLANNEL! (50 KILLS)",
+              pick(SCENE_COPY.combo50, getLocale()),
               "#00f5d4",
             );
             synth.combo(3);
@@ -793,7 +798,7 @@ export class GameScene extends Phaser.Scene {
             this.fxSystem.comic(
               this.player.x,
               this.player.y - 75,
-              "[!!] NUCLEAR AMBUSH! (100 KILLS)",
+              pick(SCENE_COPY.combo100, getLocale()),
               "#ffd60a",
             );
             synth.combo(4);
@@ -802,7 +807,7 @@ export class GameScene extends Phaser.Scene {
             this.fxSystem.comic(
               this.player.x,
               this.player.y - 75,
-              `** GODLIKE PAVEL! (${this.combo} KILLS) **`,
+              interpolate(pick(SCENE_COPY.comboGodlike, getLocale()), { combo: this.combo }),
               "#ffffff",
             );
             synth.combo(5);
@@ -1048,7 +1053,7 @@ export class GameScene extends Phaser.Scene {
         this.fxSystem.banner(
           this.player.x,
           this.player.y,
-          "AIRBORNE INSERTION · TOUCHDOWN IMMINENT!",
+          pick(SCENE_COPY.airborneInsertion, getLocale()),
           "#00f5d4",
         );
       } else {
@@ -1133,7 +1138,7 @@ export class GameScene extends Phaser.Scene {
         this.fxSystem.comic(
           this.player.x,
           this.player.y - 54,
-          "TOUCHDOWN! SLAVA UKRAINI!",
+          pick(SCENE_COPY.touchdown, getLocale()),
           "#00f5d4",
         );
         this.shakeCam(170, 0.011);
@@ -1252,9 +1257,31 @@ export class GameScene extends Phaser.Scene {
       this.fxSystem.banner(
         this.player.x,
         this.player.y,
-        ">> ENDLESS SURVIVAL MODE ENGAGED! <<",
+        pick(SCENE_COPY.endlessEngaged, getLocale()),
         "#ffd60a",
       );
+      this.pushStats();
+    };
+    const onLocale = (locale: Locale) => {
+      setLocale(locale);
+      const loc = getLocale();
+      for (let i = 0; i < this.rallyFlags.length; i++) {
+        const f = this.rallyFlags[i]!;
+        const entry = RALLY_FLAG_NAMES[f.id];
+        if (entry) f.name = pick(entry, loc);
+      }
+      if (this.terrainBlueprint) {
+        for (let i = 0; i < this.terrainBlueprint.zones.length; i++) {
+          const z = this.terrainBlueprint.zones[i]!;
+          const entry = TERRAIN_ZONE_COPY[z.id];
+          if (entry) {
+            const copy = pick(entry, loc);
+            z.name = copy.name;
+            z.subtitle = copy.subtitle;
+          }
+        }
+      }
+      this.enemySystem?.onLocaleChange?.();
       this.pushStats();
     };
     this.unsubs = [
@@ -1269,6 +1296,7 @@ export class GameScene extends Phaser.Scene {
       bus.on("deploy", onDeploy),
       bus.on("quit", onQuit),
       bus.on("continue-endless", onEndless),
+      bus.on("set-locale", onLocale),
     ];
   }
 
@@ -1759,7 +1787,7 @@ export class GameScene extends Phaser.Scene {
               max: Math.round(e.max),
               isPanicked: (e.panicT ?? 0) > 0,
               cmdBoosted: !!e.cmdBoosted,
-              hasLootIcon: !!(lootIcon?.active && lootIcon.texture.key === "loot"),
+              hasLootIcon: !!(lootIcon?.active && lootIcon.texture.key.startsWith("loot")),
               distToDecoy: decoyActive ? Math.round(Math.hypot(s.x - decoyX, s.y - decoyY)) : null,
               distToPlayer: Math.round(Math.hypot(s.x - this.player.x, s.y - this.player.y)),
             };
@@ -1996,7 +2024,7 @@ export class GameScene extends Phaser.Scene {
     if (kind === "munitions") {
       this.fxSystem.explode(cx, cy, 1.85, "artillery");
       synth.explodeSound("artillery", 1.5);
-      this.fxSystem.comic(cx, cy - 30, "[!] MUNITIONS CACHE DETONATED!", "#ff9e00");
+      this.fxSystem.comic(cx, cy - 30, pick(SCENE_COPY.munitionsCache, getLocale()), "#ff9e00");
       this.aoe(cx, cy, 165, 95 * this.dmgMul(), 250);
       this.lootSystem.spawnGem(cx - 14, cy, 6, false);
       this.lootSystem.spawnGem(cx + 14, cy, 6, false);
@@ -2004,13 +2032,13 @@ export class GameScene extends Phaser.Scene {
     } else if (kind === "pilsner_cache") {
       this.fxSystem.explode(cx, cy, 1.45, "firework");
       synth.explodeSound("firework", 1.2);
-      this.fxSystem.comic(cx, cy - 30, "+ PILSNER BREWERY CACHE OPENED!", "#ffd60a");
+      this.fxSystem.comic(cx, cy - 30, pick(SCENE_COPY.pilsnerCache, getLocale()), "#ffd60a");
       this.lootSystem.spawnGem(cx, cy, 0, true);
       this.lootSystem.spawnGem(cx + 16, cy + 8, 6, false);
     } else {
       this.fxSystem.explode(cx, cy, 1.9, "ambush");
       synth.explodeSound("ambush", 1.6);
-      this.fxSystem.comic(cx, cy - 30, "* WASHER CACHE! TAG MAGNET SURGE!", "#00f5d4");
+      this.fxSystem.comic(cx, cy - 30, pick(SCENE_COPY.washerCache, getLocale()), "#00f5d4");
       this.aoe(cx, cy, 175, 105 * this.dmgMul(), 280);
       this.lootSystem.spawnGem(cx - 14, cy, 7, false);
       this.lootSystem.spawnGem(cx + 14, cy, 7, false);
@@ -2070,7 +2098,7 @@ export class GameScene extends Phaser.Scene {
     this.fxSystem.rustlingPetals(x, y, 8, 125);
     synth.bloom();
     if (this.dynamicSunflowerCount === 1) {
-      this.fxSystem.comic(x, y - 34, "POCKET SEEDS BLOOMED! (+STEALTH COVER)", "#facc15");
+      this.fxSystem.comic(x, y - 34, pick(SCENE_COPY.pocketSeedsBloomed, getLocale()), "#facc15");
     }
     return true;
   }
@@ -2173,7 +2201,10 @@ export class GameScene extends Phaser.Scene {
           this.fxSystem.floater(
             px,
             py - 38,
-            `ODPOROVÝ ŠTÍT! (${res.charges}/${RESISTANCE_SHIELD_MAX_CHARGES})`,
+            interpolate(pick(SCENE_COPY.resistanceShieldGain, getLocale()), {
+              charges: res.charges,
+              max: RESISTANCE_SHIELD_MAX_CHARGES,
+            }),
             "#38bdf8",
             1.15,
           );
@@ -2181,7 +2212,10 @@ export class GameScene extends Phaser.Scene {
           this.fxSystem.floater(
             seed.x,
             seed.y - 22,
-            `+SLUNEČNICE (${res.seeds}/${SUNFLOWER_SEEDS_PER_SHIELD})`,
+            interpolate(pick(SCENE_COPY.sunflowerSeedGain, getLocale()), {
+              seeds: res.seeds,
+              need: SUNFLOWER_SEEDS_PER_SHIELD,
+            }),
             "#ffd60a",
             0.95,
           );
@@ -2257,7 +2291,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.ghostTridentDropCd = GHOST_TRIDENT_DROP_COOLDOWN_SEC;
     this.fxSystem.sparks(sx, sy, 14, [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff], 65, 190);
-    this.fxSystem.floater(sx, sy - 28, "WINGED TRIDENT!", "#38bdf8", 1.1);
+    this.fxSystem.floater(sx, sy - 28, pick(SCENE_COPY.wingedTridentFloater, getLocale()), "#38bdf8", 1.1);
   }
 
   private tickGhostTridents(dt: number) {
@@ -2285,7 +2319,13 @@ export class GameScene extends Phaser.Scene {
         const healAmt = Math.max(1, Math.round(this.maxHp * GHOST_TRIDENT_HEAL_RATIO));
         this.hp = Math.min(this.maxHp, this.hp + healAmt);
         this.fxSystem.sparks(item.x, item.y, 18, [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff], 85, 240);
-        this.fxSystem.floater(px, py - 46, `+${healAmt} HP · SCRAMBLE!`, "#ffd60a", 1.15);
+        this.fxSystem.floater(
+          px,
+          py - 46,
+          interpolate(pick(SCENE_COPY.scrambleHealFloater, getLocale()), { amt: healAmt }),
+          "#ffd60a",
+          1.15,
+        );
         if (item.sprite) {
           item.sprite.setActive(false).setVisible(false);
           this.ghostTridentPool.push(item.sprite);
@@ -2363,15 +2403,16 @@ export class GameScene extends Phaser.Scene {
     }
 
     synth.ghostRadarLock();
-    const quote = getGhostFlavorQuote(this.ghostStrikeCount - 1);
+    const loc = getLocale();
+    const quote = getGhostFlavorQuote(this.ghostStrikeCount - 1, loc);
     const bannerPrefix =
       source === "emergency"
         ? emergencyReason === "swarm"
-          ? "LAST STAND SCRAMBLE · GHOST OF KYIV!"
-          : "MAYDAY SCRAMBLE · GHOST OF KYIV!"
+          ? pick(SCENE_COPY.ghostBannerSwarm, loc)
+          : pick(SCENE_COPY.ghostBannerMayday, loc)
         : source === "pickup"
-          ? "WINGED TRIDENT · GHOST OF KYIV INBOUND!"
-          : "GHOST OF KYIV SORTIE INBOUND!";
+          ? pick(SCENE_COPY.ghostBannerPickup, loc)
+          : pick(SCENE_COPY.ghostBannerStandard, loc);
     this.fxSystem.banner(this.player.x, this.player.y, `${bannerPrefix}`, "#38bdf8");
     this.fxSystem.floater(this.player.x, this.player.y - 96, quote, "#ffd60a", 0.9);
     this.pushStats();
@@ -2432,7 +2473,14 @@ export class GameScene extends Phaser.Scene {
         const bossDmg = computeGhostBossStrikeDamage(e.kind, e.max, this.ghostStrikeRank);
         this.enemySystem.damageEnemy(s, bossDmg, 0, 0, true);
         this.fxSystem.sparks(s.x, s.y, 16, [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff], 85, 240);
-        this.fxSystem.floater(s.x, s.y - 44, `GHOST STRIKE -${bossDmg}!`, "#ffd60a", 1.25, true);
+        this.fxSystem.floater(
+          s.x,
+          s.y - 44,
+          interpolate(pick(SCENE_COPY.ghostBossStrike, getLocale()), { dmg: bossDmg }),
+          "#ffd60a",
+          1.25,
+          true,
+        );
       } else {
         const ex = s.x;
         const ey = s.y;
@@ -2463,7 +2511,7 @@ export class GameScene extends Phaser.Scene {
     this.fxSystem.comic(
       this.player.x,
       this.player.y - 54,
-      `KYIV MORALE +${morale.pctLabel}% SPD/ROF!`,
+      interpolate(pick(SCENE_COPY.ghostMoraleSpeed, getLocale()), { pct: morale.pctLabel }),
       "#38bdf8",
     );
 
@@ -2899,11 +2947,16 @@ export class GameScene extends Phaser.Scene {
     this.enemySystem.triggerFearWave(flag.x, flag.y, 260, 2.8, 0.45);
     synth.fanfare();
     this.shakeCam(210, 0.013);
-    this.fxSystem.comic(flag.x, flag.y - 58, `SECTOR LIBERATED! (+5% DMG)`, "#ffd60a");
+    const flagLoc = getLocale();
+    this.fxSystem.comic(flag.x, flag.y - 58, pick(SCENE_COPY.sectorLiberatedFloater, flagLoc), "#ffd60a");
     this.fxSystem.banner(
       this.player.x,
       this.player.y,
-      `UA STRONGHOLD LIBERATED: ${flag.name} (${libCount}/${this.rallyFlags.length})`,
+      interpolate(pick(SCENE_COPY.strongholdLiberatedBanner, flagLoc), {
+        name: flag.name,
+        count: libCount,
+        total: this.rallyFlags.length,
+      }),
       "#ffd60a",
     );
   }
@@ -3895,7 +3948,13 @@ export class GameScene extends Phaser.Scene {
     if (!canEnterStealth(this.battery, this.stealthCd, this.dashT)) {
       if (this.stealthCd > 0 && this.rearmNoticeCd <= 0) {
         this.rearmNoticeCd = 0.45;
-        this.fxSystem.floater(this.player.x, this.player.y - 30, "REARMING!", "#ffb703", 0.9);
+        this.fxSystem.floater(
+          this.player.x,
+          this.player.y - 30,
+          pick(SCENE_COPY.rearmingFloater, getLocale()),
+          "#ffb703",
+          0.9,
+        );
       }
       return;
     }
@@ -3921,7 +3980,9 @@ export class GameScene extends Phaser.Scene {
     this.fxSystem.banner(
       this.player.x,
       this.player.y,
-      this.inSunflowerCover ? "FLANNEL CAMO IN SUNFLOWERS (-30% DRAIN)" : "FLANNEL STEALTH ENGAGED",
+      this.inSunflowerCover
+        ? pick(SCENE_COPY.stealthSunflower, getLocale())
+        : pick(SCENE_COPY.stealthEngaged, getLocale()),
       this.inSunflowerCover ? "#facc15" : "#00f5d4",
     );
     this.pushStats();
@@ -3964,7 +4025,12 @@ export class GameScene extends Phaser.Scene {
       this.combo += lureBonus.comboBonus;
       this.comboTimer = COMBO_DECAY_SEC;
       if (this.combo > this.maxCombo) this.maxCombo = this.combo;
-      this.fxSystem.comic(x, y - 48, `[!] LURE JACKPOT! ${baitedCount} BAITED!`, "#00f5d4");
+      this.fxSystem.comic(
+        x,
+        y - 48,
+        interpolate(pick(SCENE_COPY.lureJackpotFloater, getLocale()), { count: baitedCount }),
+        "#00f5d4",
+      );
     }
 
     // Dramatic camera zoom punch and shockwave
@@ -3995,7 +4061,12 @@ export class GameScene extends Phaser.Scene {
       fearProfile.lootDropChance,
     );
     if (routedNow >= 3 && !lureBonus.jackpot) {
-      this.fxSystem.comic(x, y - 46, `[!] FLANNEL FEAR! ${routedNow} ROUTED!`, "#ffd60a");
+      this.fxSystem.comic(
+        x,
+        y - 46,
+        interpolate(pick(SCENE_COPY.flannelFearFloater, getLocale()), { count: routedNow }),
+        "#ffd60a",
+      );
     }
 
     // Article 5 Ambush Surge inside any occupied stronghold raises liberation by +55%!
@@ -4018,7 +4089,13 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.lootSystem.ranks.ghost > 0 && this.ghostCooldown > 0) {
       this.ghostCooldown = Math.max(0, this.ghostCooldown - GHOST_AMBUSH_COOLDOWN_TRIM_SEC);
-      this.fxSystem.floater(this.player.x, this.player.y - 72, "-4s GHOST SORTIE", "#38bdf8", 0.92);
+      this.fxSystem.floater(
+        this.player.x,
+        this.player.y - 72,
+        pick(SCENE_COPY.ghostSortieTrim, getLocale()),
+        "#38bdf8",
+        0.92,
+      );
     }
     this.weaponSystem.resetTimers();
     if (this.weaponSystem.has("artillery")) this.weaponSystem.barrage(x, y, area, mul);
@@ -4039,8 +4116,11 @@ export class GameScene extends Phaser.Scene {
       this.player.x,
       this.player.y,
       lureBonus.jackpot
-        ? `ARTICLE 5 JACKPOT! x${mul.toFixed(1)} (${baitedCount} BAITED!)`
-        : `ARTICLE 5 AMBUSH! x${mul.toFixed(1)}`,
+        ? interpolate(pick(SCENE_COPY.ambushJackpotMul, getLocale()), {
+            mul: mul.toFixed(1),
+            count: baitedCount,
+          })
+        : interpolate(pick(SCENE_COPY.ambushMul, getLocale()), { mul: mul.toFixed(1) }),
       "#ffd60a",
     );
     this.tickRallyFlags(0);
@@ -4330,7 +4410,7 @@ export class GameScene extends Phaser.Scene {
       this.fxSystem.floater(
         this.player.x,
         this.player.y - 34,
-        "ODPOROVÝ ŠTÍT! BLOCKED!",
+        pick(SCENE_COPY.resistanceShieldAbsorb, getLocale()),
         "#38bdf8",
         1.15,
       );
@@ -4436,7 +4516,7 @@ export class GameScene extends Phaser.Scene {
     this.fxSystem.comic(
       this.player.x + ox,
       this.player.y + oy - 45,
-      "* SECTOR CLEARED! *",
+      pick(SCENE_COPY.sectorCleared, getLocale()),
       "#00f5d4",
     );
   }
@@ -4476,10 +4556,10 @@ export class GameScene extends Phaser.Scene {
       missionTarget: mission.targetCount,
       goldenChestItem:
         this.missionId === 10 || this.enemySystem.vladimirChestCollected
-          ? {
-              name: VLADIMIR_CHEST_ITEM_NAME,
-              effect: VLADIMIR_CHEST_ITEM_EFFECT,
-            }
+          ? (() => {
+              const chest = getVladimirChestItem();
+              return { name: chest.name, effect: chest.effect };
+            })()
           : undefined,
     });
     this.physics.pause();

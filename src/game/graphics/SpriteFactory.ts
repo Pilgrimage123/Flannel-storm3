@@ -1,4 +1,6 @@
 import type * as Phaser from "phaser";
+import { SUPPORTED_LOCALES } from "../i18n";
+import { FX_STAMPS } from "../i18n/gameplay";
 import {
   buildEnemyDamagedDirectionalPair,
   buildEnemyDirectionalPair,
@@ -1239,7 +1241,10 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerCanvas(tex, "flowers", buildFlowersPropTexture());
   registerCanvas(tex, "church", buildChurchPropTexture());
   registerCanvas(tex, "ruin", buildRuinPropTexture());
-  registerCanvas(tex, "fake_bubble", buildFakeBubbleTexture());
+  registerCanvas(tex, "fake_bubble", buildFakeBubbleTexture(FX_STAMPS.fake.en));
+  for (const loc of SUPPORTED_LOCALES) {
+    registerCanvas(tex, `fake_bubble_${loc}`, buildFakeBubbleTexture(FX_STAMPS.fake[loc]));
+  }
   registerCanvas(tex, "golden_chest", buildGoldenChestTexture(false));
   registerCanvas(tex, "golden_chest_open", buildGoldenChestTexture(true));
   registerCanvas(tex, "ghost_jet", buildGhostJetTexture());
@@ -1413,7 +1418,7 @@ export function buildGhostPreviewDataUrl(key: "ghost_jet" | "ghost_trident"): st
   return url;
 }
 
-function buildFakeBubbleTexture(): HTMLCanvasElement {
+function buildFakeBubbleTexture(label = "FAKE"): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(44, 44);
   ctx.fillStyle = "rgba(14, 165, 233, 0.26)";
   ctx.beginPath();
@@ -1432,7 +1437,7 @@ function buildFakeBubbleTexture(): HTMLCanvasElement {
   ctx.font = "bold 10px monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("FAKE", 22, 22);
+  ctx.fillText(label, 22, 22);
   return c;
 }
 

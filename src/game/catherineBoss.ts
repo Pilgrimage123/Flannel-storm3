@@ -1,3 +1,6 @@
+import { getLocale, pick, type Locale } from "./i18n";
+import { CATHERINE_COPY } from "./i18n/bossesExtended";
+
 export type CatherinePhase = "phase1" | "phase2" | "phase3";
 
 export type CatherineAttackKind =
@@ -196,15 +199,15 @@ export function resolveCatherinePhase(hp: number, maxHp: number): CatherinePhase
   return "phase1";
 }
 
-export function getCatherinePhaseLabel(phase: CatherinePhase): string {
-  switch (phase) {
-    case "phase1":
-      return "FÁZE I · DEFENZIVNÍ IMPERIÁLNÍ VAL";
-    case "phase2":
-      return "FÁZE II · POTĚMKINOVA MOBILIZACE";
-    case "phase3":
-      return "FÁZE III · PŘETÍŽENÍ A ANEXE";
-  }
+export function getCatherineBossName(locale: Locale = getLocale()): string {
+  return pick(CATHERINE_COPY.bossName, locale);
+}
+
+export function getCatherinePhaseLabel(
+  phase: CatherinePhase,
+  locale: Locale = getLocale(),
+): string {
+  return pick(CATHERINE_COPY.phaseLabels[phase], locale);
 }
 
 export function getCatherineMoveSpeed(
@@ -345,8 +348,12 @@ export function getCatherineAttackTuning(
   }
 }
 
-export function getCatherineAttackQuote(attack: CatherineAttackKind, index: number): string {
-  const list = CATHERINE_QUOTES[attack];
+export function getCatherineAttackQuote(
+  attack: CatherineAttackKind,
+  index: number,
+  locale: Locale = getLocale(),
+): string {
+  const list = pick(CATHERINE_COPY.quotes[attack], locale);
   return list[Math.abs(Math.floor(index)) % list.length]!;
 }
 

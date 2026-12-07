@@ -393,4 +393,18 @@ describe("save system", () => {
     expect(loaded.vanity?.fakeStats.manlyCharm).toBe(100);
     expect(loaded.vanity?.fakeStats.instagramFollowers).toBe(420);
   });
+
+  it("persists valid locale via patchSettings and sanitizes invalid/missing locale on v3 saves", () => {
+    const updated = patchSettings({ locale: "uk" });
+    expect(updated.locale).toBe("uk");
+    expect(loadSave().locale).toBe("uk");
+
+    localStorage.setItem(
+      "flannel-storm-v1",
+      JSON.stringify({ version: 3, bestTime: 42, locale: "fr" }),
+    );
+    const sanitized = loadSave();
+    expect(sanitized.bestTime).toBe(42);
+    expect(sanitized.locale).toBeUndefined();
+  });
 });

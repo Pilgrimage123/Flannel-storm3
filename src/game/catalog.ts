@@ -1,3 +1,5 @@
+import { getLocale, interpolate, pick, type Locale } from "./i18n";
+import { CATALOG_UI_COPY, PASSIVE_COPY, WEAPON_COPY } from "./i18n/catalog";
 import type { PassiveId, UpgradeId, UpgradeOffer, WeaponId } from "./types";
 
 export type WeaponDef = {
@@ -104,43 +106,83 @@ const MKV_EVOLUTIONS: Record<WeaponId, string> = {
   mlrs: "MK.V OVERDRIVE: 14-rocket aimed saturation salvo that leaves thermobaric fire on impact!",
 };
 
-export function offerFor(id: UpgradeId, rank: number): UpgradeOffer {
+export function getWeapons(locale: Locale = getLocale()): WeaponDef[] {
+  return WEAPONS.map((w) => {
+    const copy = pick(WEAPON_COPY[w.id], locale);
+    return {
+      ...w,
+      name: copy.name,
+      blurb: copy.blurb,
+      loud: copy.loud,
+      ambush: copy.ambush,
+      stealth: copy.stealth,
+    };
+  });
+}
+
+export function getPassives(locale: Locale = getLocale()): PassiveDef[] {
+  return PASSIVES.map((p) => {
+    const copy = pick(PASSIVE_COPY[p.id], locale);
+    return {
+      ...p,
+      name: copy.name,
+      blurb: copy.blurb,
+      detail: copy.detail,
+    };
+  });
+}
+
+export function offerFor(
+  id: UpgradeId,
+  rank: number,
+  locale: Locale = getLocale(),
+): UpgradeOffer {
   const weapon = WEAPONS.find((w) => w.id === id);
   if (weapon) {
+    const copy = pick(WEAPON_COPY[weapon.id], locale);
     const isMax = rank === WEAPON_MAX;
     const rarity = isMax ? "legendary" : rank >= 3 ? "elite" : "tactical";
     const blurb =
-      rank === 1 ? "★ NEW ARSENAL" : isMax ? "⚡ OVERCLOCKED MAX" : `RANK ${rank} UPGRADE`;
+      rank === 1
+        ? pick(CATALOG_UI_COPY.newArsenal, locale)
+        : isMax
+          ? pick(CATALOG_UI_COPY.overclockedMax, locale)
+          : interpolate(pick(CATALOG_UI_COPY.rankUpgrade, locale), { rank });
     const detail =
       rank === 1
-        ? weapon.loud
+        ? copy.loud
         : isMax
-          ? MKV_EVOLUTIONS[weapon.id]
-          : `${weapon.ambush} Faster volleys & heavier punch.`;
+          ? copy.mkv
+          : interpolate(pick(CATALOG_UI_COPY.weaponBonusSuffix, locale), { ambush: copy.ambush });
 
     return {
       id,
       kind: "weapon",
-      name: isMax ? `★ ${weapon.name} MK.V` : weapon.name,
+      name: isMax ? `★ ${copy.name} MK.V` : copy.name,
       blurb,
       detail,
       rank,
       maxRank: WEAPON_MAX,
       rarity,
       covert: weapon.covert,
-      stealth: weapon.stealth,
+      stealth: copy.stealth,
     };
   }
   const passive = PASSIVES.find((p) => p.id === id);
   if (passive) {
+    const copy = pick(PASSIVE_COPY[passive.id], locale);
     const isMax = rank === PASSIVE_MAX;
     const rarity = isMax ? "legendary" : rank >= 2 ? "elite" : "tactical";
     return {
       id,
       kind: "passive",
-      name: isMax ? `★ ${passive.name} MAX` : passive.name,
-      blurb: isMax ? "⚡ MAX EVOLUTION" : `TIER ${rank}`,
-      detail: isMax ? `${passive.detail} Maximum battlefield dominance!` : passive.detail,
+      name: isMax ? `★ ${copy.name} MAX` : copy.name,
+      blurb: isMax
+        ? pick(CATALOG_UI_COPY.maxEvolution, locale)
+        : interpolate(pick(CATALOG_UI_COPY.tierLabel, locale), { rank }),
+      detail: isMax
+        ? interpolate(pick(CATALOG_UI_COPY.passiveMaxSuffix, locale), { detail: copy.detail })
+        : copy.detail,
       rank,
       maxRank: PASSIVE_MAX,
       rarity,
@@ -149,9 +191,9 @@ export function offerFor(id: UpgradeId, rank: number): UpgradeOffer {
   return {
     id: "bren",
     kind: "weapon",
-    name: "Tactical Supply Crate",
-    blurb: "EMERGENCY DROP",
-    detail: "Restores 35 HP and triggers instant Pilsner Rage!",
+    name: pick(CATALOG_UI_COPY.supplyCrateName, locale),
+    blurb: pick(CATALOG_UI_COPY.supplyCrateBlurb, locale),
+    detail: pick(CATALOG_UI_COPY.supplyCrateDetail, locale),
     rank: 1,
     maxRank: 1,
     rarity: "tactical",

@@ -1,3 +1,12 @@
+import { getLocale, pick, type Locale } from "./i18n";
+import {
+  BALLOON_TANK_ATTACK_COPY,
+  BALLOON_TANK_HIT_COPY,
+  BALLOON_TANK_HYPE_BANNERS,
+  BALLOON_TANK_NAMES,
+  BALLOON_TANK_STAGE_COPY,
+} from "./i18n/bosses";
+
 // ============================================================================
 // MISSION 4: "TSAR-TANK APOCALYPSE" — PUTIN BODY DOUBLE #7 IN AN INFLATABLE TANK
 // Heralded as an apocalyptic OMEGA super-boss fight, actually a comically easy
@@ -87,9 +96,18 @@ export const BALLOON_TANK_HYPE_ALERTS: readonly BalloonTankHypeAlert[] = [
   },
 ];
 
+export function getBalloonTankHypeName(locale: Locale = getLocale()): string {
+  return pick(BALLOON_TANK_NAMES.hype, locale);
+}
+
+export function getBalloonTankRealName(locale: Locale = getLocale()): string {
+  return pick(BALLOON_TANK_NAMES.real, locale);
+}
+
 export function getDueBalloonTankHypeAlert(
   triggeredCount: number,
   timeSurvived: number,
+  locale: Locale = getLocale(),
 ): BalloonTankHypeAlert | null {
   if (triggeredCount < 0 || triggeredCount >= BALLOON_TANK_HYPE_ALERTS.length) {
     return null;
@@ -98,7 +116,8 @@ export function getDueBalloonTankHypeAlert(
   if (!alert || timeSurvived < alert.timeSec) {
     return null;
   }
-  return alert;
+  const localizedBanner = BALLOON_TANK_HYPE_BANNERS[triggeredCount];
+  return localizedBanner ? { ...alert, banner: pick(localizedBanner, locale) } : alert;
 }
 
 /**
@@ -130,7 +149,10 @@ export function resolveBalloonTankStage(options: {
  * - Ambush / Flannel Stealth puncture deals up to 115 HP (2-shot or instant pop if leaking).
  * - Reaching 0 HP enters the White Flag Surrender sequence instead of dying silently.
  */
-export function evaluateBalloonTankHit(input: BalloonTankHitInput): BalloonTankHitResult {
+export function evaluateBalloonTankHit(
+  input: BalloonTankHitInput,
+  locale: Locale = getLocale(),
+): BalloonTankHitResult {
   if (input.alreadySurrendering || input.currentHp <= 0) {
     return {
       appliedDamage: 0,
@@ -138,7 +160,7 @@ export function evaluateBalloonTankHit(input: BalloonTankHitInput): BalloonTankH
       nextHitsTaken: input.hitsTakenSoFar,
       triggeredSurrender: false,
       nextStage: "surrendering",
-      floaterText: "WHITE FLAG!! DON'T SHOOT!!",
+      floaterText: pick(BALLOON_TANK_HIT_COPY.alreadySurrenderingFloater, locale),
       bannerText: null,
     };
   }
@@ -164,9 +186,8 @@ export function evaluateBalloonTankHit(input: BalloonTankHitInput): BalloonTankH
       nextHitsTaken,
       triggeredSurrender: true,
       nextStage: "surrendering",
-      floaterText: "PSHHHHHHT!! WHITE FLAG!!",
-      bannerText:
-        "[WHITE FLAG!] BODY DOUBLE #7: 'IT'S A BALLOON! I WAS ONLY PAID 500 RUBLES FOR MORALE!'",
+      floaterText: pick(BALLOON_TANK_HIT_COPY.surrenderFloater, locale),
+      bannerText: pick(BALLOON_TANK_HIT_COPY.surrenderBanner, locale),
     };
   }
 
@@ -177,9 +198,10 @@ export function evaluateBalloonTankHit(input: BalloonTankHitInput): BalloonTankH
       nextHitsTaken,
       triggeredSurrender: false,
       nextStage,
-      floaterText: input.isAmbushOrStealthRam ? "NEEDLE POP!! PSHHHT!" : "SQUEAK?! RUBBER TANK!",
-      bannerText:
-        "[PRANK REVEALED!] WAIT A SECOND — THAT '200-TON TSAR-TANK' IS AN INFLATABLE BALLOON!",
+      floaterText: input.isAmbushOrStealthRam
+        ? pick(BALLOON_TANK_HIT_COPY.hit1NeedleFloater, locale)
+        : pick(BALLOON_TANK_HIT_COPY.hit1SqueakFloater, locale),
+      bannerText: pick(BALLOON_TANK_HIT_COPY.hit1Banner, locale),
     };
   }
 
@@ -190,8 +212,8 @@ export function evaluateBalloonTankHit(input: BalloonTankHitInput): BalloonTankH
       nextHitsTaken,
       triggeredSurrender: false,
       nextStage,
-      floaterText: "PSHHHHT!! AIR LEAK!!",
-      bannerText: "[DOUBLE #7 PANICKING] 'STOP SHOOTING! THE ALIEXPRESS BLOWER IS UNPLUGGED!'",
+      floaterText: pick(BALLOON_TANK_HIT_COPY.hit2Floater, locale),
+      bannerText: pick(BALLOON_TANK_HIT_COPY.hit2Banner, locale),
     };
   }
 
@@ -201,7 +223,7 @@ export function evaluateBalloonTankHit(input: BalloonTankHitInput): BalloonTankH
     nextHitsTaken,
     triggeredSurrender: false,
     nextStage,
-    floaterText: "SQUEEEAK!! ALMOST FLAT!!",
+    floaterText: pick(BALLOON_TANK_HIT_COPY.hit3Floater, locale),
     bannerText: null,
   };
 }
@@ -209,43 +231,25 @@ export function evaluateBalloonTankHit(input: BalloonTankHitInput): BalloonTankH
 /**
  * Returns boss bar title strictly budgeted to <= 38 chars for single-line HUD rendering.
  */
-export function formatBalloonTankBossTitle(stage: BalloonTankStage): string {
-  switch (stage) {
-    case "inflated":
-      return "[OMEGA] SUPREME TSAR-TANK MK-9000";
-    case "leaking":
-      return "[PSHHHT!] RUBBER TANK?! (DOUBLE #7)";
-    case "sagging":
-      return "[AIR LEAK!] DOUBLE #7 PANICKING!";
-    case "surrendering":
-      return "[WHITE FLAG!] DOUBLE #7 SURRENDERS!";
-  }
+export function formatBalloonTankBossTitle(
+  stage: BalloonTankStage,
+  locale: Locale = getLocale(),
+): string {
+  return pick(BALLOON_TANK_STAGE_COPY[stage], locale).title;
 }
 
-export function getBalloonTankCrest(stage: BalloonTankStage): string {
-  switch (stage) {
-    case "inflated":
-      return "*** OMEGA SUPER-WEAPON · 999,999 HP (CLAIMED) ***";
-    case "leaking":
-      return "* ALIEXPRESS PVC · BODY DOUBLE #7 ('MORALE VLAD') *";
-    case "sagging":
-      return "* RAPID DEFLATION · DUCT TAPE FAILING! *";
-    case "surrendering":
-      return "* WHITE FLAG RAISED · MORALE SHATTERED! *";
-  }
+export function getBalloonTankCrest(
+  stage: BalloonTankStage,
+  locale: Locale = getLocale(),
+): string {
+  return pick(BALLOON_TANK_STAGE_COPY[stage], locale).crest;
 }
 
-export function getBalloonTankPhaseLabel(stage: BalloonTankStage): string {
-  switch (stage) {
-    case "inflated":
-      return "PHASE I OF III (?) · INVINCIBLE KREMLIN ARMATA";
-    case "leaking":
-      return "HOLD ON... IT'S A GIANT INFLATABLE MORALE PROP!";
-    case "sagging":
-      return "AIR PRESSURE CRITICAL · DOUBLE #7 SWEATING!";
-    case "surrendering":
-      return "COMPLETELY DEFLATED · WAVING GIANT WHITE FLAG!";
-  }
+export function getBalloonTankPhaseLabel(
+  stage: BalloonTankStage,
+  locale: Locale = getLocale(),
+): string {
+  return pick(BALLOON_TANK_STAGE_COPY[stage], locale).phaseLabel;
 }
 
 /**
@@ -292,46 +296,44 @@ export function selectNextBalloonTankAttack(options: {
   return pick;
 }
 
-export function getBalloonTankAttackTuning(attack: BalloonTankAttackKind): BalloonTankAttackTuning {
+export function getBalloonTankAttackTuning(
+  attack: BalloonTankAttackKind,
+  locale: Locale = getLocale(),
+): BalloonTankAttackTuning {
+  const copy = pick(BALLOON_TANK_ATTACK_COPY[attack], locale);
   switch (attack) {
     case "morale_speech":
       return {
         windupSec: 0.75,
         cooldownSec: 2.6,
-        floaterText: "MEGAPHONE PEP-TALK!",
-        bannerText:
-          "[MORALE BOOST] DOUBLE #7: 'BEHOLD OUR MIGHTY TANK, COMRADES! (DO NOT POKE IT!)'",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#ffd60a",
       };
     case "foam_cannon":
       return {
         windupSec: 1.05,
         cooldownSec: 2.8,
-        floaterText: "CHARGING OMEGA CANNON?!",
-        bannerText: "[OMEGA CANNON WINDUP?!] WATCH OUT FOR THE... FOAM NERF BALL?!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#ff2e42",
       };
     case "bouncy_parade":
       return {
         windupSec: 0.65,
         cooldownSec: 2.4,
-        floaterText: "BOING! BOING!",
-        bannerText: "[PARADE BOUNCE] THE 200-TON SUPER-TANK IS... BOUNCING IN THE WIND?!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#38bdf8",
       };
   }
 }
 
-export function getBalloonTankQuote(stage: BalloonTankStage, seed = 0): string {
+export function getBalloonTankQuote(
+  stage: BalloonTankStage,
+  seed = 0,
+  locale: Locale = getLocale(),
+): string {
   const idx = Math.abs(seed) % 2;
-  switch (stage) {
-    case "inflated":
-      return idx === 0 ? "FEAR MY 200-TON ARMATA!!" : "NO POKING THE ARMOR!!";
-    case "leaking":
-      return idx === 0 ? "HEY! NO SHARP OBJECTS!!" : "OUCH! GRADE-A POOL PVC!!";
-    case "sagging":
-      return idx === 0 ? "MORE BLUE ISOLENTA TAPE!!" : "I'M JUST DOUBLE #7!!";
-    case "surrendering":
-      return idx === 0 ? "WHITE FLAG!! I SURRENDER!!" : "DON'T SHOOT! TAKE MY PUMP!";
-  }
+  return pick(BALLOON_TANK_STAGE_COPY[stage], locale).quotes[idx]!;
 }

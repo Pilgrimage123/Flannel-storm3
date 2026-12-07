@@ -167,9 +167,13 @@ describe("campaign missions", () => {
     const m10 = getMissionDef(10);
     expect(m10.id).toBe(10);
     expect(m10.code).toBe("M10");
-    expect(m10.title).toBe("PÁN DLOUHÉHO STOLU");
+    expect(m10.title).toBe("LORD OF THE LONG TABLE");
     expect(m10.objectiveKind).toBe("vladimir");
-    expect(m10.objectiveLabel).toBe("VLADIMÍR");
+    expect(m10.objectiveLabel).toBe("VLADIMIR");
+    expect(getMissionDef(10, "cs").title).toBe("PÁN DLOUHÉHO STOLU");
+    expect(getMissionDef(10, "cs").objectiveLabel).toBe("VLADIMÍR");
+    expect(getMissionDef(10, "uk").title).toBe("ВОЛОДАР ДОВГОГО СТОЛУ");
+    expect(getMissionDef(10, "uk").objectiveLabel).toBe("ВОЛОДИМИР");
     expect(m10.targetCount).toBe(1);
     expect(MISSION10_VLADIMIR_SPAWN_SEC).toBe(180);
     expect(m10.spawnTimesSec).toEqual([180]);
@@ -466,6 +470,10 @@ describe("campaign missions", () => {
 
     const m10 = getMissionDef(10);
     expect(getMissionHudCue(m10, 0, 30, false, 0)).toEqual({
+      countdown: 150,
+      label: "VLADIMIR",
+    });
+    expect(getMissionHudCue(getMissionDef(10, "cs"), 0, 30, false, 0, "cs")).toEqual({
       countdown: 150,
       label: "VLADIMÍR",
     });

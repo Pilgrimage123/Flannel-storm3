@@ -23,13 +23,33 @@ import {
   VolumeX,
   Zap,
 } from "lucide-react";
-import { PASSIVES, WEAPONS } from "@/game/catalog";
+import { getPassives, getWeapons } from "@/game/catalog";
 import { bus } from "@/game/eventBus";
 import { buildEnemyPreviewDataUrl } from "@/game/graphics/EnemySpriteBuilder";
 import { buildBrenArsenalPreviewDataUrl } from "@/game/graphics/HeroSpriteBuilder";
 import { buildGhostPreviewDataUrl } from "@/game/graphics/SpriteFactory";
 import { GHOST_MORALE_DURATION_SEC } from "@/game/ghostOfKyiv";
-import { ENEMY_VISUAL_SPECS, type EnemyVisualSpec } from "@/game/graphics/parodyPalettes";
+import {
+  ENEMY_VISUAL_SPECS,
+  getEnemyVisualSpec,
+  type EnemyVisualSpec,
+} from "@/game/graphics/parodyPalettes";
+import {
+  formatNumber,
+  interpolate,
+  LOCALE_LABELS,
+  LOCALE_NAMES,
+  pick,
+  resolveInitialLocale,
+  setLocale,
+  SUPPORTED_LOCALES,
+  useLocale,
+  type Locale,
+} from "@/game/i18n";
+import { APP_UI_COPY, META_DESCRIPTION } from "@/game/i18n/ui";
+import { getCatherinePhaseLabel } from "@/game/catherineBoss";
+import { getKadyrovPhaseLabel } from "@/game/kadyrovBoss";
+import { getVladimirChestItem, getVladimirPhaseLabel } from "@/game/vladimirBoss";
 import {
   ACT_ONE_MISSION_COUNT,
   clampVisibleMissionId,
@@ -99,6 +119,7 @@ function getInitialMovieOpen(): boolean {
 }
 
 export function GameApp() {
+  const locale = useLocale();
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<"menu" | "play">("menu");
   const [panel, setPanel] = useState<Panel>(getInitialPanel);
@@ -140,6 +161,26 @@ export function GameApp() {
       toastTimerRef.current = null;
     }, duration);
   }, []);
+
+  const syncDocumentLocale = useCallback((next: Locale) => {
+    if (typeof document === "undefined") return;
+    document.documentElement.lang = next;
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) {
+      meta.setAttribute("content", pick(META_DESCRIPTION, next));
+    }
+  }, []);
+
+  const switchLocale = useCallback(
+    (next: Locale) => {
+      const applied = setLocale(next);
+      syncDocumentLocale(applied);
+      const updated = patchSettings({ locale: applied });
+      setSave(updated);
+      bus.emit("set-locale", applied);
+    },
+    [syncDocumentLocale],
+  );
 
   const deploy = useCallback(
     (missionOverride?: MissionId, options?: { parachuteDrop?: boolean }) => {
@@ -184,10 +225,13 @@ export function GameApp() {
       setSave(next);
       bus.emit("set-muted", muted);
       if (notify === true) {
-        showToast(muted ? "AUDIO MUTED (M)" : "AUDIO ON (M)", 1800);
+        showToast(
+          pick(muted ? APP_UI_COPY.audioMutedToast : APP_UI_COPY.audioOnToast, locale),
+          1800,
+        );
       }
     },
-    [save.muted, showToast],
+    [locale, save.muted, showToast],
   );
 
   const returnToMenu = useCallback(() => {
@@ -204,6 +248,9 @@ export function GameApp() {
 
   useEffect(() => {
     const stored = loadSave();
+    const initialLocale = resolveInitialLocale(stored.locale, window.location.search);
+    setLocale(initialLocale);
+    syncDocumentLocale(initialLocale);
     setSave(stored);
     setSelectedMissionId(
       resolveDefaultSelectedMission(
@@ -291,7 +338,7 @@ export function GameApp() {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("resize", check);
     };
-  }, []);
+  }, [syncDocumentLocale]);
 
   useEffect(() => {
     if (!ready) return;
@@ -452,7 +499,7 @@ export function GameApp() {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      showToast("Fullscreen is blocked in this view.", 1600);
+      showToast(pick(APP_UI_COPY.fullscreenBlocked, locale), 1600);
     }
   }
 
@@ -471,6 +518,7 @@ export function GameApp() {
       {mode === "menu" ? (
         <Menu
           save={save}
+          locale={locale}
           ready={ready}
           panel={panel}
           quitJoke={quitJoke}
@@ -497,11 +545,13 @@ export function GameApp() {
           onSlava={slava}
           onFull={fullscreen}
           onShake={toggleShake}
+          onChangeLocale={switchLocale}
         />
       ) : (
         <PlayChrome
           stats={stats}
           save={save}
+          locale={locale}
           offers={offers}
           over={over}
           vanityResult={vanityResult}
@@ -530,6 +580,7 @@ export function GameApp() {
           onNextMission={(nextId) => deploy(nextId)}
           onEndless={handleEndless}
           onMenu={returnToMenu}
+          onChangeLocale={switchLocale}
         />
       )}
       {mode === "menu" && movieOpen ? (
@@ -545,13 +596,13 @@ export function GameApp() {
       {mode === "play" && portrait && !portraitDismissed ? (
         <div className="rotate-gate">
           <div className="phone" />
-          <p>ROTATE PHONE TO HORIZONTAL MODE TO DEPLOY GENERAL PAVEL</p>
+          <p>{pick(APP_UI_COPY.rotatePhone, locale)}</p>
           <div className="row-actions">
             <button type="button" onClick={() => setPortraitDismissed(true)}>
-              PLAY ANYWAY
+              {pick(APP_UI_COPY.playAnyway, locale)}
             </button>
             <button type="button" className="ghost" onClick={returnToMenu}>
-              BRIEFING
+              {pick(APP_UI_COPY.briefingBtn, locale)}
             </button>
           </div>
         </div>
@@ -560,8 +611,45 @@ export function GameApp() {
   );
 }
 
+function LocaleSwitcher({
+  locale,
+  onChange,
+  variant = "menu",
+}: {
+  locale: Locale;
+  onChange: (next: Locale) => void;
+  variant?: "menu" | "inline";
+}) {
+  return (
+    <div
+      className={`locale-switcher locale-switcher-${variant}`}
+      role="group"
+      aria-label={pick(APP_UI_COPY.languageLabel, locale)}
+      data-testid={`locale-switcher-${variant}`}
+    >
+      {SUPPORTED_LOCALES.map((code) => {
+        const active = locale === code;
+        return (
+          <button
+            key={code}
+            type="button"
+            className={`locale-btn ${active ? "active" : ""}`}
+            aria-pressed={active}
+            title={pick(LOCALE_NAMES[code], locale)}
+            data-testid={`locale-btn-${code}`}
+            onClick={() => onChange(code)}
+          >
+            {LOCALE_LABELS[code]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Menu({
   save,
+  locale,
   ready,
   panel,
   quitJoke,
@@ -580,8 +668,10 @@ function Menu({
   onSlava,
   onFull,
   onShake,
+  onChangeLocale,
 }: {
   save: SaveData;
+  locale: Locale;
   ready: boolean;
   panel: Panel;
   quitJoke: boolean;
@@ -600,12 +690,14 @@ function Menu({
   onSlava: () => void;
   onFull: () => void;
   onShake: () => void;
+  onChangeLocale: (next: Locale) => void;
 }) {
   const completedSet = new Set(save.completedMissions ?? []);
-  const visibleMissions = getVisibleMissions(save.completedMissions);
+  const visibleMissions = getVisibleMissions(save.completedMissions, locale);
   const summary = getVisibleCampaignSummary(save.completedMissions);
   const activeMission = getMissionDef(
     clampVisibleMissionId(selectedMissionId, save.completedMissions),
+    locale,
   );
   const babaPreview = useMemo(() => buildEnemyPreviewDataUrl("babayaga"), []);
   const catherinePreview = useMemo(() => buildEnemyPreviewDataUrl("catherine"), []);
@@ -615,10 +707,9 @@ function Menu({
 
   return (
     <div className="menu">
-      <HeroPanorama
-        src={pavelHeroBanner}
-        alt="General Pavel firing CZ BREN 2 behind a washing machine on the front line"
-      />
+      <HeroPanorama src={pavelHeroBanner} alt={pick(APP_UI_COPY.heroAlt, locale)} />
+
+      <LocaleSwitcher locale={locale} onChange={onChangeLocale} variant="menu" />
 
       <button
         type="button"
@@ -633,17 +724,25 @@ function Menu({
       </button>
 
       <div className="menu-dock">
-        <div className="mission-box" aria-label="Campaign missions">
+        <div className="mission-box" aria-label={pick(APP_UI_COPY.campaignAria, locale)}>
           <div className="mission-box-head">
-            <span>{summary.campaignCleared ? "CAMPAIGN CLEARED" : "CAMPAIGN"}</span>
+            <span>
+              {pick(
+                summary.campaignCleared ? APP_UI_COPY.campaignCleared : APP_UI_COPY.campaignHeader,
+                locale,
+              )}
+            </span>
             <em className={summary.campaignCleared ? "campaign-done" : undefined}>
-              {summary.visibleCompleted}/{summary.visibleTotal} CLEARED
+              {interpolate(pick(APP_UI_COPY.clearedCount, locale), {
+                done: summary.visibleCompleted,
+                total: summary.visibleTotal,
+              })}
             </em>
           </div>
           <div
             className={`mission-tabs ${summary.hiddenUnlocked ? "act-two" : "act-one"}`}
             role="group"
-            aria-label="Select mission"
+            aria-label={pick(APP_UI_COPY.selectMissionAria, locale)}
           >
             {visibleMissions.map((m) => {
               const selected = activeMission.id === m.id;
@@ -656,7 +755,10 @@ function Menu({
                   className={`mission-tab ${selected ? "selected" : ""} ${done ? "done" : ""} ${newlyRevealed ? "newly-unlocked" : ""}`}
                   aria-pressed={selected}
                   data-testid={`mission-tab-${m.id}`}
-                  aria-label={`Mission ${m.id}: ${m.title}`}
+                  aria-label={interpolate(pick(APP_UI_COPY.missionHeader, locale), {
+                    id: m.id,
+                    title: m.title,
+                  })}
                   title={`${m.title}: ${m.shortObjective}`}
                   onClick={() => onSelectMission(m.id)}
                 >
@@ -668,7 +770,10 @@ function Menu({
           </div>
           <div className="mission-brief" data-testid="mission-brief">
             <div className="mission-brief-title">
-              MISSION {activeMission.id} · {activeMission.title}
+              {interpolate(pick(APP_UI_COPY.missionHeader, locale), {
+                id: activeMission.id,
+                title: activeMission.title,
+              })}
             </div>
             <strong>{activeMission.shortObjective}</strong>
             <div className="mission-meta" data-testid="mission-meta">
@@ -677,7 +782,7 @@ function Menu({
               <span className="mission-twist">{activeMission.tacticalTwist}</span>
             </div>
             <div className="mission-new-units" data-testid="mission-new-units">
-              <span className="mission-new-label">NEW:</span>
+              <span className="mission-new-label">{pick(APP_UI_COPY.newUnitsLabel, locale)}</span>
               {activeMission.newlyDeployedUnits.map((unit) => (
                 <span key={unit} className="mission-unit-chip">
                   {unit}
@@ -688,12 +793,12 @@ function Menu({
               <div className="mission-boss-spotlight" data-testid="volokov-spotlight">
                 <img
                   src={volokovBossArt}
-                  alt="General Volokov riding the Katyusha rocket truck"
+                  alt={pick(APP_UI_COPY.spotlights.volokovAlt, locale)}
                   className="mission-boss-thumb"
                 />
                 <div className="mission-boss-tags">
-                  <span>★ КАТЮША ROCKET SALVOS</span>
-                  <span>НУ, ПОГОДИ! BLINDING SMOKE</span>
+                  <span>{pick(APP_UI_COPY.spotlights.volokovTag1, locale)}</span>
+                  <span>{pick(APP_UI_COPY.spotlights.volokovTag2, locale)}</span>
                 </div>
               </div>
             ) : activeMission.objectiveKind === "babayaga" ? (
@@ -704,13 +809,13 @@ function Menu({
                 {babaPreview ? (
                   <img
                     src={babaPreview}
-                    alt="Baba Yaga flying in her mortar with a forehead Z tattoo"
+                    alt={pick(APP_UI_COPY.spotlights.babaAlt, locale)}
                     className="mission-boss-thumb"
                   />
                 ) : null}
                 <div className="mission-boss-tags">
-                  <span>★ LIVING TREE MAZE · A5 TIMBER BREACH</span>
-                  <span>MULTI-STAGE: FLYING MORTAR → IZBUSHKA MK-Z</span>
+                  <span>{pick(APP_UI_COPY.spotlights.babaTag1, locale)}</span>
+                  <span>{pick(APP_UI_COPY.spotlights.babaTag2, locale)}</span>
                 </div>
               </div>
             ) : activeMission.objectiveKind === "catherine" ? (
@@ -721,13 +826,13 @@ function Menu({
                 {catherinePreview ? (
                   <img
                     src={catherinePreview}
-                    alt="Kateřina II. Veliká (CARS-BOT 3000)"
+                    alt={pick(APP_UI_COPY.spotlights.catherineAlt, locale)}
                     className="mission-boss-thumb"
                   />
                 ) : null}
                 <div className="mission-boss-tags">
-                  <span>★ KATEŘINA II. VELIKÁ (CARS-BOT 3000)</span>
-                  <span>MULTI-PHASE · FABERGÉ BOMBS · CYBER-TRACTOR</span>
+                  <span>{pick(APP_UI_COPY.spotlights.catherineTag1, locale)}</span>
+                  <span>{pick(APP_UI_COPY.spotlights.catherineTag2, locale)}</span>
                 </div>
               </div>
             ) : activeMission.objectiveKind === "kadyrov" ? (
@@ -738,13 +843,13 @@ function Menu({
                 {kadyrovPreview ? (
                   <img
                     src={kadyrovPreview}
-                    alt="Generálplukovník Ramzan 'Don' Kadyrov, Ničitel semaforů"
+                    alt={pick(APP_UI_COPY.spotlights.kadyrovAlt, locale)}
                     className="mission-boss-thumb"
                   />
                 ) : null}
                 <div className="mission-boss-tags">
-                  <span>★ GENPLK. RAMZAN &apos;DON&apos; KADYROV · NIČITEL SEMAFORŮ</span>
-                  <span>ESKALUJÍCÍ FÁZE · CYBERTRUCK · ZELENÉ PLÁTNO &amp; ROSNĚFŤ</span>
+                  <span>{pick(APP_UI_COPY.spotlights.kadyrovTag1, locale)}</span>
+                  <span>{pick(APP_UI_COPY.spotlights.kadyrovTag2, locale)}</span>
                 </div>
               </div>
             ) : activeMission.objectiveKind === "balloon_tank" ? (
@@ -755,13 +860,13 @@ function Menu({
                 {balloonTankPreview ? (
                   <img
                     src={balloonTankPreview}
-                    alt="Supreme Tsar-Tank MK-9000 classified OMEGA super-weapon"
+                    alt={pick(APP_UI_COPY.spotlights.balloonAlt, locale)}
                     className="mission-boss-thumb"
                   />
                 ) : null}
                 <div className="mission-boss-tags">
-                  <span>★ OMEGA BOSS: SUPREME TSAR-TANK MK-9000</span>
-                  <span>CLASSIFIED SUPER-HEAVY ARMATA · INCOMING</span>
+                  <span>{pick(APP_UI_COPY.spotlights.balloonTag1, locale)}</span>
+                  <span>{pick(APP_UI_COPY.spotlights.balloonTag2, locale)}</span>
                 </div>
               </div>
             ) : activeMission.objectiveKind === "vladimir" ? (
@@ -772,13 +877,13 @@ function Menu({
                 {vladimirPreview ? (
                   <img
                     src={vladimirPreview}
-                    alt="Vladimír, Pán Dlouhého Stolu"
+                    alt={pick(APP_UI_COPY.spotlights.vladimirAlt, locale)}
                     className="mission-boss-thumb"
                   />
                 ) : null}
                 <div className="mission-boss-tags">
-                  <span>★ FINÁLNÍ BOSS: VLADIMÍR, PÁN DLOUHÉHO STOLU</span>
-                  <span>ESKALUJÍCÍ FÁZE · DLOUHÝ STŮL · MECHA-MEDVĚD · BUNKR &amp; DVOJNÍCI</span>
+                  <span>{pick(APP_UI_COPY.spotlights.vladimirTag1, locale)}</span>
+                  <span>{pick(APP_UI_COPY.spotlights.vladimirTag2, locale)}</span>
                 </div>
               </div>
             ) : null}
@@ -794,7 +899,11 @@ function Menu({
           onClick={onDeploy}
         >
           <Play />
-          <span>{ready ? `DEPLOY · ${activeMission.code}` : "ARMING..."}</span>
+          <span>
+            {ready
+              ? interpolate(pick(APP_UI_COPY.deployBtn, locale), { code: activeMission.code })
+              : pick(APP_UI_COPY.armingBtn, locale)}
+          </span>
         </button>
 
         <button
@@ -804,7 +913,7 @@ function Menu({
           onClick={onOpenMovie}
         >
           <Film />
-          <span>DEMO MOVIE · AIR DROP</span>
+          <span>{pick(APP_UI_COPY.demoMovieBtn, locale)}</span>
         </button>
 
         <button
@@ -814,7 +923,7 @@ function Menu({
           aria-controls="menu-roll-drawer"
           onClick={onToggleMenu}
         >
-          <span>MENU</span>
+          <span>{pick(APP_UI_COPY.menuBtn, locale)}</span>
           <ChevronDown className="chevron" />
         </button>
 
@@ -832,8 +941,8 @@ function Menu({
             >
               <Crosshair />
               <span>
-                ARSENAL
-                <small>WEAPONS AND PASSIVES</small>
+                {pick(APP_UI_COPY.arsenalTitle, locale)}
+                <small>{pick(APP_UI_COPY.arsenalSub, locale)}</small>
               </span>
             </button>
             <button
@@ -844,8 +953,8 @@ function Menu({
             >
               <BookOpen />
               <span>
-                FIELD MANUAL
-                <small>HOW TO PLAY</small>
+                {pick(APP_UI_COPY.manualTitle, locale)}
+                <small>{pick(APP_UI_COPY.manualSub, locale)}</small>
               </span>
             </button>
             <button
@@ -856,8 +965,8 @@ function Menu({
             >
               <Settings />
               <span>
-                SETTINGS
-                <small>AUDIO AND FEEL</small>
+                {pick(APP_UI_COPY.settingsTitle, locale)}
+                <small>{pick(APP_UI_COPY.settingsSub, locale)}</small>
               </span>
             </button>
             <button
@@ -880,8 +989,8 @@ function Menu({
               onClick={() => onQuitJoke(true)}
             >
               <span>
-                QUIT GAME
-                <small>THE FRONT DISAGREES</small>
+                {pick(APP_UI_COPY.quitTitle, locale)}
+                <small>{pick(APP_UI_COPY.quitSub, locale)}</small>
               </span>
             </button>
           </div>
@@ -896,39 +1005,52 @@ function Menu({
           aria-controls="career-stats-strip"
           onClick={onToggleStats}
         >
-          <span>STATS</span>
+          <span>{pick(APP_UI_COPY.statsToggle, locale)}</span>
           <ChevronDown className="chevron" />
         </button>
 
         <div id="career-stats-strip" className="stat-strip" aria-hidden={!statsOpen}>
           <div className="stat-strip-inner">
             <div className="stat">
-              <span>BEST RUN</span>
+              <span>{pick(APP_UI_COPY.bestRun, locale)}</span>
               <b>{formatTime(save.bestTime)}</b>
             </div>
             <div className="stat">
-              <span>TOTAL KILLS</span>
-              <b>{save.totalKills.toLocaleString()}</b>
+              <span>{pick(APP_UI_COPY.totalKills, locale)}</span>
+              <b>{formatNumber(locale, save.totalKills)}</b>
             </div>
             <div className="stat">
-              <span>HIGHEST LEVEL</span>
-              <b>LV. {save.bestLevel}</b>
+              <span>{pick(APP_UI_COPY.highestLevel, locale)}</span>
+              <b>
+                {pick(APP_UI_COPY.lvShort, locale)} {save.bestLevel}
+              </b>
             </div>
             <div className="stat">
-              <span>LONGEST WAVE</span>
-              <b>WAVE {save.bestWave}</b>
+              <span>{pick(APP_UI_COPY.longestWave, locale)}</span>
+              <b>{interpolate(pick(APP_UI_COPY.waveLabel, locale), { n: save.bestWave })}</b>
             </div>
             <div className="stat">
-              <span>BEST COMBO</span>
-              <b>{save.bestCombo ?? 0} STREAK</b>
+              <span>{pick(APP_UI_COPY.bestCombo, locale)}</span>
+              <b>
+                {interpolate(pick(APP_UI_COPY.streakLabel, locale), {
+                  n: save.bestCombo ?? 0,
+                })}
+              </b>
             </div>
             <div className="stat" data-testid="career-vanity-level">
-              <span>VANITY LV.</span>
-              <b>LV. {save.vanity?.vanityLevel ?? 1}</b>
+              <span>{pick(APP_UI_COPY.vanityLv, locale)}</span>
+              <b>
+                {pick(APP_UI_COPY.lvShort, locale)} {save.vanity?.vanityLevel ?? 1}
+              </b>
             </div>
             <div className="stat" data-testid="career-ig-followers">
-              <span>IG FOLLOWERS</span>
-              <b>{formatCompactVanityNumber(save.vanity?.fakeStats.instagramFollowers ?? 420)}</b>
+              <span>{pick(APP_UI_COPY.igFollowers, locale)}</span>
+              <b>
+                {formatCompactVanityNumber(
+                  save.vanity?.fakeStats.instagramFollowers ?? 420,
+                  locale,
+                )}
+              </b>
             </div>
           </div>
         </div>
@@ -938,47 +1060,55 @@ function Menu({
             type="button"
             className="icon-btn"
             onClick={onMute}
-            title="Toggle mute (M)"
+            title={pick(APP_UI_COPY.toggleMuteTitle, locale)}
             aria-keyshortcuts="M"
           >
             {save.muted ? <VolumeX /> : <Volume2 />}
-            <span>{save.muted ? "AUDIO OFF" : "AUDIO ON"}</span>
+            <span>{pick(save.muted ? APP_UI_COPY.audioOff : APP_UI_COPY.audioOn, locale)}</span>
           </button>
           <button type="button" className="icon-btn" onClick={onSlava}>
             <span className="flag" aria-hidden="true" />
-            <span>SLAVA UKRAINI</span>
+            <span>{pick(APP_UI_COPY.slavaBtn, locale)}</span>
           </button>
           <button type="button" className="icon-btn" onClick={onFull}>
             <Maximize />
-            <span>FULLSCREEN</span>
+            <span>{pick(APP_UI_COPY.fullscreenBtn, locale)}</span>
           </button>
         </div>
       </div>
 
       {panel === "arsenal" ? (
-        <Arsenal hiddenUnlocked={summary.hiddenUnlocked} onClose={() => onPanel("none")} />
+        <Arsenal
+          locale={locale}
+          hiddenUnlocked={summary.hiddenUnlocked}
+          onClose={() => onPanel("none")}
+        />
       ) : null}
       {panel === "manual" ? (
-        <Manual hiddenUnlocked={summary.hiddenUnlocked} onClose={() => onPanel("none")} />
+        <Manual
+          locale={locale}
+          hiddenUnlocked={summary.hiddenUnlocked}
+          onClose={() => onPanel("none")}
+        />
       ) : null}
       {panel === "devlab" ? <DevLab onClose={() => onPanel("none")} /> : null}
       {panel === "settings" ? (
         <SettingsSheet
           save={save}
+          locale={locale}
           onMute={onMute}
           onShake={onShake}
+          onChangeLocale={onChangeLocale}
           onClose={() => onPanel("none")}
         />
       ) : null}
       {quitJoke ? (
         <div className="sheet">
           <div className="sheet-card">
-            <h2>RETIREMENT DENIED</h2>
-            <p className="note">
-              The washing machine is already spinning. Generals do not quit. They go flannel.
-            </p>
+            <h2>{pick(APP_UI_COPY.quitJokeTitle, locale)}</h2>
+            <p className="note">{pick(APP_UI_COPY.quitJokeBody, locale)}</p>
             <button className="back" onClick={() => onQuitJoke(false)}>
-              BACK TO BRIEFING
+              {pick(APP_UI_COPY.backToBriefing, locale)}
             </button>
           </div>
         </div>
@@ -1002,17 +1132,27 @@ const ACT_TWO_INTEL_KINDS = new Set<string>([
   "vladimir",
 ]);
 
-function Arsenal({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose: () => void }) {
-  const invaderSpecs = Object.values(ENEMY_VISUAL_SPECS)
+function Arsenal({
+  locale,
+  hiddenUnlocked,
+  onClose,
+}: {
+  locale: Locale;
+  hiddenUnlocked: boolean;
+  onClose: () => void;
+}) {
+  const weapons = getWeapons(locale);
+  const passives = getPassives(locale);
+  const invaderSpecs = Object.keys(ENEMY_VISUAL_SPECS)
+    .map((kind) => getEnemyVisualSpec(kind, locale))
     .filter((spec) => hiddenUnlocked || !ACT_TWO_INTEL_KINDS.has(spec.kind))
     .map((spec) =>
       !hiddenUnlocked && spec.kind === "balloon_tank"
         ? {
             ...spec,
-            codeName: "Supreme Tsar-Tank MK-9000",
+            codeName: pick(APP_UI_COPY.balloonClassifiedName, locale),
             insignia: "OMEGA Z",
-            uniformSummary:
-              "CLASSIFIED OMEGA INTEL: Kremlin Propaganda Command claims this unstoppable Super-Heavy Armata flagship rolls onto Red Square Parade Field in Mission 4.",
+            uniformSummary: pick(APP_UI_COPY.balloonClassifiedSummary, locale),
           }
         : spec,
     );
@@ -1023,9 +1163,9 @@ function Arsenal({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose
   return (
     <div className="sheet">
       <div className="sheet-card">
-        <h2>ARSENAL &amp; INVADER INTEL</h2>
+        <h2>{pick(APP_UI_COPY.arsenalHeading, locale)}</h2>
         <div className="codex">
-          {WEAPONS.map((weapon) => (
+          {weapons.map((weapon) => (
             <article
               key={weapon.id}
               className={weapon.id === "bren" ? "bren-showcase-card" : undefined}
@@ -1046,7 +1186,7 @@ function Arsenal({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose
                       verticalAlign: "middle",
                     }}
                   >
-                    COVERT
+                    {pick(APP_UI_COPY.covertBadge, locale)}
                   </span>
                 ) : null}
               </h3>
@@ -1057,7 +1197,7 @@ function Arsenal({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose
                       src={brenLoudSrc}
                       alt="CZ BREN 2 5.56mm Assault Rifle (Loud Configuration)"
                     />
-                    <span>5.56×45mm NATO · 3-PRONG FLASH HIDER</span>
+                    <span>{pick(APP_UI_COPY.brenLoudSpec, locale)}</span>
                   </div>
                   {brenStealthSrc ? (
                     <div className="bren-preview-box stealth">
@@ -1065,18 +1205,25 @@ function Arsenal({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose
                         src={brenStealthSrc}
                         alt="CZ BREN 2 5.56mm Assault Rifle (Flannel Stealth Suppressor)"
                       />
-                      <span>QD ROTEX SUPPRESSOR · MEORED OPTIC</span>
+                      <span>{pick(APP_UI_COPY.brenStealthSpec, locale)}</span>
                     </div>
                   ) : null}
                 </div>
               ) : null}
               <p>
-                Loud: {weapon.loud} Ambush: {weapon.ambush}
-                {weapon.stealth ? ` Stealth: ${weapon.stealth}` : ""}
+                {interpolate(pick(APP_UI_COPY.weaponSummary, locale), {
+                  loud: weapon.loud,
+                  ambush: weapon.ambush,
+                })}
+                {weapon.stealth
+                  ? interpolate(pick(APP_UI_COPY.weaponStealthSummary, locale), {
+                      stealth: weapon.stealth,
+                    })
+                  : ""}
               </p>
             </article>
           ))}
-          {PASSIVES.map((passive) => (
+          {passives.map((passive) => (
             <article
               key={passive.id}
               className={passive.id === "ghost" ? "ghost-showcase-card" : undefined}
@@ -1085,19 +1232,19 @@ function Arsenal({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose
               <h3>
                 {passive.name}
                 {passive.id === "ghost" ? (
-                  <span className="ghost-codex-tag">AIR SUPERIORITY</span>
+                  <span className="ghost-codex-tag">{pick(APP_UI_COPY.airSupBadge, locale)}</span>
                 ) : null}
               </h3>
               {passive.id === "ghost" && ghostJetSrc ? (
                 <div className="bren-preview-strip">
                   <div className="bren-preview-box ghost-preview-box">
                     <img src={ghostJetSrc} alt="Ghost of Kyiv Spectral MiG-29 Fighter Jet" />
-                    <span>SPECTRAL MiG-29 · SONIC BOARD CLEAR</span>
+                    <span>{pick(APP_UI_COPY.ghostJetSpec, locale)}</span>
                   </div>
                   {ghostTridentSrc ? (
                     <div className="bren-preview-box ghost-preview-box gold">
                       <img src={ghostTridentSrc} alt="Winged Ukrainian Trident Rare Field Pickup" />
-                      <span>WINGED TRIDENT · RARE FIELD DROP</span>
+                      <span>{pick(APP_UI_COPY.ghostTridentSpec, locale)}</span>
                     </div>
                   ) : null}
                 </div>
@@ -1106,7 +1253,7 @@ function Arsenal({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose
             </article>
           ))}
         </div>
-        <h2 className="roster-heading">HOSTILE PARODY ROSTER</h2>
+        <h2 className="roster-heading">{pick(APP_UI_COPY.rosterHeading, locale)}</h2>
         <div className="codex">
           {invaderSpecs.map((spec) => (
             <article key={spec.kind} className="roster-card">
@@ -1122,7 +1269,7 @@ function Arsenal({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose
           ))}
         </div>
         <button className="back" onClick={onClose}>
-          CLOSE ARSENAL
+          {pick(APP_UI_COPY.closeArsenal, locale)}
         </button>
       </div>
     </div>
@@ -1160,130 +1307,40 @@ function RosterThumb({ spec }: { spec: EnemyVisualSpec }) {
   );
 }
 
-function Manual({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose: () => void }) {
+function Manual({
+  locale,
+  hiddenUnlocked,
+  onClose,
+}: {
+  locale: Locale;
+  hiddenUnlocked: boolean;
+  onClose: () => void;
+}) {
+  const steps = pick(APP_UI_COPY.manualSteps, locale);
   return (
     <div className="sheet">
       <div className="sheet-card">
-        <h2>FIELD MANUAL</h2>
+        <h2>{pick(APP_UI_COPY.manualHeading, locale)}</h2>
         <div className="codex">
-          <div className="manual-step">
-            <strong>1. MOVE</strong>
-            <p>
-              WASD or arrows on a keyboard. On a phone, drag the left stick. Weapons fire on their
-              own.
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>2. GOING FLANNEL</strong>
-            <p>
-              Space, or the red button. Pavel swaps his olive helmet for red flannel, drops a
-              washing machine decoy that baits bullets and rockets, pauses combo decay, and dodges
-              regular hits, drones, and slams (watch out for K-9 Recon Hounds and North Korean
-              Ninjas!). Covert Weapons (suppressed CZ BREN 2 &amp; FPV Drone Swarm) keep firing
-              precision pick-offs in stealth without pulling decoy aggro. Loud kills actively
-              recharge your battery; exiting triggers a snappy 0.65s rearm cooldown.
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>3. THEY WANT THE LOOT</strong>
-            <p>
-              Every invader sprints to the machine. Hold stealth to stack Article 5 overcharge. Bait
-              4+ invaders onto the decoy before detonating for a LURE JACKPOT (bonus blast damage,
-              combo surge, and battery refund)!
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>4. THE AMBUSH</strong>
-            <p>
-              Press again. The machine explodes, grants brief exit invulnerability, boosts crit rate
-              to 38%, and every weapon dumps its bonus attack. Longer stealth, bigger boom.
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>5. DOG TAGS &amp; PILSNER</strong>
-            <p>
-              Walk over blue-yellow tags to level up mid-combat. Every collected dog tag also
-              triggers Pavel&apos;s absurdly fast Post-Mission Vanity Promotion, sky-rocketing
-              completely cosmetic stats like Manly Charm, Coolness, and Instagram Followers (0%
-              gameplay effect). Pilsner kegs heal 25% HP, recharge 60% battery, and trigger 5.5s of
-              +65% fire rage with 35% damage resistance. Smash roadside caches for XP bursts, kegs,
-              and tag-magnet surges!
-            </p>
-          </div>
-          <div className="manual-step" data-testid="manual-campaign-step">
-            <strong>6. CAMPAIGN MISSIONS &amp; UNIVERSAL BOSS COUNTERPLAY</strong>
-            <p>
-              Mission 1 (Decapitation Strike): Eliminate 3 distinct Oligarch Generals (01:00 Maj.
-              Gen. Blyatov&apos;s Red-Tape Mortar Grid, 02:00 Lt. Gen. Kopemax&apos;s Cope-Cage
-              Sidearm Fan &amp; Escorts, 03:00 Col. Gen. Washingov&apos;s Looter Sprint Charge —
-              detonate Ambush for PARADE DISGRACE! or bait Washingov into your Decoy for LAUNDRY DAY
-              KO!). Mission 2 (Balloon Buster): Pop 3 escalating Inflatable S-400 decoys at 00:55,
-              01:55, and 02:55 — break sweeping radar lock in Flannel Stealth, ram in stealth for a
-              35% puncture stagger, and sever Air-Compressor Blower hoses! Mission 3 (Zombie
-              Warlord): Defeat 2-phase Big Zombie Prigozhin Clone at 03:30 — detonate Ambush during
-              his hammer windup for HAMMER JAMMED! and smash Stolen Shell Crates for XP bursts!{" "}
-              {hiddenUnlocked
-                ? `Mission 4 (Tsar-Tank Apocalypse): Pop Body Double #7's giant inflatable morale tank at 00:40 on Red Square Parade Field! Mission 5 (Nu, Pogodi! Katyusha): Bait General Volokov's drift charge into your Decoy and escape cigarette smoke clouds! Mission 6 (Iron Kremlin): Scrap Body Double #4's Mecha-Vlad MK-Z at 04:00 — jam Bunker Wi-Fi or trip his 20m table stomp with Ambush, clear fallout pools, and smash Overdrive Relay Pylons! Mission 7 (Baba Yaga's Labyrinth): Spin out her Flying Mortar with your Decoy, shatter Living Tree Mazes, and extinguish Izbushka MK-Z chimney embers with Ambush! Mission 8 (Imperial Petrograd): Confront Kateřina II. Veliká (CARS-BOT 3000) at 03:00 — jam her Crinoline Buzzsaw with your Decoy, sabotage exposed gears, and hook the Allied Cyber-Tractor! Mission 9 (TikTok Suburb): Confront Generálplukovník Ramzan "Don" Kadyrov, Ničitel semaforů at 03:00 — dodge ricochets from destroyed traffic lights and "DON!" brain-rot waves, punish his remotely disabled Cybertruck (+65% DPS), pop 1-hit Ego Shields from 3cm pushups, lure his Prada boots over curbs/mud (-5% HP slip!), scare him into Strategic Retreat with real explosions or FPV drones, and expose him hiding at the corner Rosněfť gas station behind his Phase 3 green-screen hologram! Mission 10 (Pán Dlouhého Stolu · Final Boss): Storm the Golden Marble Hall and defeat 3-phase Vladimír at 03:00 — orbit his rotating long white table, shatter his 3 orbiting washing machines, laugh off his shifting "Červená linie" bluffs, lure Phase 2 Mecha-Medvěd into the 12s blue-and-yellow tractor during the fake "3 DNY" countdown, hunt the panicking real Vladimír among 4 Phase 3 bunker body doubles while slamming Open Windows shut with Article 5 Ambush, and claim his Golden Chest!`
-                : `Mission 4 (Tsar-Tank Apocalypse · OMEGA FINALE): Brace for the Kremlin's ultimate apocalyptic weapon rolling onto Red Square Parade Field at 00:40 — survive the parade barrage and shatter the Supreme Tsar-Tank MK-9000!`}
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>7. SIX TACTICAL INVADER ROLES &amp; FORMATIONS</strong>
-            <p>
-              Hostiles coordinate via 6 tactical roles and formation squad rushes: Swarm &amp;
-              Skirmishers (Mobiks, root-hopping Birch Saplings, and splitting Matryoshkas), Troop
-              Carriers &amp; Mobile Cover (Bukhanka troop drops — pop early for a Piñata Dog-Tag
-              bonus! — and Tsar-Mangal Barn Tanks whose frontal armor cracks open from Ambush
-              blasts), Frontline Bruisers &amp; Shield Phalanxes (OMON Riot Shields, charging
-              Cossack Bears you can bait into a Decoy Honey-Trap!, and saber-lunging Steam
-              Cossacks), Ranged Disruptors &amp; Force Multipliers (TikTok ring-light volleys, MT-LB
-              laser sightline bursts, and Field Generals whose command aura is silenced by Ambush!),
-              Velocity Flankers &amp; Explosive Threats (oblique Storm-Scooters, Desertcross Golf
-              Carts, and Geran-2 Moped Drones), and Anti-Stealth Hunters (K-9 Recon Hounds and
-              shadow-dashing NK Ninjas).
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>8. FLANNEL FEAR &amp; STAMPEDE ROUT</strong>
-            <p>
-              Detonating an Article 5 Ambush or destroying a tank/boss unleashes a Flannel Fear
-              shockwave! Outer-ring infantry, scooters, golf carts, and riot police rout in terror
-              (PANIC!), drop stolen dog tags, lower Riot Shields, take +35% rout damage, and bowl
-              into incoming enemy formations!
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>9. LIVING SUNFLOWERS &amp; POCKET SEEDS</strong>
-            <p>
-              Stand inside golden sunflower patches for Flannel Camouflage (-30% stealth battery
-              drain, +35% loud recharge, +25% Article 5 charge rate). Article 5 Ambush kills, heavy
-              vehicle takedowns, and every 4th loud kill sprout fresh sunflowers across the steppe!
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>10. UKRAINIAN RALLY FLAGS &amp; STRONGHOLDS</strong>
-            <p>
-              All 5 sector flagpoles start flying the Russian tricolor. Hold the perimeter (or
-              detonate Article 5 Ambush for a +55% surge) to replace each Russian flag with the
-              Ukrainian blue-and-gold banner, bloom sunflowers, drop a Pilsner keg, trigger Flannel
-              Fear, and gain +5% global damage. Fighting inside any liberated Rally Aura grants +25%
-              fire rate and +15% damage!
-            </p>
-          </div>
-          <div className="manual-step">
-            <strong>11. GHOST OF KYIV &amp; WINGED TRIDENTS</strong>
-            <p>
-              Draft the Ghost of Kyiv passive for periodic supersonic MiG-29 sorties (faster with
-              Article 5 Ambushes) plus a Last Stand emergency scramble below 25% HP or against
-              massive swarms—or grab rare glowing Winged Trident drops from supply caches and downed
-              armor. Each pass erases hostile fire, vaporizes standard foes, chunks bosses, vacuums
-              dog tags, leaves burning blue-gold contrails, and fuels an 8s Kyiv Morale speed &amp;
-              fire-rate surge!
-            </p>
-          </div>
+          {steps.map((step, idx) => (
+            <div
+              key={step.title}
+              className="manual-step"
+              data-testid={idx === 5 ? "manual-campaign-step" : undefined}
+            >
+              <strong>{step.title}</strong>
+              <p>
+                {"bodyUnlocked" in step
+                  ? hiddenUnlocked
+                    ? step.bodyUnlocked
+                    : step.bodyLocked
+                  : step.body}
+              </p>
+            </div>
+          ))}
         </div>
         <button className="back" onClick={onClose}>
-          CLOSE MANUAL
+          {pick(APP_UI_COPY.closeManual, locale)}
         </button>
       </div>
     </div>
@@ -1292,31 +1349,38 @@ function Manual({ hiddenUnlocked, onClose }: { hiddenUnlocked: boolean; onClose:
 
 function SettingsSheet({
   save,
+  locale,
   onMute,
   onShake,
+  onChangeLocale,
   onClose,
 }: {
   save: SaveData;
+  locale: Locale;
   onMute: () => void;
   onShake: () => void;
+  onChangeLocale: (next: Locale) => void;
   onClose: () => void;
 }) {
   return (
     <div className="sheet">
       <div className="sheet-card">
-        <h2>SETTINGS</h2>
+        <h2>{pick(APP_UI_COPY.settingsHeading, locale)}</h2>
+        <div className="settings-locale-row">
+          <span>{pick(APP_UI_COPY.languageLabel, locale)}</span>
+          <LocaleSwitcher locale={locale} onChange={onChangeLocale} variant="inline" />
+        </div>
         <div className="row-actions">
-          <button onClick={onMute}>{save.muted ? "UNMUTE" : "MUTE"}</button>
+          <button onClick={onMute}>
+            {pick(save.muted ? APP_UI_COPY.unmuteBtn : APP_UI_COPY.muteBtn, locale)}
+          </button>
           <button className="ghost" onClick={onShake}>
-            {save.shake ? "SHAKE ON" : "SHAKE OFF"}
+            {pick(save.shake ? APP_UI_COPY.shakeOnBtn : APP_UI_COPY.shakeOffBtn, locale)}
           </button>
         </div>
-        <p className="note settings-note">
-          Desktop: WASD/Arrows move, Space triggers flannel ambush, P or Esc pauses, and M toggles
-          audio. Phone: landscape only, left stick plus the flannel button.
-        </p>
+        <p className="note settings-note">{pick(APP_UI_COPY.settingsNote, locale)}</p>
         <button className="back" onClick={onClose}>
-          CLOSE (ESC)
+          {pick(APP_UI_COPY.closeEsc, locale)}
         </button>
       </div>
     </div>
@@ -1326,6 +1390,7 @@ function SettingsSheet({
 function PlayChrome({
   stats,
   save,
+  locale,
   offers,
   over,
   vanityResult,
@@ -1344,9 +1409,11 @@ function PlayChrome({
   onNextMission,
   onEndless,
   onMenu,
+  onChangeLocale,
 }: {
   stats: Stats | null;
   save: SaveData;
+  locale: Locale;
   offers: UpgradeOffer[] | null;
   over: RunResult | null;
   vanityResult: PostMissionVanityResult | null;
@@ -1365,19 +1432,14 @@ function PlayChrome({
   onNextMission: (nextId: MissionId) => void;
   onEndless?: () => void;
   onMenu: () => void;
+  onChangeLocale: (next: Locale) => void;
 }) {
   const [redButtonClicks, setRedButtonClicks] = useState(0);
   useEffect(() => {
     setRedButtonClicks(0);
   }, [over?.missionId, over?.victory, over?.time]);
 
-  const redButtonGagLines = [
-    "CVAK! ...NIC SE NESTALO. (SLOT NA BATERKY: 0/2 AA)",
-    "CVAK! STÁLE NIC. BATERKY (2x AA) NEJSOU SOUČÁSTÍ BALENÍ.",
-    "CVAK! +50 % ZASTRAŠOVÁNÍ AKTIVOVÁNO (POUZE PSYCHOLOGICKY).",
-    "CVAK! KREML HLÁSÍ: TLAČÍTKO PRACUJE PODLE HARMONOGRAMU!",
-    "CVAK! CHYBA 404: ODSTRAŠUJÍCÍ EFEKT NENALEZEN.",
-  ] as const;
+  const redButtonGagLines = pick(APP_UI_COPY.redButtonGagLines, locale);
 
   const hpPct = stats ? Math.max(0, Math.min(100, (stats.hp / stats.maxHp) * 100)) : 100;
   const xpPct = stats ? Math.max(0, Math.min(100, (stats.xp / stats.xpNeed) * 100)) : 0;
@@ -1419,16 +1481,20 @@ function PlayChrome({
           <div className="hud-cards-row">
             <div className={whoClass}>
               <div className="who-portrait-frame">
-                <img src={portrait} alt="General Pavel portrait" referrerPolicy="no-referrer" />
+                <img
+                  src={portrait}
+                  alt={pick(APP_UI_COPY.hudPortraitAlt, locale)}
+                  referrerPolicy="no-referrer"
+                />
               </div>
               <div className="who-meta">
                 <strong>FLANNEL STORM</strong>
                 <em>
                   {stats?.stealth
-                    ? "FLANNEL STEALTH"
+                    ? pick(APP_UI_COPY.hudStealthMode, locale)
                     : ambushHot
-                      ? "AMBUSH OVERDRIVE"
-                      : "GENERAL PAVEL"}
+                      ? pick(APP_UI_COPY.hudAmbushMode, locale)
+                      : pick(APP_UI_COPY.hudGeneralPavel, locale)}
                 </em>
               </div>
             </div>
@@ -1448,14 +1514,16 @@ function PlayChrome({
                 <div className="track">
                   <i className="fill-xp" style={{ width: `${xpPct}%` }} />
                 </div>
-                <b>LV {stats?.level ?? 1}</b>
+                <b>
+                  {pick(APP_UI_COPY.lvShort, locale)} {stats?.level ?? 1}
+                </b>
               </div>
               {stats &&
-              (getMissionDef(stats.missionId).objectiveKind === "catherine" ||
+              (getMissionDef(stats.missionId, locale).objectiveKind === "catherine" ||
                 (stats.resistanceShield ?? 0) > 0 ||
                 (stats.sunflowerSeeds ?? 0) > 0) ? (
                 <div className="bar-line shield-bar-line" data-testid="resistance-shield-hud">
-                  <span>ŠTÍT</span>
+                  <span>{pick(APP_UI_COPY.hudShield, locale)}</span>
                   <div className="shield-pips">
                     {Array.from({ length: stats.resistanceShieldMax ?? 2 }, (_, idx) => (
                       <i
@@ -1477,52 +1545,58 @@ function PlayChrome({
 
             <div className="hud-card meter mission-card" data-testid="mission-objective-card">
               <span>
-                {stats?.endless ? "ENDLESS" : `M${stats?.missionId ?? 1}`} ·{" "}
-                <i className="hud-lbl-full">WAVE </i>
-                <i className="hud-lbl-short">W</i>
+                {stats?.endless
+                  ? pick(APP_UI_COPY.hudEndless, locale)
+                  : `M${stats?.missionId ?? 1}`}{" "}
+                · <i className="hud-lbl-full">{pick(APP_UI_COPY.hudWaveFull, locale)}</i>
+                <i className="hud-lbl-short">{pick(APP_UI_COPY.hudWaveShort, locale)}</i>
                 {stats?.wave ?? 1} · {formatTime(stats?.time ?? 0)}
               </span>
               <b data-testid="mission-progress">
                 {stats?.endless
-                  ? "PATROL SURVIVAL"
-                  : `${stats?.missionObjectiveLabel ?? "GENERALS"} ${stats?.missionProgress ?? 0}/${stats?.missionTarget ?? 3}`}
+                  ? pick(APP_UI_COPY.hudPatrolSurvival, locale)
+                  : `${stats?.missionObjectiveLabel ?? getMissionDef(stats?.missionId ?? 1, locale).objectiveLabel} ${stats?.missionProgress ?? 0}/${stats?.missionTarget ?? 3}`}
               </b>
               <span className={stats?.activeBoss ? "boss-cue" : "mission-cue"}>
                 {stats?.activeBoss ? (
                   <>
                     <AlertTriangle className="hud-inline-svg" />{" "}
                     {stats.activeBoss.kind === "general"
-                      ? "GEN ACTIVE!"
+                      ? pick(APP_UI_COPY.hudBossActive.general, locale)
                       : stats.activeBoss.kind === "mech"
-                        ? "MECH BOSS!"
+                        ? pick(APP_UI_COPY.hudBossActive.mech, locale)
                         : stats.activeBoss.kind === "volokov"
-                          ? "★ КАТЮША!"
+                          ? pick(APP_UI_COPY.hudBossActive.volokov, locale)
                           : stats.activeBoss.kind === "babayaga"
                             ? stats.activeBoss.babaStage === "hut_mech"
-                              ? "★ IZBUSHKA!"
-                              : "★ BABA YAGA!"
+                              ? pick(APP_UI_COPY.hudBossActive.babayagaHut, locale)
+                              : pick(APP_UI_COPY.hudBossActive.babayaga, locale)
                             : stats.activeBoss.kind === "catherine"
-                              ? "★ CARS-BOT!"
+                              ? pick(APP_UI_COPY.hudBossActive.catherine, locale)
                               : stats.activeBoss.kind === "kadyrov"
-                                ? "★ KADYROV!"
+                                ? pick(APP_UI_COPY.hudBossActive.kadyrov, locale)
                                 : stats.activeBoss.kind === "balloon_tank"
                                   ? stats.activeBoss.balloonTankSurrendering
-                                    ? "★ SURRENDER!"
-                                    : "★ TSAR-TANK!"
+                                    ? pick(APP_UI_COPY.hudBossActive.balloonSurrender, locale)
+                                    : pick(APP_UI_COPY.hudBossActive.balloon, locale)
                                   : stats.activeBoss.kind === "vladimir"
-                                    ? "★ VLADIMÍR!"
-                                    : "BOSS!"}
+                                    ? pick(APP_UI_COPY.hudBossActive.vladimir, locale)
+                                    : pick(APP_UI_COPY.hudBossActive.default, locale)}
                   </>
                 ) : stats?.nextBoss !== null && stats?.nextBoss !== undefined ? (
                   <>
                     <i className="hud-lbl-full">
-                      {stats.nextBossLabel ?? (stats.endless ? "NEXT BOSS" : "NEXT TARGET")}{" "}
+                      {stats.nextBossLabel ??
+                        pick(
+                          stats.endless ? APP_UI_COPY.hudNextBoss : APP_UI_COPY.hudNextTarget,
+                          locale,
+                        )}{" "}
                     </i>
-                    <i className="hud-lbl-short">NEXT </i>
+                    <i className="hud-lbl-short">{pick(APP_UI_COPY.hudNextShort, locale)}</i>
                     {formatTime(stats.nextBoss)}
                   </>
                 ) : (
-                  (stats?.nextBossLabel ?? "FINAL TARGET")
+                  (stats?.nextBossLabel ?? pick(APP_UI_COPY.hudFinalTarget, locale))
                 )}
               </span>
             </div>
@@ -1531,27 +1605,27 @@ function PlayChrome({
               data-testid="rally-flags-card"
             >
               <span>
-                <i className="hud-lbl-full">FLAGS </i>
-                <i className="hud-lbl-short">FLG </i>
+                <i className="hud-lbl-full">{pick(APP_UI_COPY.hudFlagsFull, locale)}</i>
+                <i className="hud-lbl-short">{pick(APP_UI_COPY.hudFlagsShort, locale)}</i>
                 {stats?.liberatedFlags ?? 0}/{stats?.totalFlags ?? 5}
               </span>
               <b>
                 {stats?.inRallyAura
-                  ? "RALLY"
-                  : `+${Math.max(0, (stats?.liberatedFlags ?? 0) * 5)}% DMG`}
+                  ? pick(APP_UI_COPY.hudRally, locale)
+                  : `+${Math.max(0, (stats?.liberatedFlags ?? 0) * 5)}% ${pick(APP_UI_COPY.hudDmgSuffix, locale)}`}
               </b>
               {stats?.inRallyAura ? (
-                <span className="rally-buff-sub">+25% ROF / +15% DMG</span>
+                <span className="rally-buff-sub">{pick(APP_UI_COPY.hudRallyBuff, locale)}</span>
               ) : null}
             </div>
             <div className="hud-card meter kills-card">
-              <span>KILLS</span>
+              <span>{pick(APP_UI_COPY.hudKills, locale)}</span>
               <b>{stats?.kills ?? 0}</b>
             </div>
             <div className="hud-card meter battery-card">
               <span>
-                <i className="hud-lbl-full">STEALTH BATTERY</i>
-                <i className="hud-lbl-short">BATTERY</i>
+                <i className="hud-lbl-full">{pick(APP_UI_COPY.hudBatteryFull, locale)}</i>
+                <i className="hud-lbl-short">{pick(APP_UI_COPY.hudBatteryShort, locale)}</i>
               </span>
               <div className="track">
                 <i className="fill-bat" style={{ width: `${batPct}%` }} />
@@ -1565,8 +1639,8 @@ function PlayChrome({
               className={`hud-card meter a5-card ${stats?.overcharge && stats.overcharge > 0 ? "article5-active" : ""}`}
             >
               <span>
-                <i className="hud-lbl-full">ARTICLE 5</i>
-                <i className="hud-lbl-short">ART. 5</i>
+                <i className="hud-lbl-full">{pick(APP_UI_COPY.hudArticle5Full, locale)}</i>
+                <i className="hud-lbl-short">{pick(APP_UI_COPY.hudArticle5Short, locale)}</i>
               </span>
               <div className="track">
                 <i className="fill-ov" style={{ width: `${overPct}%` }} />
@@ -1582,8 +1656,11 @@ function PlayChrome({
                 e.currentTarget.blur();
                 onMute();
               }}
-              aria-label={save.muted ? "Unmute (M)" : "Mute (M)"}
-              title={save.muted ? "Unmute audio (M)" : "Mute audio (M)"}
+              aria-label={pick(
+                save.muted ? APP_UI_COPY.hudUnmuteAria : APP_UI_COPY.hudMuteAria,
+                locale,
+              )}
+              title={pick(save.muted ? APP_UI_COPY.hudUnmuteAria : APP_UI_COPY.hudMuteAria, locale)}
               aria-keyshortcuts="M"
             >
               {save.muted ? <VolumeX /> : <Volume2 />}
@@ -1596,8 +1673,11 @@ function PlayChrome({
                 if (paused) onResume();
                 else onPause();
               }}
-              aria-label={paused ? "Resume (P / Esc)" : "Pause (P / Esc)"}
-              title={paused ? "Resume mission (P / Esc)" : "Pause mission (P / Esc)"}
+              aria-label={pick(
+                paused ? APP_UI_COPY.hudResumeAria : APP_UI_COPY.hudPauseAria,
+                locale,
+              )}
+              title={pick(paused ? APP_UI_COPY.hudResumeAria : APP_UI_COPY.hudPauseAria, locale)}
               aria-keyshortcuts="P Escape"
             >
               {paused ? <Play /> : <Pause />}
@@ -1610,8 +1690,11 @@ function PlayChrome({
         !stats.activeBoss.vladimirEscaping ? (
           <div className="vladimir-three-day-plaque" data-testid="vladimir-three-day-banner">
             <div className="three-day-plaque-head">
-              <span className="three-day-kicker">★ SPECIÁLNÍ OPERACE ★</span>
-              <strong>{stats.activeBoss.vladimirThreeDayLabel ?? "ZBÝVÁ: 3 DNY"}</strong>
+              <span className="three-day-kicker">{pick(APP_UI_COPY.hudSpecOpKicker, locale)}</span>
+              <strong>
+                {stats.activeBoss.vladimirThreeDayLabel ??
+                  pick(APP_UI_COPY.hudSpecOpDefault, locale)}
+              </strong>
             </div>
             <div className="three-day-track">
               <i
@@ -1656,29 +1739,37 @@ function PlayChrome({
                 <Flame className="combo-fire-svg" />
                 <span className="combo-tag">
                   {stats.combo >= 100
-                    ? "NUCLEAR"
+                    ? pick(APP_UI_COPY.hudComboLabels.nuclear, locale)
                     : stats.combo >= 50
-                      ? "HOLY FLANNEL"
+                      ? pick(APP_UI_COPY.hudComboLabels.holy, locale)
                       : stats.combo >= 25
-                        ? "UNSTOPPABLE"
+                        ? pick(APP_UI_COPY.hudComboLabels.unstoppable, locale)
                         : stats.combo >= 10
-                          ? "RAMPAGE"
-                          : "STREAK"}
+                          ? pick(APP_UI_COPY.hudComboLabels.rampage, locale)
+                          : pick(APP_UI_COPY.hudComboLabels.streak, locale)}
                 </span>
-                <b>{stats.combo} KILLS</b>
+                <b>
+                  {interpolate(pick(APP_UI_COPY.hudComboLabels.kills, locale), {
+                    n: stats.combo,
+                  })}
+                </b>
               </div>
             ) : null}
 
             {(stats.panickedCount ?? 0) > 0 ? (
               <div className="hud-card fear-badge" data-testid="fear-badge">
-                <span>FEAR</span>
-                <b>{stats.panickedCount} ROUTED</b>
+                <span>{pick(APP_UI_COPY.hudFear, locale)}</span>
+                <b>
+                  {interpolate(pick(APP_UI_COPY.hudRouted, locale), {
+                    n: stats.panickedCount ?? 0,
+                  })}
+                </b>
               </div>
             ) : null}
 
             {(stats.brainRotT ?? 0) > 0 ? (
               <div className="hud-card brainrot-badge" data-testid="brainrot-badge">
-                <span>DON! OBRÁCENÉ OVL.</span>
+                <span>{pick(APP_UI_COPY.hudBrainRot, locale)}</span>
                 <b>{(stats.brainRotT ?? 0).toFixed(1)}s</b>
               </div>
             ) : null}
@@ -1687,37 +1778,45 @@ function PlayChrome({
               <div className="hud-card smoke-badge" data-testid="smoke-badge">
                 <span>
                   {stats.activeBoss?.kind === "kadyrov"
-                    ? "TIKTOK SELFIE BLESK"
-                    : "НУ, ПОГОДИ! SMOKE"}
+                    ? pick(APP_UI_COPY.hudSelfieFlash, locale)
+                    : pick(APP_UI_COPY.hudVolokovSmoke, locale)}
                 </span>
-                <b>{Math.round((stats.smokeBlind ?? 0) * 100)}% · A5 CLEARS</b>
+                <b>
+                  {interpolate(pick(APP_UI_COPY.hudClearsA5, locale), {
+                    pct: Math.round((stats.smokeBlind ?? 0) * 100),
+                  })}
+                </b>
               </div>
             ) : null}
 
             {(stats.activeMazeTrees ?? 0) > 0 ? (
               <div className="hud-card maze-badge" data-testid="maze-badge">
-                <span>MAZE</span>
-                <b>{stats.activeMazeTrees} TREES · A5</b>
+                <span>{pick(APP_UI_COPY.hudMaze, locale)}</span>
+                <b>
+                  {interpolate(pick(APP_UI_COPY.hudMazeTrees, locale), {
+                    n: stats.activeMazeTrees ?? 0,
+                  })}
+                </b>
               </div>
             ) : null}
 
             {stats.cyberTractorActive ? (
               <div className="hud-card tractor-badge" data-testid="tractor-badge">
-                <span>KYBER-TRAKTOR</span>
-                <b>-60% BOSS SPD</b>
+                <span>{pick(APP_UI_COPY.hudCyberTractor, locale)}</span>
+                <b>{pick(APP_UI_COPY.hudBossSpd, locale)}</b>
               </div>
             ) : null}
 
             {stats.inSunflower ? (
               <div className="hud-card sunflower-badge" data-testid="sunflower-badge">
-                <span>SUNFLOWER</span>
-                <b>-30% DRAIN / +25% A5</b>
+                <span>{pick(APP_UI_COPY.hudSunflower, locale)}</span>
+                <b>{pick(APP_UI_COPY.hudSunflowerBuff, locale)}</b>
               </div>
             ) : null}
 
             {stats.capturingFlagName ? (
               <div className="hud-card meter rally-cap-card" data-testid="rally-capture-badge">
-                <span>FLAG</span>
+                <span>{pick(APP_UI_COPY.hudFlag, locale)}</span>
                 <div className="track mini-track">
                   <i className="fill-rally" style={{ width: `${stats.capturingFlagPct ?? 0}%` }} />
                 </div>
@@ -1728,7 +1827,7 @@ function PlayChrome({
             {stats.beerRage > 0 ? (
               <div className="hud-card meter rage-card">
                 <span className="hud-icon-label">
-                  <Beer className="hud-inline-svg" /> RAGE
+                  <Beer className="hud-inline-svg" /> {pick(APP_UI_COPY.hudRage, locale)}
                 </span>
                 <div className="track mini-track">
                   <i
@@ -1748,18 +1847,20 @@ function PlayChrome({
                 className={`hud-card ghost-sortie-badge ${stats.ghostPhase && stats.ghostPhase !== "idle" ? "inbound" : ""}`}
                 data-testid="ghost-sortie-badge"
               >
-                <span>GHOST OF KYIV</span>
+                <span>{pick(APP_UI_COPY.hudGhostName, locale)}</span>
                 <b>
                   {stats.ghostPhase && stats.ghostPhase !== "idle"
-                    ? "INBOUND!"
-                    : `SORTIE ${Math.ceil(stats.ghostCooldown ?? 0)}s${stats.ghostEmergencyReady ? " · READY" : ""}`}
+                    ? pick(APP_UI_COPY.hudInbound, locale)
+                    : `${interpolate(pick(APP_UI_COPY.hudSortieCd, locale), {
+                        sec: Math.ceil(stats.ghostCooldown ?? 0),
+                      })}${stats.ghostEmergencyReady ? pick(APP_UI_COPY.hudReadySuffix, locale) : ""}`}
                 </b>
               </div>
             ) : null}
 
             {(stats.ghostMoraleT ?? 0) > 0 ? (
               <div className="hud-card meter ghost-morale-card" data-testid="ghost-morale-badge">
-                <span>KYIV MORALE</span>
+                <span>{pick(APP_UI_COPY.hudKyivMorale, locale)}</span>
                 <div className="track mini-track">
                   <i
                     className="fill-ghost-morale"
@@ -1788,11 +1889,11 @@ function PlayChrome({
           >
             {stats.activeBoss.kind === "catherine" ? (
               <div className="catherine-ornate-crest" aria-hidden="true">
-                * IMPERIÁLNÍ ROCOCO AUTOMATON · CARS-BOT 3000 *
+                {pick(APP_UI_COPY.bossCrestCatherine, locale)}
               </div>
             ) : stats.activeBoss.kind === "kadyrov" ? (
               <div className="kadyrov-ornate-crest" aria-hidden="true">
-                ★ NIČITEL SEMAFORŮ · RING-LIGHT LIVE STREAM (DON!) ★
+                {pick(APP_UI_COPY.bossCrestKadyrov, locale)}
               </div>
             ) : stats.activeBoss.kind === "balloon_tank" ? (
               <div className="balloon-tank-ornate-crest" aria-hidden="true">
@@ -1801,7 +1902,7 @@ function PlayChrome({
               </div>
             ) : stats.activeBoss.kind === "vladimir" ? (
               <div className="vladimir-ornate-crest" aria-hidden="true">
-                ★ ZLATÝ MRAMOROVÝ SÁL · FINÁLNÍ BOSS KAMPANĚ ★
+                {pick(APP_UI_COPY.bossCrestVladimir, locale)}
               </div>
             ) : null}
             <div className="boss-title">
@@ -1873,7 +1974,9 @@ function PlayChrome({
                 <span>
                   {stats.activeBoss.name}
                   {(stats.activeBoss.extraCount ?? 0) > 0
-                    ? ` (+${stats.activeBoss.extraCount} MORE)`
+                    ? interpolate(pick(APP_UI_COPY.bossExtraMore, locale), {
+                        count: stats.activeBoss.extraCount ?? 0,
+                      })
                     : ""}
                 </span>
               </span>
@@ -1881,7 +1984,7 @@ function PlayChrome({
                 {stats.activeBoss.kind === "balloon_tank" &&
                 stats.activeBoss.balloonTankStage === "inflated"
                   ? "999,999* HP"
-                  : `${stats.activeBoss.hp.toLocaleString()} / ${stats.activeBoss.maxHp.toLocaleString()} HP`}
+                  : `${formatNumber(locale, stats.activeBoss.hp)} / ${formatNumber(locale, stats.activeBoss.maxHp)} HP`}
               </b>
             </div>
             <div className="boss-track">
@@ -1942,52 +2045,67 @@ function PlayChrome({
             {stats.activeBoss.kind === "vladimir" ? (
               <div className="catherine-phase-row" data-testid="vladimir-phase-row">
                 <span className="catherine-phase-label">
-                  {stats.activeBoss.vladimirPhaseLabel ?? "FÁZE I · NEKONEČNÝ STŮL A ČERVENÉ LINIE"}
+                  {stats.activeBoss.vladimirPhaseLabel ??
+                    getVladimirPhaseLabel(stats.activeBoss.vladimirPhase ?? 1, locale)}
                 </span>
                 <span className="catherine-status-tags">
                   {stats.activeBoss.vladimirEscaping ? (
-                    <em className="tag-surrender">★ TAKTICKÝ PŘESUN!</em>
+                    <em className="tag-surrender">
+                      {pick(APP_UI_COPY.vladimirRetreatTag, locale)}
+                    </em>
                   ) : stats.activeBoss.vladimirPhase === 1 ? (
                     <em className="tag-gears">
-                      PRAČKY ŠTÍT: {stats.activeBoss.vladimirWashersActive ?? 0}/3
+                      {interpolate(pick(APP_UI_COPY.vladimirWashersTag, locale), {
+                        n: stats.activeBoss.vladimirWashersActive ?? 0,
+                      })}
                     </em>
                   ) : stats.activeBoss.vladimirPhase === 2 ? (
                     <>
                       <em className="tag-three-day" data-testid="vladimir-three-day">
-                        {stats.activeBoss.vladimirThreeDayLabel ?? "ZBÝVÁ: 3 DNY"}
+                        {stats.activeBoss.vladimirThreeDayLabel ??
+                          pick(APP_UI_COPY.hudSpecOpDefault, locale)}
                       </em>
                       {stats.activeBoss.vladimirTractorIncoming ? (
-                        <em className="tag-tractor">★ TRAKTOR NA CESTĚ!</em>
+                        <em className="tag-tractor">
+                          {pick(APP_UI_COPY.vladimirTractorTag, locale)}
+                        </em>
                       ) : null}
                     </>
                   ) : (
                     <>
                       <em className="tag-holo">
-                        DVOJNÍCI: {stats.activeBoss.vladimirClonesAlive ?? 0}
+                        {interpolate(pick(APP_UI_COPY.vladimirDoublesTag, locale), {
+                          n: stats.activeBoss.vladimirClonesAlive ?? 0,
+                        })}
                       </em>
                       {(stats.vladimirOpenWindows ?? 0) > 0 ? (
-                        <em className="tag-stun">OTEVŘENÁ OKNA: {stats.vladimirOpenWindows}</em>
+                        <em className="tag-stun">
+                          {interpolate(pick(APP_UI_COPY.vladimirWindowsTag, locale), {
+                            n: stats.vladimirOpenWindows ?? 0,
+                          })}
+                        </em>
                       ) : null}
                     </>
                   )}
                   {stats.activeBoss.staggered && !stats.activeBoss.vladimirEscaping ? (
-                    <em className="tag-stun">OMRÁČEN! +55% DMG</em>
+                    <em className="tag-stun">{pick(APP_UI_COPY.vladimirStunnedTag, locale)}</em>
                   ) : null}
                 </span>
               </div>
             ) : stats.activeBoss.kind === "catherine" ? (
               <div className="catherine-phase-row" data-testid="catherine-phase-row">
                 <span className="catherine-phase-label">
-                  {stats.activeBoss.catherinePhaseLabel ?? "FÁZE I · DEFENZIVNÍ IMPERIÁLNÍ VAL"}
+                  {stats.activeBoss.catherinePhaseLabel ??
+                    getCatherinePhaseLabel(stats.activeBoss.catherinePhase ?? "phase1", locale)}
                 </span>
                 <span className="catherine-status-tags">
                   {stats.activeBoss.staggered ? (
-                    <em className="tag-stun">★ OMRÁČENA (STUN!)</em>
+                    <em className="tag-stun">{pick(APP_UI_COPY.catherineStunTag, locale)}</em>
                   ) : stats.activeBoss.catherineGearsExposed ? (
-                    <em className="tag-gears">★ OZUBENÍ ODHALENO — CRIT!</em>
+                    <em className="tag-gears">{pick(APP_UI_COPY.catherineGearsTag, locale)}</em>
                   ) : null}
                   {stats.activeBoss.catherineTractorSlowed ? (
-                    <em className="tag-tractor">KYBER-TRAKTOR -60%</em>
+                    <em className="tag-tractor">{pick(APP_UI_COPY.catherineTractorTag, locale)}</em>
                   ) : null}
                 </span>
               </div>
@@ -1995,28 +2113,32 @@ function PlayChrome({
               <div className="catherine-phase-row" data-testid="kadyrov-phase-row">
                 <span className="catherine-phase-label">
                   {stats.activeBoss.kadyrovPhaseLabel ??
-                    "FÁZE I · TIKTOKOVÁ OFENZÍVA (NIČITEL SEMAFORŮ)"}
+                    getKadyrovPhaseLabel(stats.activeBoss.kadyrovPhase ?? "phase1", locale)}
                 </span>
                 <span className="catherine-status-tags">
                   {(stats.activeBoss.kadyrovEgoShield ?? 0) > 0 ? (
                     <em className="tag-ego">
-                      EGO ŠTÍT ×{stats.activeBoss.kadyrovEgoShield} (1 HIT!)
+                      {interpolate(pick(APP_UI_COPY.kadyrovEgoTag, locale), {
+                        n: stats.activeBoss.kadyrovEgoShield ?? 0,
+                      })}
                     </em>
                   ) : null}
                   {(stats.activeBoss.kadyrovBonusMedals ?? 0) > 0 ? (
                     <em className="tag-tractor">
-                      +{stats.activeBoss.kadyrovBonusMedals} ŘÁDŮ (+
-                      {(stats.activeBoss.kadyrovBonusMedals ?? 0) * 10}% HITBOX)
+                      {interpolate(pick(APP_UI_COPY.kadyrovMedalsTag, locale), {
+                        n: stats.activeBoss.kadyrovBonusMedals ?? 0,
+                        pct: (stats.activeBoss.kadyrovBonusMedals ?? 0) * 10,
+                      })}
                     </em>
                   ) : null}
                   {stats.activeBoss.kadyrovCybertruckTrapped ? (
-                    <em className="tag-stun">DEAKTIVOVÁNO VÝROBCEM (+65% DPS)</em>
+                    <em className="tag-stun">{pick(APP_UI_COPY.kadyrovDisabledTag, locale)}</em>
                   ) : stats.activeBoss.kadyrovPradaSlip ? (
-                    <em className="tag-stun">PRADA UKLOUZNUTÍ (-5% HP)</em>
+                    <em className="tag-stun">{pick(APP_UI_COPY.kadyrovPradaTag, locale)}</em>
                   ) : stats.activeBoss.kadyrovStrategicRetreat ? (
-                    <em className="tag-gears">STRATEGICKÝ ÚSTUP!</em>
+                    <em className="tag-gears">{pick(APP_UI_COPY.kadyrovRetreatTag, locale)}</em>
                   ) : stats.activeBoss.kadyrovHologramActive ? (
-                    <em className="tag-holo">ZELENÉ PLÁTNO · NAJDI ROSNĚFŤ!</em>
+                    <em className="tag-holo">{pick(APP_UI_COPY.kadyrovHoloTag, locale)}</em>
                   ) : null}
                 </span>
               </div>
@@ -2028,13 +2150,17 @@ function PlayChrome({
                 </span>
                 <span className="catherine-status-tags">
                   {stats.activeBoss.balloonTankSurrendering ? (
-                    <em className="tag-surrender">★ WHITE FLAG SURRENDER!</em>
+                    <em className="tag-surrender">
+                      {pick(APP_UI_COPY.balloonSurrenderTag, locale)}
+                    </em>
                   ) : (stats.activeBoss.balloonTankHitsTaken ?? 0) > 0 ? (
                     <em className="tag-stun">
-                      DEFLATING! ({stats.activeBoss.balloonTankHitsTaken} HITS)
+                      {interpolate(pick(APP_UI_COPY.balloonDeflatingTag, locale), {
+                        n: stats.activeBoss.balloonTankHitsTaken ?? 0,
+                      })}
                     </em>
                   ) : (
-                    <em className="tag-gears">OMEGA THREAT (?)</em>
+                    <em className="tag-gears">{pick(APP_UI_COPY.balloonThreatTag, locale)}</em>
                   )}
                 </span>
               </div>
@@ -2042,7 +2168,7 @@ function PlayChrome({
           </div>
         ) : null}
 
-        <LoadoutDock stats={stats} />
+        <LoadoutDock stats={stats} locale={locale} />
       </div>
       <Stick />
       <button
@@ -2072,17 +2198,19 @@ function PlayChrome({
         />
         <span className="flannel-label">
           {stats?.stealth
-            ? "ARTICLE 5!"
+            ? pick(APP_UI_COPY.flannelBtnAmbush, locale)
             : (stats?.stealthCd ?? 0) > 0
-              ? `REARM ${stats!.stealthCd.toFixed(1)}s`
-              : "FLANNEL"}
+              ? interpolate(pick(APP_UI_COPY.flannelBtnRearm, locale), {
+                  sec: stats!.stealthCd.toFixed(1),
+                })
+              : pick(APP_UI_COPY.flannelBtnReady, locale)}
         </span>
-        <kbd className="flannel-key">SPACE</kbd>
+        <kbd className="flannel-key">{pick(APP_UI_COPY.spaceKey, locale)}</kbd>
       </button>
 
       {offers ? (
         <div className="modal">
-          <h2>LEVEL UP - SELECT TACTICAL ARSENAL</h2>
+          <h2>{pick(APP_UI_COPY.levelUpHeading, locale)}</h2>
           <div className="choices">
             {offers.map((offer, index) => {
               const rarityClass =
@@ -2102,15 +2230,18 @@ function PlayChrome({
                     <span className="choice-rarity">
                       {offer.rarity === "legendary" ? (
                         <>
-                          <Zap className="hud-inline-svg" /> OVERCLOCKED
+                          <Zap className="hud-inline-svg" />{" "}
+                          {pick(APP_UI_COPY.rarityLegendary, locale)}
                         </>
                       ) : offer.rarity === "elite" ? (
                         <>
-                          <Star className="hud-inline-svg" /> ELITE
+                          <Star className="hud-inline-svg" />{" "}
+                          {pick(APP_UI_COPY.rarityElite, locale)}
                         </>
                       ) : (
                         <>
-                          <Shield className="hud-inline-svg" /> TACTICAL
+                          <Shield className="hud-inline-svg" />{" "}
+                          {pick(APP_UI_COPY.rarityTactical, locale)}
                         </>
                       )}
                     </span>
@@ -2130,14 +2261,18 @@ function PlayChrome({
                             verticalAlign: "middle",
                           }}
                         >
-                          COVERT
+                          {pick(APP_UI_COPY.covertBadge, locale)}
                         </span>
                       ) : null}
                     </b>
                   </div>
                   <p>
                     {offer.blurb} - {offer.detail}
-                    {offer.stealth ? ` [Stealth: ${offer.stealth}]` : ""}
+                    {offer.stealth
+                      ? interpolate(pick(APP_UI_COPY.stealthBracket, locale), {
+                          stealth: offer.stealth,
+                        })
+                      : ""}
                   </p>
                   <span className="pips">
                     {Array.from({ length: offer.maxRank }, (_, pip) => (
@@ -2155,7 +2290,8 @@ function PlayChrome({
               disabled={(stats?.rerolls ?? 0) <= 0}
               onClick={() => bus.emit("reroll-upgrade", null)}
             >
-              <Dices className="hud-inline-svg" /> TACTICAL REROLL ({stats?.rerolls ?? 0} REMAINING)
+              <Dices className="hud-inline-svg" />{" "}
+              {interpolate(pick(APP_UI_COPY.rerollBtn, locale), { n: stats?.rerolls ?? 0 })}
             </button>
           </div>
         </div>
@@ -2164,15 +2300,16 @@ function PlayChrome({
       {paused && !over && !offers ? (
         <div className="overlay-center">
           <div className="over-card">
-            <h2>HOLDING FIRE</h2>
-            <p className="note">
-              The front waits. WASD moves, Space triggers flannel ambush, P/Esc resumes, and M
-              mutes.
-            </p>
+            <h2>{pick(APP_UI_COPY.pauseHeading, locale)}</h2>
+            <p className="note">{pick(APP_UI_COPY.pauseNote, locale)}</p>
+            <div className="settings-locale-row">
+              <span>{pick(APP_UI_COPY.languageLabel, locale)}</span>
+              <LocaleSwitcher locale={locale} onChange={onChangeLocale} variant="inline" />
+            </div>
             <div className="row-actions">
-              <button onClick={onResume}>RESUME (P)</button>
+              <button onClick={onResume}>{pick(APP_UI_COPY.resumeBtn, locale)}</button>
               <button className="ghost" onClick={onMenu}>
-                ABORT TO BRIEFING
+                {pick(APP_UI_COPY.abortBtn, locale)}
               </button>
             </div>
           </div>
@@ -2190,37 +2327,39 @@ function PlayChrome({
 
       {over && (!ceremonyOpen || !vanityResult)
         ? (() => {
-            const overMission = getMissionDef(over.missionId);
+            const overMission = getMissionDef(over.missionId, locale);
+            const localizedChest = over.goldenChestItem ? getVladimirChestItem(locale) : null;
             if (fakeEndingPhase === "fake_victory") {
               return (
                 <div className="overlay-center">
                   <div className="over-card fake-victory" data-testid="fake-finale-card">
                     <div className="rank-badge fake-victory-badge">
-                      <Trophy className="hud-inline-svg" /> 4/4 ACT COMPLETE · SUPREME VICTORY!
+                      <Trophy className="hud-inline-svg" />{" "}
+                      {pick(APP_UI_COPY.fakeVictoryBadge, locale)}
                     </div>
-                    <h2>FINAL CAMPAIGN CLEARED!</h2>
-                    <p className="note">
-                      The Kremlin&apos;s hyped &quot;200-ton Armata Tsar-Tank&quot; crumpled like an
-                      AliExpress pool toy! Clearly the entire war is over and General Pavel can
-                      finally retire in flannel glory... right?
-                    </p>
+                    <h2>{pick(APP_UI_COPY.fakeVictoryTitle, locale)}</h2>
+                    <p className="note">{pick(APP_UI_COPY.fakeVictoryBody, locale)}</p>
                     <div className="over-grid">
                       <div className="stat">
                         <span>M4 · TSAR-TANK MK-9000</span>
-                        <b>1 / 1 DEFLATED</b>
+                        <b>{pick(APP_UI_COPY.fakeVictoryDeflated, locale)}</b>
                       </div>
                       <div className="stat">
-                        <span>CAMPAIGN PROGRESS</span>
-                        <b>4 / 4 CLEARED</b>
+                        <span>{pick(APP_UI_COPY.fakeVictoryProgress, locale)}</span>
+                        <b>{pick(APP_UI_COPY.fakeVictoryCleared4, locale)}</b>
                       </div>
                       <div className="stat">
-                        <span>TIME</span>
+                        <span>{pick(APP_UI_COPY.timeLabel, locale)}</span>
                         <b>{formatTime(over.time)}</b>
                       </div>
                       <div className="stat">
-                        <span>DOG TAGS / VANITY</span>
+                        <span>{pick(APP_UI_COPY.dogTagsVanity, locale)}</span>
                         <b>
-                          {over.dogTags ?? 0} TAGS · LV.{save.vanity?.vanityLevel ?? 1}
+                          {interpolate(pick(APP_UI_COPY.tagsCount, locale), {
+                            n: over.dogTags ?? 0,
+                          })}{" "}
+                          · {pick(APP_UI_COPY.lvShort, locale)}
+                          {save.vanity?.vanityLevel ?? 1}
                         </b>
                       </div>
                     </div>
@@ -2231,7 +2370,7 @@ function PlayChrome({
                         data-testid="claim-fake-victory-btn"
                         onClick={onClaimFakeVictory}
                       >
-                        CLAIM FINAL VICTORY
+                        {pick(APP_UI_COPY.claimFakeVictoryBtn, locale)}
                       </button>
                     </div>
                   </div>
@@ -2240,22 +2379,27 @@ function PlayChrome({
             }
 
             if (fakeEndingPhase === "twist_revealed") {
-              const actTwoMissions = MISSIONS.slice(ACT_ONE_MISSION_COUNT);
+              const actTwoMissions = MISSIONS.slice(ACT_ONE_MISSION_COUNT).map((m) =>
+                getMissionDef(m.id, locale),
+              );
               return (
                 <div className="overlay-center">
                   <div className="over-card plot-twist" data-testid="plot-twist-card">
                     <div className="rank-badge plot-twist-badge">
-                      <Radio className="hud-inline-svg" /> INTERCEPTED BUNKER TRANSMISSION · PLOT
-                      TWIST!
+                      <Radio className="hud-inline-svg" />{" "}
+                      {pick(APP_UI_COPY.plotTwistBadge, locale)}
                     </div>
                     <h2>
-                      THAT WAS A $19 POOL FLOAT! <span className="twist-nowrap">MISSIONS 5–10</span>{" "}
-                      UNLOCKED!
+                      {pick(APP_UI_COPY.plotTwistTitlePre, locale)}
+                      <span className="twist-nowrap">
+                        {pick(APP_UI_COPY.plotTwistTitleSpan, locale)}
+                      </span>
+                      {pick(APP_UI_COPY.plotTwistTitlePost, locale)}
                     </h2>
                     <p className="note">
-                      Putin Body Double #7 waved a white flag from a PVC balloon while 6 real
-                      Kremlin bosses launched behind him! Your campaign map just expanded from 4 to
-                      10 liberation sectors ({save.completedMissions.length}/10 CLEARED).
+                      {interpolate(pick(APP_UI_COPY.plotTwistBody, locale), {
+                        done: save.completedMissions.length,
+                      })}
                     </p>
                     <div className="twist-intel-list" data-testid="twist-intel-list">
                       {actTwoMissions.map((m) => (
@@ -2274,15 +2418,15 @@ function PlayChrome({
                         data-testid="twist-next-mission-btn"
                         onClick={() => onNextMission(5)}
                       >
-                        NEXT MISSION (M5)
+                        {pick(APP_UI_COPY.nextMissionM5, locale)}
                       </button>
                       {over.victory && onEndless ? (
                         <button type="button" className="btn-endless" onClick={onEndless}>
-                          CONTINUE PATROL (ENDLESS)
+                          {pick(APP_UI_COPY.continueEndlessBtn, locale)}
                         </button>
                       ) : null}
                       <button type="button" onClick={onAgain}>
-                        DEPLOY AGAIN
+                        {pick(APP_UI_COPY.deployAgainBtn, locale)}
                       </button>
                       <button
                         type="button"
@@ -2290,7 +2434,7 @@ function PlayChrome({
                         data-testid="twist-briefing-btn"
                         onClick={onMenu}
                       >
-                        BRIEFING
+                        {pick(APP_UI_COPY.briefingBtn, locale)}
                       </button>
                     </div>
                   </div>
@@ -2298,7 +2442,7 @@ function PlayChrome({
               );
             }
 
-            const visibleCount = getVisibleMissions(save.completedMissions).length;
+            const visibleCount = getVisibleMissions(save.completedMissions, locale).length;
             const hasNextMission = Boolean(over.victory && overMission.id < visibleCount);
             const nextMissionId = Math.min(visibleCount, overMission.id + 1) as MissionId;
             return (
@@ -2306,21 +2450,33 @@ function PlayChrome({
                 <div className="over-card">
                   <div className="rank-badge">
                     <Award className="hud-inline-svg" />{" "}
-                    {over.rankTitle || (over.victory ? "HERO OF UKRAINE" : "FRONT-LINE WARRIOR")}
+                    {over.rankTitle ||
+                      pick(
+                        over.victory ? APP_UI_COPY.rankHeroDefault : APP_UI_COPY.rankWarriorDefault,
+                        locale,
+                      )}
                   </div>
-                  <h2>{over.victory ? overMission.victoryTitle : "PAVEL IS DOWN"}</h2>
+                  <h2>
+                    {over.victory
+                      ? overMission.victoryTitle
+                      : pick(APP_UI_COPY.pavelDownTitle, locale)}
+                  </h2>
                   <p className="note">
                     {over.victory
                       ? overMission.victoryNote
                       : over.endlessContinuation
-                        ? `Mission ${overMission.id} cleared — General Pavel finally fell in Endless Patrol.`
-                        : "The washing machine outlasted the general. Barely."}
+                        ? interpolate(pick(APP_UI_COPY.pavelDownEndlessNote, locale), {
+                            id: overMission.id,
+                          })
+                        : pick(APP_UI_COPY.pavelDownNote, locale)}
                   </p>
-                  {over.victory && over.goldenChestItem ? (
+                  {over.victory && localizedChest ? (
                     <div className="golden-chest-trophy" data-testid="golden-chest-trophy">
-                      <span className="chest-trophy-kicker">★ ZLATÁ TRUHLA OTEVŘENA ★</span>
-                      <strong>{over.goldenChestItem.name}</strong>
-                      <em>{over.goldenChestItem.effect}</em>
+                      <span className="chest-trophy-kicker">
+                        {pick(APP_UI_COPY.goldenChestOpened, locale)}
+                      </span>
+                      <strong>{localizedChest.name}</strong>
+                      <em>{localizedChest.effect}</em>
                       <div className="red-button-gag-row">
                         <button
                           type="button"
@@ -2332,9 +2488,11 @@ function PlayChrome({
                             setRedButtonClicks((c) => c + 1);
                           }}
                         >
-                          [ STISKNOUT ČERVENÉ TLAČÍTKO ]
+                          {pick(APP_UI_COPY.pressRedButton, locale)}
                         </button>
-                        <span className="red-button-battery">[BATERKY: 0/2 AA]</span>
+                        <span className="red-button-battery">
+                          {pick(APP_UI_COPY.batteriesMissing, locale)}
+                        </span>
                       </div>
                       {redButtonClicks > 0 ? (
                         <div className="red-button-gag-log" data-testid="red-button-gag-log">
@@ -2347,7 +2505,9 @@ function PlayChrome({
                     <div className="stat">
                       <span>
                         {over.endlessContinuation
-                          ? `M${overMission.id} CLEARED · ENDLESS`
+                          ? interpolate(pick(APP_UI_COPY.clearedEndlessStat, locale), {
+                              id: overMission.id,
+                            })
                           : `M${overMission.id} · ${over.missionObjectiveLabel ?? overMission.objectiveLabel}`}
                       </span>
                       <b>
@@ -2356,27 +2516,37 @@ function PlayChrome({
                       </b>
                     </div>
                     <div className="stat">
-                      <span>TIME</span>
+                      <span>{pick(APP_UI_COPY.timeLabel, locale)}</span>
                       <b>{formatTime(over.time)}</b>
                     </div>
                     <div className="stat">
-                      <span>KILLS</span>
+                      <span>{pick(APP_UI_COPY.killsLabel, locale)}</span>
                       <b>{over.kills}</b>
                     </div>
                     <div className="stat">
-                      <span>MAX COMBO</span>
-                      <b>{over.maxCombo || 0} STREAK</b>
+                      <span>{pick(APP_UI_COPY.maxComboLabel, locale)}</span>
+                      <b>
+                        {interpolate(pick(APP_UI_COPY.streakLabel, locale), {
+                          n: over.maxCombo || 0,
+                        })}
+                      </b>
                     </div>
                     <div className="stat">
-                      <span>COMBAT LV. / WAVE</span>
+                      <span>{pick(APP_UI_COPY.combatLvWave, locale)}</span>
                       <b>
-                        LV.{over.level} · W{over.wave}
+                        {pick(APP_UI_COPY.lvShort, locale)}
+                        {over.level} · {pick(APP_UI_COPY.hudWaveShort, locale)}
+                        {over.wave}
                       </b>
                     </div>
                     <div className="stat" data-testid="debrief-vanity-stat">
-                      <span>DOG TAGS / VANITY</span>
+                      <span>{pick(APP_UI_COPY.dogTagsVanity, locale)}</span>
                       <b>
-                        {over.dogTags ?? 0} TAGS · LV.{save.vanity?.vanityLevel ?? 1}
+                        {interpolate(pick(APP_UI_COPY.tagsCount, locale), {
+                          n: over.dogTags ?? 0,
+                        })}{" "}
+                        · {pick(APP_UI_COPY.lvShort, locale)}
+                        {save.vanity?.vanityLevel ?? 1}
                         {vanityResult && vanityResult.levelsGained > 0
                           ? ` (+${vanityResult.levelsGained})`
                           : ""}
@@ -2385,25 +2555,31 @@ function PlayChrome({
                   </div>
                   {save.vanity ? (
                     <div className="debrief-vanity-line" data-testid="debrief-vanity-line">
-                      CHARM {formatCompactVanityNumber(save.vanity.fakeStats.manlyCharm)} · COOLNESS{" "}
-                      {formatCompactVanityNumber(save.vanity.fakeStats.coolness)}°C · IG{" "}
-                      {formatCompactVanityNumber(save.vanity.fakeStats.instagramFollowers)} · 0%
-                      COMBAT EFFECT
+                      {interpolate(pick(APP_UI_COPY.debriefVanityLine, locale), {
+                        charm: formatCompactVanityNumber(save.vanity.fakeStats.manlyCharm, locale),
+                        cool: formatCompactVanityNumber(save.vanity.fakeStats.coolness, locale),
+                        ig: formatCompactVanityNumber(
+                          save.vanity.fakeStats.instagramFollowers,
+                          locale,
+                        ),
+                      })}
                     </div>
                   ) : null}
                   <div className="row-actions">
                     {hasNextMission ? (
                       <button data-start="true" onClick={() => onNextMission(nextMissionId)}>
-                        NEXT MISSION (M{nextMissionId})
+                        {interpolate(pick(APP_UI_COPY.nextMissionBtn, locale), {
+                          id: nextMissionId,
+                        })}
                       </button>
                     ) : null}
                     {over.victory && onEndless ? (
                       <button className="btn-endless" onClick={onEndless}>
-                        CONTINUE PATROL (ENDLESS)
+                        {pick(APP_UI_COPY.continueEndlessBtn, locale)}
                       </button>
                     ) : null}
                     <button data-start={hasNextMission ? undefined : "true"} onClick={onAgain}>
-                      DEPLOY AGAIN
+                      {pick(APP_UI_COPY.deployAgainBtn, locale)}
                     </button>
                     {vanityResult?.shouldShowCeremony ? (
                       <button
@@ -2412,11 +2588,11 @@ function PlayChrome({
                         data-testid="replay-ceremony-btn"
                         onClick={onReplayCeremony}
                       >
-                        REPLAY PROMOTION
+                        {pick(APP_UI_COPY.replayCeremonyBtn, locale)}
                       </button>
                     ) : null}
                     <button className="ghost" onClick={onMenu}>
-                      BRIEFING
+                      {pick(APP_UI_COPY.briefingBtn, locale)}
                     </button>
                   </div>
                 </div>
@@ -2428,40 +2604,26 @@ function PlayChrome({
   );
 }
 
-const WEAPON_SHORT: Record<WeaponId, string> = {
-  bren: "BREN 2",
-  artillery: "155MM",
-  drone: "FPV",
-  moto: "BMW GS",
-  mlrs: "RM-70",
-};
+const WEAPON_IDS: WeaponId[] = ["bren", "artillery", "drone", "moto", "mlrs"];
+const PASSIVE_IDS: PassiveId[] = ["lumberjack", "pilsner", "nafo", "ghost"];
 
-const PASSIVE_SHORT: Record<PassiveId, string> = {
-  lumberjack: "HP+",
-  pilsner: "BAT+",
-  nafo: "SHIBA",
-  ghost: "GHOST",
-};
-
-function LoadoutDock({ stats }: { stats: Stats | null }) {
+function LoadoutDock({ stats, locale }: { stats: Stats | null; locale: Locale }) {
   const weaponRanks = stats?.weaponRanks ?? { bren: 1 };
   const passiveRanks = stats?.passiveRanks ?? { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 };
-  const ownedWeapons = (Object.keys(WEAPON_SHORT) as WeaponId[]).filter(
-    (id) => (weaponRanks[id] ?? 0) > 0,
-  );
-  const ownedPassives = (Object.keys(PASSIVE_SHORT) as PassiveId[]).filter(
-    (id) => (passiveRanks[id] ?? 0) > 0,
-  );
+  const ownedWeapons = WEAPON_IDS.filter((id) => (weaponRanks[id] ?? 0) > 0);
+  const ownedPassives = PASSIVE_IDS.filter((id) => (passiveRanks[id] ?? 0) > 0);
 
   return (
-    <div className="loadout-dock" aria-label="Active arsenal loadout">
+    <div className="loadout-dock" aria-label={pick(APP_UI_COPY.loadoutAria, locale)}>
       {ownedWeapons.map((id) => {
         const rank = weaponRanks[id] ?? 1;
         const isMax = rank >= 5;
         return (
           <div key={id} className={`loadout-slot ${isMax ? "maxed" : ""}`}>
-            <span className="loadout-name">{WEAPON_SHORT[id]}</span>
-            <span className="loadout-rank">{isMax ? "MK.V" : `LV.${rank}`}</span>
+            <span className="loadout-name">{pick(APP_UI_COPY.weaponShort[id], locale)}</span>
+            <span className="loadout-rank">
+              {isMax ? "MK.V" : `${pick(APP_UI_COPY.lvShort, locale)}${rank}`}
+            </span>
           </div>
         );
       })}
@@ -2470,8 +2632,10 @@ function LoadoutDock({ stats }: { stats: Stats | null }) {
         const isMax = rank >= 3;
         return (
           <div key={id} className={`loadout-slot passive ${isMax ? "maxed" : ""}`}>
-            <span className="loadout-name">{PASSIVE_SHORT[id]}</span>
-            <span className="loadout-rank">{isMax ? "MAX" : `T${rank}`}</span>
+            <span className="loadout-name">{pick(APP_UI_COPY.passiveShort[id], locale)}</span>
+            <span className="loadout-rank">
+              {isMax ? "MAX" : `${pick(APP_UI_COPY.passiveTierPrefix, locale)}${rank}`}
+            </span>
           </div>
         );
       })}

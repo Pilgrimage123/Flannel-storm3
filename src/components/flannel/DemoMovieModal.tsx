@@ -7,14 +7,16 @@ import {
 } from "react";
 import { Film, Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { synth } from "@/game/audio";
+import { pick, useLocale } from "@/game/i18n";
+import { DEMO_MODAL_COPY } from "@/game/i18n/ui";
 import {
   collectDemoAudioCues,
   computeDemoMovieState,
-  DEMO_MOVIE_BEATS,
   DEMO_MOVIE_DURATION_SEC,
   DEMO_MOVIE_HEIGHT,
   DEMO_MOVIE_WIDTH,
   formatMovieClock,
+  getDemoMovieBeats,
   type DemoAudioCueId,
   type DemoBeatId,
 } from "@/game/demoMovie";
@@ -74,6 +76,7 @@ export function DemoMovieModal({
   onDeployFromMovie,
   onClose,
 }: DemoMovieModalProps) {
+  const locale = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const bankRef = useRef<DemoMovieSpriteBank | null>(null);
   const timeRef = useRef(0);
@@ -93,7 +96,7 @@ export function DemoMovieModal({
     beatCode: string;
     beatTitle: string;
   }>(() => {
-    const s = computeDemoMovieState(0);
+    const s = computeDemoMovieState(0, locale);
     return {
       timeSec: 0,
       playing: true,
@@ -109,32 +112,43 @@ export function DemoMovieModal({
     mutedRef.current = muted;
   }, [muted]);
 
-  const drawAtTime = useCallback((t: number) => {
-    const canvas = canvasRef.current;
-    const bank = bankRef.current;
-    if (!canvas || !bank) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const rawState = computeDemoMovieState(t);
-    const state =
-      reducedMotionRef.current && rawState.cameraShake > 0
-        ? { ...rawState, cameraShake: 0 }
-        : rawState;
-    renderDemoMovieFrame(ctx, bank, state);
-  }, []);
+  const drawAtTime = useCallback(
+    (t: number) => {
+      const canvas = canvasRef.current;
+      const bank = bankRef.current;
+      if (!canvas || !bank) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const rawState = computeDemoMovieState(t, locale);
+      const state =
+        reducedMotionRef.current && rawState.cameraShake > 0
+          ? { ...rawState, cameraShake: 0 }
+          : rawState;
+      renderDemoMovieFrame(ctx, bank, state);
+    },
+    [locale],
+  );
 
-  const syncUi = useCallback((t: number, playing: boolean) => {
-    const s = computeDemoMovieState(t);
-    setUi({
-      timeSec: s.timeSec,
-      playing,
-      finished: s.finished,
-      beatIndex: s.beatIndex,
-      beatId: s.beatId,
-      beatCode: s.beatCode,
-      beatTitle: s.beatTitle,
-    });
-  }, []);
+  const syncUi = useCallback(
+    (t: number, playing: boolean) => {
+      const s = computeDemoMovieState(t, locale);
+      setUi({
+        timeSec: s.timeSec,
+        playing,
+        finished: s.finished,
+        beatIndex: s.beatIndex,
+        beatId: s.beatId,
+        beatCode: s.beatCode,
+        beatTitle: s.beatTitle,
+      });
+    },
+    [locale],
+  );
+
+  useEffect(() => {
+    drawAtTime(timeRef.current);
+    syncUi(timeRef.current, playingRef.current);
+  }, [drawAtTime, syncUi]);
 
   const seekTo = useCallback(
     (targetSec: number, autoPlay = true) => {
@@ -282,13 +296,14 @@ export function DemoMovieModal({
   };
 
   const progressPct = Math.min(100, (ui.timeSec / DEMO_MOVIE_DURATION_SEC) * 100);
+  const beats = getDemoMovieBeats(locale);
 
   return (
     <div
       className="demo-movie-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Operation: Flannel Storm Demo Movie"
+      aria-label={pick(DEMO_MODAL_COPY.dialogAria, locale)}
       data-testid="demo-movie-modal"
       data-beat={ui.beatId}
       data-time={ui.timeSec.toFixed(2)}
@@ -310,8 +325,8 @@ export function DemoMovieModal({
               className="demo-close-btn"
               data-testid="demo-close-btn"
               onClick={handleClose}
-              aria-label="Close demo movie (Esc)"
-              title="Close (Esc)"
+              aria-label={pick(DEMO_MODAL_COPY.closeAria, locale)}
+              title={pick(DEMO_MODAL_COPY.closeTitle, locale)}
             >
               <X />
               <span>ESC</span>
@@ -334,7 +349,7 @@ export function DemoMovieModal({
           <div
             className="demo-scrubber-track"
             role="slider"
-            aria-label="Movie timeline"
+            aria-label={pick(DEMO_MODAL_COPY.timelineAria, locale)}
             aria-valuemin={0}
             aria-valuemax={DEMO_MOVIE_DURATION_SEC}
             aria-valuenow={Number(ui.timeSec.toFixed(1))}
@@ -343,7 +358,7 @@ export function DemoMovieModal({
             onPointerMove={handleTrackPointerMove}
           >
             <div className="demo-scrubber-fill" style={{ width: `${progressPct}%` }} />
-            {DEMO_MOVIE_BEATS.slice(1).map((b) => (
+            {beats.slice(1).map((b) => (
               <span
                 key={b.id}
                 className="demo-scrubber-tick"
@@ -352,8 +367,12 @@ export function DemoMovieModal({
             ))}
           </div>
 
-          <div className="demo-chapter-row" role="group" aria-label="Story chapters">
-            {DEMO_MOVIE_BEATS.map((beat) => {
+          <div
+            className="demo-chapter-row"
+            role="group"
+            aria-label={pick(DEMO_MODAL_COPY.chaptersAria, locale)}
+          >
+            {beats.map((beat) => {
               const active = ui.beatIndex === beat.index;
               return (
                 <button
@@ -378,30 +397,40 @@ export function DemoMovieModal({
                 className="demo-ctrl-btn"
                 data-testid="demo-play-btn"
                 onClick={togglePlay}
-                title="Play / Pause (Space)"
+                title={pick(DEMO_MODAL_COPY.playPauseTitle, locale)}
               >
                 {ui.playing ? <Pause /> : <Play />}
-                <span>{ui.finished ? "PLAY" : ui.playing ? "PAUSE" : "PLAY"}</span>
+                <span>
+                  {ui.finished
+                    ? pick(DEMO_MODAL_COPY.play, locale)
+                    : ui.playing
+                      ? pick(DEMO_MODAL_COPY.pause, locale)
+                      : pick(DEMO_MODAL_COPY.play, locale)}
+                </span>
               </button>
               <button
                 type="button"
                 className="demo-ctrl-btn"
                 data-testid="demo-replay-btn"
                 onClick={replay}
-                title="Replay from start"
+                title={pick(DEMO_MODAL_COPY.replayTitle, locale)}
               >
                 <RotateCcw />
-                <span>REPLAY</span>
+                <span>{pick(DEMO_MODAL_COPY.replay, locale)}</span>
               </button>
               <button
                 type="button"
                 className="demo-ctrl-btn"
                 data-testid="demo-mute-btn"
                 onClick={onToggleMute}
-                title="Toggle audio (M)"
+                title={pick(DEMO_MODAL_COPY.toggleAudioTitle, locale)}
               >
                 {muted ? <VolumeX /> : <Volume2 />}
-                <span>{muted ? "MUTED" : "AUDIO"}</span>
+                <span>
+                  {muted
+                    ? pick(DEMO_MODAL_COPY.muted, locale)
+                    : pick(DEMO_MODAL_COPY.audio, locale)}
+                </span>
               </button>
             </div>
 
@@ -413,7 +442,11 @@ export function DemoMovieModal({
               onClick={handleDeploy}
             >
               <Play />
-              <span>{ready ? "PARACHUTE & DEPLOY · M1" : "ARMING ENGINE..."}</span>
+              <span>
+                {ready
+                  ? pick(DEMO_MODAL_COPY.deployCta, locale)
+                  : pick(DEMO_MODAL_COPY.armingEngine, locale)}
+              </span>
             </button>
           </div>
         </footer>

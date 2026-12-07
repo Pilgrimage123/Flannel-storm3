@@ -13,6 +13,7 @@ import type {
 import type { CatherineAttackKind, CatherinePhase } from "./catherineBoss";
 import type { KadyrovAttackKind, KadyrovPhase } from "./kadyrovBoss";
 import type { MechAttackKind, MechPhase, MechStaggerKind } from "./mechBoss";
+import type { Locale } from "./i18n/types";
 import type { MissionId } from "./missions";
 import type { VanityProfile } from "./vanityProgression";
 import type { VladimirAttackKind, VladimirPhase } from "./vladimirBoss";
@@ -188,6 +189,7 @@ export type SaveData = {
   runs: number;
   muted: boolean;
   shake: boolean;
+  locale?: Locale;
   unlockedMission?: number;
   completedMissions?: number[];
   vanity?: VanityProfile;

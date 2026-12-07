@@ -1,3 +1,6 @@
+import { getLocale, pick, type Locale } from "./i18n";
+import { HUD_CUE_LABELS, HUD_OBJECTIVE_CUE_LABELS, MISSION_COPY } from "./i18n/missions";
+
 export type MissionId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export type MissionObjectiveKind =
@@ -1046,8 +1049,38 @@ export const ENDLESS_BOSS_ROTATION: readonly EndlessBossKind[] = [
   "vladimir",
 ];
 
-export function getMissionDef(id: number | undefined | null): MissionDef {
-  return MISSIONS.find((m) => m.id === id) ?? MISSIONS[0]!;
+export function localizeMissionDef(mission: MissionDef, locale: Locale = getLocale()): MissionDef {
+  const copy = pick(MISSION_COPY[mission.id], locale);
+  return {
+    ...mission,
+    title: copy.title,
+    shortObjective: copy.shortObjective,
+    description: copy.description,
+    objectiveLabel: copy.objectiveLabel,
+    targetNames: copy.targetNames,
+    deployBanner: copy.deployBanner,
+    victoryTitle: copy.victoryTitle,
+    victoryNote: copy.victoryNote,
+    threatTier: copy.threatTier,
+    tacticalTwist: copy.tacticalTwist,
+    newlyDeployedUnits: copy.newlyDeployedUnits,
+    vanguardSquads: mission.vanguardSquads.map((sq, idx) => {
+      const sqCopy = copy.vanguardSquads[idx];
+      return sqCopy ? { ...sq, name: sqCopy.name, banner: sqCopy.banner } : sq;
+    }),
+    terrain: {
+      ...mission.terrain,
+      sectorName: copy.sectorName,
+    },
+  };
+}
+
+export function getMissionDef(
+  id: number | undefined | null,
+  locale: Locale = getLocale(),
+): MissionDef {
+  const raw = MISSIONS.find((m) => m.id === id) ?? MISSIONS[0]!;
+  return localizeMissionDef(raw, locale);
 }
 
 export function getAllowedHostiles(
@@ -1226,37 +1259,19 @@ export function getMissionHudCue(
   timeSurvived: number,
   endlessMode = false,
   endlessNextBossTime = 0,
+  locale: Locale = getLocale(),
 ): MissionHudCue {
   if (endlessMode) {
     return {
       countdown: Math.max(0, endlessNextBossTime - timeSurvived),
-      label: "NEXT BOSS",
+      label: pick(HUD_CUE_LABELS.nextBoss, locale),
     };
   }
   const countdown = getNextMissionCountdown(mission, spawnedCount, timeSurvived, false, 0);
   if (countdown === null) {
-    return { countdown: null, label: "FINAL TARGET OUT" };
+    return { countdown: null, label: pick(HUD_CUE_LABELS.finalTargetOut, locale) };
   }
-  const label =
-    mission.objectiveKind === "generals"
-      ? "NEXT GEN"
-      : mission.objectiveKind === "prigozhin"
-        ? "PRIGOZHIN"
-        : mission.objectiveKind === "mech"
-          ? "PUTIN MECH"
-          : mission.objectiveKind === "volokov"
-            ? "VOLOKOV"
-            : mission.objectiveKind === "babayaga"
-              ? "BABA YAGA"
-              : mission.objectiveKind === "catherine"
-                ? "CARS-BOT"
-                : mission.objectiveKind === "kadyrov"
-                  ? "DON KADYROV"
-                  : mission.objectiveKind === "balloon_tank"
-                    ? "TSAR-TANK"
-                    : mission.objectiveKind === "vladimir"
-                      ? "VLADIMÍR"
-                      : "NEXT S-400";
+  const label = pick(HUD_OBJECTIVE_CUE_LABELS[mission.objectiveKind], locale);
   return {
     countdown,
     label,
@@ -1363,10 +1378,12 @@ export function areHiddenMissionsUnlocked(
 
 export function getVisibleMissions(
   completedMissions: readonly number[] | undefined | null,
+  locale: Locale = getLocale(),
 ): readonly MissionDef[] {
-  return areHiddenMissionsUnlocked(completedMissions)
+  const list = areHiddenMissionsUnlocked(completedMissions)
     ? MISSIONS
     : MISSIONS.slice(0, ACT_ONE_MISSION_COUNT);
+  return list.map((m) => localizeMissionDef(m, locale));
 }
 
 export function getVisibleCampaignSummary(

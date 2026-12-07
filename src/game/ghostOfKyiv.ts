@@ -1,3 +1,5 @@
+import { getLocale, pick, type Locale } from "./i18n";
+import { GHOST_FLAVOR_QUOTES_I18N } from "./i18n/catalog";
 import type { Kind } from "./types";
 
 export const GHOST_TELEGRAPH_SEC = 0.55;
@@ -70,9 +72,12 @@ export const GHOST_FLAVOR_QUOTES: readonly string[] = [
   "Born from defiance, faster than sound. No one has ever seen the pilot's face.",
 ];
 
-export function getGhostFlavorQuote(strikeCount: number): string {
-  const idx = Math.max(0, Math.floor(strikeCount)) % GHOST_FLAVOR_QUOTES.length;
-  return GHOST_FLAVOR_QUOTES[idx]!;
+export function getGhostFlavorQuote(
+  strikeCount: number,
+  locale: Locale = getLocale(),
+): string {
+  const idx = Math.max(0, Math.floor(strikeCount)) % GHOST_FLAVOR_QUOTES_I18N.length;
+  return pick(GHOST_FLAVOR_QUOTES_I18N[idx]!, locale);
 }
 
 export function getGhostRankProfile(rank: number): GhostRankProfile {

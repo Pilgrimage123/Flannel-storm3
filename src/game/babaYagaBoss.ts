@@ -1,5 +1,8 @@
 export type BabaYagaPhase = "normal" | "overdrive" | "critical";
 
+import { getLocale, pick, type Locale } from "./i18n";
+import { BABA_YAGA_QUOTES_I18N } from "./i18n/bossesExtended";
+
 export type BabaYagaStage = "mortar" | "hut_mech";
 
 export type BabaYagaAttackKind =
@@ -258,8 +261,12 @@ export function getBabaYagaAttackTuning(
   }
 }
 
-export function getBabaYagaAttackQuote(attack: BabaYagaAttackKind, index: number): string {
-  const list = BABA_QUOTES[attack];
+export function getBabaYagaAttackQuote(
+  attack: BabaYagaAttackKind,
+  index: number,
+  locale: Locale = getLocale(),
+): string {
+  const list = pick(BABA_YAGA_QUOTES_I18N[attack], locale);
   return list[Math.abs(Math.floor(index)) % list.length]!;
 }
 

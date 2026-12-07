@@ -7,10 +7,12 @@ import {
   getVanityRankTier,
 } from "@/game/graphics/VanityPixelArt";
 import type { MissionId } from "@/game/missions";
+import { formatNumber, interpolate, pick, useLocale } from "@/game/i18n";
+import { CEREMONY_COPY } from "@/game/i18n/ui";
 import {
   computeArcadeFeverState,
-  FAKE_STAT_SPECS,
   formatCompactVanityNumber,
+  getFakeStatSpecs,
   interpolateVanityFrame,
   resolveProgressiveCallouts,
   type PostMissionVanityResult,
@@ -80,18 +82,6 @@ const ARCADE_PALETTE = [
   "#ff9e00",
   "#ffffff",
 ];
-const POP_PHRASES = [
-  "LEVEL UP!!",
-  "1UP!!",
-  "+CHARM!!",
-  "SO COOL!!",
-  "+FOLLOWERS!!",
-  "MAX BEARD!!",
-  "16-BIT SWAG!",
-  "ZERO DMG!!",
-  "TURBO RIZZ!!",
-  "FLANNEL GOD!",
-];
 const XP_SEGMENTS = 24;
 const STAT_MINI_SEGMENTS = 10;
 
@@ -106,6 +96,10 @@ export function PostMissionLevelUp({
   victory: boolean;
   onDone: () => void;
 }) {
+  const locale = useLocale();
+  const popPhrasesRef = useRef(pick(CEREMONY_COPY.popPhrases, locale));
+  popPhrasesRef.current = pick(CEREMONY_COPY.popPhrases, locale);
+
   const reducedMotion = useMemo(
     () =>
       typeof window !== "undefined" &&
@@ -137,8 +131,8 @@ export function PostMissionLevelUp({
   const rankFlashQueuedRef = useRef(false);
 
   const snapshot: VanityFrameSnapshot = useMemo(
-    () => interpolateVanityFrame(result, progress),
-    [result, progress],
+    () => interpolateVanityFrame(result, progress, locale),
+    [locale, result, progress],
   );
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
@@ -146,15 +140,21 @@ export function PostMissionLevelUp({
   const levelsGainedSoFar = Math.max(0, snapshot.level - result.previous.vanityLevel);
   const fever = useMemo(
     () =>
-      computeArcadeFeverState(progress, levelsGainedSoFar, result.previousTitle, snapshot.title),
-    [levelsGainedSoFar, progress, result.previousTitle, snapshot.title],
+      computeArcadeFeverState(
+        progress,
+        levelsGainedSoFar,
+        result.previousTitle,
+        snapshot.title,
+        locale,
+      ),
+    [levelsGainedSoFar, locale, progress, result.previousTitle, snapshot.title],
   );
   const feverRef = useRef(fever);
   feverRef.current = fever;
 
   const progressiveCallouts = useMemo(
-    () => resolveProgressiveCallouts(result, snapshot, progress),
-    [progress, result, snapshot],
+    () => resolveProgressiveCallouts(result, snapshot, progress, locale),
+    [locale, progress, result, snapshot],
   );
 
   const rankTier = getVanityRankTier(snapshot.level);
@@ -566,7 +566,8 @@ export function PostMissionLevelUp({
           spawnBolt(cx, cy, side);
         }
         if (words.length < 11) {
-          const phrase = POP_PHRASES[snap.level % POP_PHRASES.length]!;
+          const phrases = popPhrasesRef.current;
+          const phrase = phrases[snap.level % phrases.length]!;
           words.push({
             x: Math.max(96, Math.min(width - 96, pt.x)),
             y: pt.y,
@@ -720,13 +721,18 @@ export function PostMissionLevelUp({
     Math.min(XP_SEGMENTS, Math.round(snapshot.xpBarRatio * XP_SEGMENTS)),
   );
 
+  const statSpecs = useMemo(() => getFakeStatSpecs(locale), [locale]);
+  const modeLabel = victory
+    ? pick(CEREMONY_COPY.modeVictory, locale)
+    : pick(CEREMONY_COPY.modeSalvage, locale);
+
   return (
     <div
       className={`ceremony-overlay fever-${fever.tier} ${done ? "done" : "cascading"} ${victory ? "victory" : ""}`}
       data-testid="post-mission-ceremony"
       role="dialog"
       aria-modal="true"
-      aria-label="Post-Mission Dog Tag Promotion Ceremony"
+      aria-label={pick(CEREMONY_COPY.dialogAria, locale)}
     >
       <canvas ref={canvasRef} className="ceremony-canvas" aria-hidden="true" />
 
@@ -737,8 +743,11 @@ export function PostMissionLevelUp({
         <div className="ceremony-marquee-bar">
           <span className="ceremony-rivet" aria-hidden="true" />
           <span className="ceremony-kicker">
-            ★ M{missionId} DOG TAG AUDIT · {victory ? "VICTORY x1.5 OVERDRIVE" : "FIELD SALVAGE"} ·{" "}
-            {fever.label} ★
+            {interpolate(pick(CEREMONY_COPY.kicker, locale), {
+              id: missionId,
+              mode: modeLabel,
+              fever: fever.label,
+            })}
           </span>
           <span className="ceremony-rivet" aria-hidden="true" />
         </div>
@@ -748,7 +757,7 @@ export function PostMissionLevelUp({
           <div className={`ceremony-portrait-wrap ${!done ? "aura-active" : "aura-complete"}`}>
             <img
               src={victory ? pavelPortraitStealth : pavelPortraitLoud}
-              alt="General Pavel smiling in flannel"
+              alt={pick(CEREMONY_COPY.portraitAlt, locale)}
               className="ceremony-portrait"
               referrerPolicy="no-referrer"
             />
@@ -763,7 +772,9 @@ export function PostMissionLevelUp({
                 <img
                   key={rankPopKey}
                   src={pixelUrls.emblems[rankTier]}
-                  alt={`${snapshot.title} pixel rank emblem`}
+                  alt={interpolate(pick(CEREMONY_COPY.emblemAlt, locale), {
+                    title: snapshot.title,
+                  })}
                   className="ceremony-rank-emblem"
                   data-testid="ceremony-rank-emblem"
                 />
@@ -775,11 +786,13 @@ export function PostMissionLevelUp({
                   </>
                 ) : (
                   <>
-                    RANK HELD: <strong>{snapshot.title}</strong>
+                    {pick(CEREMONY_COPY.rankHeld, locale)} <strong>{snapshot.title}</strong>
                   </>
                 )}
               </span>
-              <span className="ceremony-disclaimer">· 0% COMBAT EFFECT</span>
+              <span className="ceremony-disclaimer">
+                {pick(CEREMONY_COPY.zeroEffectInline, locale)}
+              </span>
             </div>
           </div>
         </div>
@@ -788,23 +801,34 @@ export function PostMissionLevelUp({
         <div className="ceremony-hero-meter">
           <div className="ceremony-level-readout">
             <div>
-              <span className="ceremony-eyebrow">VANITY LEVEL · 16-BIT ODOMETER</span>
+              <span className="ceremony-eyebrow">
+                {pick(CEREMONY_COPY.vanityLevelEyebrow, locale)}
+              </span>
               <div
                 key={pulseKey}
                 className={`ceremony-level-num ${!done && levelsGainedSoFar > 0 ? "popping" : ""}`}
                 data-testid="ceremony-vanity-level"
               >
-                LV. {snapshot.level}
+                {pick(CEREMONY_COPY.lvPrefix, locale)} {snapshot.level}
               </div>
             </div>
 
             <div className="ceremony-delta-block">
-              <span className="ceremony-eyebrow">TAGS CASHED IN</span>
+              <span className="ceremony-eyebrow">{pick(CEREMONY_COPY.tagsCashedIn, locale)}</span>
               <div className="ceremony-tag-math">
-                <b>+{levelsGainedSoFar} LVL</b>
+                <b>
+                  {interpolate(pick(CEREMONY_COPY.lvlDelta, locale), { count: levelsGainedSoFar })}
+                </b>
                 <small>
-                  {snapshot.tagsProcessed}/{result.dogTagsAwarded} TAGS
-                  {result.victorySpoilsTags > 0 ? ` (+${result.victorySpoilsTags} SPOILS)` : ""}
+                  {interpolate(pick(CEREMONY_COPY.tagsProgress, locale), {
+                    done: snapshot.tagsProcessed,
+                    total: result.dogTagsAwarded,
+                  })}
+                  {result.victorySpoilsTags > 0
+                    ? interpolate(pick(CEREMONY_COPY.spoilsSuffix, locale), {
+                        count: result.victorySpoilsTags,
+                      })
+                    : ""}
                 </small>
               </div>
             </div>
@@ -813,7 +837,7 @@ export function PostMissionLevelUp({
           <div
             key={barFlashKey}
             className={`ceremony-xp-track ${!done && levelsGainedSoFar > 0 ? "flashing" : ""}`}
-            aria-label="Vanity XP progress"
+            aria-label={pick(CEREMONY_COPY.xpProgressAria, locale)}
             role="progressbar"
             aria-valuenow={Math.round(snapshot.xpBarRatio * 100)}
             aria-valuemin={0}
@@ -839,21 +863,28 @@ export function PostMissionLevelUp({
 
           <div className="ceremony-xp-sub">
             <span>
-              OVERDRIVE XP: {snapshot.xpInLevel} / {snapshot.xpNeed}
+              {interpolate(pick(CEREMONY_COPY.overdriveXp, locale), {
+                cur: snapshot.xpInLevel,
+                need: snapshot.xpNeed,
+              })}
             </span>
-            <span>+{result.xpEarned.toLocaleString()} VANITY XP TOTAL</span>
+            <span>
+              {interpolate(pick(CEREMONY_COPY.vanityXpTotal, locale), {
+                xp: formatNumber(locale, result.xpEarned),
+              })}
+            </span>
           </div>
 
           {done ? (
             <div className="ceremony-zero-stamp" data-testid="ceremony-zero-stamp">
-              ★ 0.00% COMBAT EFFECT ★
+              {pick(CEREMONY_COPY.zeroStamp, locale)}
             </div>
           ) : null}
         </div>
 
         {/* 6 Cosmetic Pixel-Art Fake Stat Cards */}
         <div className="fake-stats-grid" data-testid="fake-stats-grid">
-          {FAKE_STAT_SPECS.map((spec) => {
+          {statSpecs.map((spec) => {
             const val = snapshot.stats[spec.id];
             const delta = snapshot.deltas[spec.id];
             const finalDelta = Math.max(1, result.statDeltas[spec.id]);
@@ -883,7 +914,7 @@ export function PostMissionLevelUp({
                     </span>
                     {delta > 0 ? (
                       <span className="fake-stat-gain" style={{ color: spec.color }}>
-                        +{formatCompactVanityNumber(delta)}
+                        +{formatCompactVanityNumber(delta, locale)}
                         {spec.unit}
                       </span>
                     ) : null}
@@ -891,7 +922,7 @@ export function PostMissionLevelUp({
                 </div>
 
                 <div className="fake-stat-value">
-                  {formatCompactVanityNumber(val)}
+                  {formatCompactVanityNumber(val, locale)}
                   {spec.unit ? <small>{spec.unit}</small> : null}
                 </div>
 
@@ -929,7 +960,7 @@ export function PostMissionLevelUp({
               data-testid="ceremony-skip"
               onClick={skipToFinish}
             >
-              <FastForward className="hud-inline-svg" /> SKIP ANIMATION (SPACE)
+              <FastForward className="hud-inline-svg" /> {pick(CEREMONY_COPY.skipBtn, locale)}
             </button>
           ) : null}
           <button
@@ -944,7 +975,9 @@ export function PostMissionLevelUp({
               onDone();
             }}
           >
-            {done ? "CONTINUE TO DEBRIEF (SPACE)" : "FAST-FORWARD TO DEBRIEF"}
+            {done
+              ? pick(CEREMONY_COPY.continueDone, locale)
+              : pick(CEREMONY_COPY.continueFastForward, locale)}
           </button>
         </div>
       </div>

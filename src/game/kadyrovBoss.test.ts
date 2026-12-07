@@ -36,9 +36,11 @@ describe("kadyrovBoss pure logic (Generálplukovník Ramzan 'Don' Kadyrov, Niči
     expect(resolveKadyrovPhase(1260, 4200)).toBe("phase3");
     expect(resolveKadyrovPhase(400, 4200)).toBe("phase3");
 
-    expect(getKadyrovPhaseLabel("phase1")).toContain("TIKTOKOVÁ OFENZÍVA");
-    expect(getKadyrovPhaseLabel("phase2")).toContain("CYBERTRUCK");
-    expect(getKadyrovPhaseLabel("phase3")).toContain("ROSNĚFŤ");
+    expect(getKadyrovPhaseLabel("phase1", "cs")).toContain("TIKTOKOVÁ OFENZÍVA");
+    expect(getKadyrovPhaseLabel("phase2", "cs")).toContain("CYBERTRUCK");
+    expect(getKadyrovPhaseLabel("phase3", "cs")).toContain("ROSNĚFŤ");
+    expect(getKadyrovPhaseLabel("phase1", "en")).toContain("TIKTOK OFFENSIVE");
+    expect(getKadyrovPhaseLabel("phase3", "uk")).toContain("РОСНЄФТЬ");
   });
 
   it("keeps all formatted boss bar titles <= 38 characters for crisp single-line HUD rendering", () => {

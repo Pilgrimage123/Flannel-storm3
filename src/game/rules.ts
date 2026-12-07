@@ -1,4 +1,6 @@
 import { offerFor, PASSIVE_MAX_RANK, PASSIVES, WEAPON_MAX_RANK, WEAPONS } from "./catalog";
+import { getLocale, pick, type Locale } from "./i18n";
+import { CATALOG_UI_COPY, RANK_TITLES } from "./i18n/catalog";
 import type { Kind, PassiveId, UpgradeOffer, WeaponId } from "./types";
 
 export const HARDCORE_BASE_HP = 135;
@@ -345,13 +347,17 @@ export function computeDamageMultipliers(
   };
 }
 
-export function computeRankTitle(kills: number, victory = false): string {
-  if (victory) return "SUPREME ALLIED FIELD MARSHAL";
-  if (kills >= 300) return "SUPREME FLANNEL WARLORD";
-  if (kills >= 180) return "ARTICLE 5 COMMANDER";
-  if (kills >= 90) return "FRONT-LINE BADASS";
-  if (kills >= 35) return "WASHING MACHINE TACTICIAN";
-  return "APPRENTICE GENERAL";
+export function computeRankTitle(
+  kills: number,
+  victory = false,
+  locale: Locale = getLocale(),
+): string {
+  if (victory) return pick(RANK_TITLES[0]!, locale);
+  if (kills >= 300) return pick(RANK_TITLES[1]!, locale);
+  if (kills >= 180) return pick(RANK_TITLES[2]!, locale);
+  if (kills >= 90) return pick(RANK_TITLES[3]!, locale);
+  if (kills >= 35) return pick(RANK_TITLES[4]!, locale);
+  return pick(RANK_TITLES[5]!, locale);
 }
 
 export function isRiotFrontBlock(bulletVx: number, bulletVy: number, riotAim: number): boolean {
@@ -373,6 +379,7 @@ export function rollUpgradeOffers(
   weaponLevels: Partial<Record<WeaponId, number>>,
   passiveRanks: Record<PassiveId, number>,
   rng: () => number = Math.random,
+  locale: Locale = getLocale(),
 ): UpgradeOffer[] {
   const newWeapons: UpgradeOffer[] = [];
   const otherPool: UpgradeOffer[] = [];
@@ -381,12 +388,12 @@ export function rollUpgradeOffers(
   for (const w of WEAPONS) {
     const owned = weaponLevels[w.id] ?? 0;
     if (owned > 0) ownedWeaponCount++;
-    if (owned === 0) newWeapons.push(offerFor(w.id, 1));
-    else if (owned < WEAPON_MAX_RANK) otherPool.push(offerFor(w.id, owned + 1));
+    if (owned === 0) newWeapons.push(offerFor(w.id, 1, locale));
+    else if (owned < WEAPON_MAX_RANK) otherPool.push(offerFor(w.id, owned + 1, locale));
   }
   for (const p of PASSIVES) {
     const owned = passiveRanks[p.id] ?? 0;
-    if (owned < PASSIVE_MAX_RANK) otherPool.push(offerFor(p.id, owned + 1));
+    if (owned < PASSIVE_MAX_RANK) otherPool.push(offerFor(p.id, owned + 1, locale));
   }
 
   const shuffle = <T>(arr: T[]) => {
@@ -415,9 +422,9 @@ export function rollUpgradeOffers(
     {
       id: "bren",
       kind: "weapon",
-      name: "Field Rations",
-      blurb: "RESTOCK",
-      detail: "All gear maxed! Restores 35 HP and triggers 3.5s Pilsner Rage!",
+      name: pick(CATALOG_UI_COPY.fieldRationsName, locale),
+      blurb: pick(CATALOG_UI_COPY.fieldRationsBlurb, locale),
+      detail: pick(CATALOG_UI_COPY.fieldRationsDetail, locale),
       rank: 1,
       maxRank: 1,
       rarity: "tactical",

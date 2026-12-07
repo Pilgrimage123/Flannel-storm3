@@ -1,3 +1,5 @@
+import { getLocale, pick, type Locale } from "../i18n";
+import { EXPLOSION_COMIC_POOLS } from "../i18n/catalog";
 import type { Kind } from "../types";
 
 export type ExplosionStyle =
@@ -133,7 +135,9 @@ export function computeExplosionRecipe(
   style: ExplosionStyle,
   rawScale: number,
   seed: number,
+  locale: Locale = getLocale(),
 ): ExplosionRecipe {
+  const comicPool = pick(EXPLOSION_COMIC_POOLS[style] ?? EXPLOSION_COMIC_POOLS.infantry, locale);
   const scale = Math.max(0.55, Math.min(4.8, rawScale));
   const unit = Math.abs(Math.sin(seed * 12.9898 + 78.233)) % 1;
   const pickIdx = (len: number) => Math.floor(unit * len) % len;
@@ -170,7 +174,7 @@ export function computeExplosionRecipe(
         screenFlashAlpha: 0.14,
         screenFlashColor: 0xffb703,
         comicChance: 0.72,
-        comicPool: ["TURRET TOSS!", "COOK-OFF!", "AMMO RACK!"],
+        comicPool,
         comicColor: "#ff9e00",
       };
 
@@ -204,7 +208,7 @@ export function computeExplosionRecipe(
         screenFlashAlpha: 0.08,
         screenFlashColor: 0xff8c00,
         comicChance: 0.25,
-        comicPool: ["SCRAPPED!", "KAPUT!", "KABOOM!"],
+        comicPool,
         comicColor: "#ffd60a",
       };
 
@@ -238,7 +242,7 @@ export function computeExplosionRecipe(
         screenFlashAlpha: 0.11,
         screenFlashColor: 0xffe66d,
         comicChance: 0.18,
-        comicPool: ["155MM!", "ON TARGET!", "EARTHSHAKER!"],
+        comicPool,
         comicColor: "#ffe66d",
       };
 
@@ -272,7 +276,7 @@ export function computeExplosionRecipe(
         screenFlashAlpha: 0.06,
         screenFlashColor: 0x00f5d4,
         comicChance: 0.14,
-        comicPool: ["ZAP!", "SHRED!", "BZZT!"],
+        comicPool,
         comicColor: "#00f5d4",
       };
 
@@ -306,7 +310,7 @@ export function computeExplosionRecipe(
         screenFlashAlpha: 0.2,
         screenFlashColor: 0x72efdd,
         comicChance: 0.9,
-        comicPool: ["DEFLATED!", "RUBBER POP!", "FAKE S-400!"],
+        comicPool,
         comicColor: "#72efdd",
       };
 
@@ -444,7 +448,7 @@ export function computeExplosionRecipe(
         screenFlashAlpha: 0.24,
         screenFlashColor: 0xeaff8f,
         comicChance: 0.55,
-        comicPool: ["MINI-NUKE!", "ATOM-POP!", "FALLOUT!", "RED LINE!"],
+        comicPool,
         comicColor: "#bef264",
       };
 
@@ -479,7 +483,7 @@ export function computeExplosionRecipe(
         screenFlashAlpha: 0,
         screenFlashColor: 0xffe66d,
         comicChance: 0.08,
-        comicPool: ["BOOM!", "POP!", "BLYAT!"],
+        comicPool,
         comicColor: "#ffe66d",
       };
   }

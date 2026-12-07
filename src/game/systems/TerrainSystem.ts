@@ -1,4 +1,6 @@
 import * as Phaser from "phaser";
+import { getLocale, pick } from "../i18n";
+import { RALLY_FLAG_NAMES, TERRAIN_ZONE_COPY } from "../i18n/gameplay";
 import type { MissionTerrainPreset } from "../missions";
 import { ROSNEFT_STATION_CORNERS } from "../kadyrovBoss";
 import { RALLY_FLAG_RADIUS, type RallyFlagState } from "../rules";
@@ -187,13 +189,21 @@ export function generateTerrainBlueprint(
   const isGoldenHall = options?.sectorId === "golden_hall";
   const curbs: CurbStripSpec[] = [];
 
+  const locale = getLocale();
+  const zoneCopy = (id: string, fallbackName: string, fallbackSubtitle: string) => {
+    const entry = TERRAIN_ZONE_COPY[id];
+    return entry ? pick(entry, locale) : { name: fallbackName, subtitle: fallbackSubtitle };
+  };
   const zones: TerrainZone[] = [
     ...(isRussianCity
       ? [
           {
             id: "imperial_city",
-            name: "IMPERIAL PETROGRAD RUINS",
-            subtitle: "BOMBED PLAZA · SUNFLOWER OUTSKIRTS · CARS-BOT ZONE",
+            ...zoneCopy(
+              "imperial_city",
+              "IMPERIAL PETROGRAD RUINS",
+              "BOMBED PLAZA · SUNFLOWER OUTSKIRTS · CARS-BOT ZONE",
+            ),
             color: "#eab308",
             cx: spawnX,
             cy: spawnY,
@@ -204,8 +214,11 @@ export function generateTerrainBlueprint(
         ? [
             {
               id: "tiktok_suburb",
-              name: "OPUŠTĚNÉ PŘEDMĚSTÍ · SEMAFORY",
-              subtitle: "PRÁZDNÉ PANELÁKY · DOPRAVNÍ ZNAČKY · ČERPACÍ STANICE ROSNĚFŤ",
+              ...zoneCopy(
+                "tiktok_suburb",
+                "ABANDONED SUBURB · TRAFFIC LIGHTS",
+                "EMPTY FLATS · ROAD SIGNS · ROSNEFT GAS STATIONS",
+              ),
               color: "#facc15",
               cx: spawnX,
               cy: spawnY,
@@ -216,8 +229,11 @@ export function generateTerrainBlueprint(
           ? [
               {
                 id: "parade_ground",
-                name: "RED SQUARE PARADE FIELD",
-                subtitle: "PROPAGANDA STAGE · VICTORY CARPET · OMEGA ALERT ZONE",
+                ...zoneCopy(
+                  "parade_ground",
+                  "RED SQUARE PARADE FIELD",
+                  "PROPAGANDA STAGE · VICTORY CARPET · OMEGA ALERT ZONE",
+                ),
                 color: "#ef4444",
                 cx: spawnX,
                 cy: spawnY,
@@ -228,8 +244,11 @@ export function generateTerrainBlueprint(
             ? [
                 {
                   id: "golden_hall",
-                  name: "ZLATÝ MRAMOROVÝ SÁL · KREML",
-                  subtitle: "TRŮNNÍ SÍŇ DLOUHÉHO STOLU · FINÁLNÍ ARÉNA",
+                  ...zoneCopy(
+                    "golden_hall",
+                    "GOLDEN MARBLE HALL · KREMLIN",
+                    "LONG TABLE THRONE HALL · FINAL ARENA",
+                  ),
                   color: "#ffd60a",
                   cx: center,
                   cy: center,
@@ -239,8 +258,11 @@ export function generateTerrainBlueprint(
             : [
                 {
                   id: "crossroads",
-                  name: "PAVEL'S FLANNEL CROSSROADS",
-                  subtitle: "CENTRAL STEPPE MUSTER POINT",
+                  ...zoneCopy(
+                    "crossroads",
+                    "PAVEL'S FLANNEL CROSSROADS",
+                    "CENTRAL STEPPE MUSTER POINT",
+                  ),
                   color: "#ffd60a",
                   cx: center,
                   cy: center,
@@ -251,8 +273,11 @@ export function generateTerrainBlueprint(
       ? [
           {
             id: "birchwood_hollow",
-            name: "HAUNTED BIRCHWOOD HOLLOW",
-            subtitle: "TWILIGHT WITCH FOREST & LIVING LABYRINTH",
+            ...zoneCopy(
+              "birchwood_hollow",
+              "HAUNTED BIRCHWOOD HOLLOW",
+              "TWILIGHT WITCH FOREST & LIVING LABYRINTH",
+            ),
             color: "#4ade80",
             cx: spawnX,
             cy: spawnY,
@@ -262,8 +287,11 @@ export function generateTerrainBlueprint(
       : []),
     {
       id: "sunflower_ridge",
-      name: "GOLDEN SUNFLOWER COLLECTIVE",
-      subtitle: "NORTHWEST TRACTOR BRIGADE FARMLANDS",
+      ...zoneCopy(
+        "sunflower_ridge",
+        "GOLDEN SUNFLOWER COLLECTIVE",
+        "NORTHWEST TRACTOR BRIGADE FARMLANDS",
+      ),
       color: "#facc15",
       cx: 860,
       cy: 860,
@@ -271,8 +299,11 @@ export function generateTerrainBlueprint(
     },
     {
       id: "siverskyi_ford",
-      name: "SIVERSKYI RIVER PONTOON FORD",
-      subtitle: "NORTHEAST RIVERBANK & TIMBER CROSSING",
+      ...zoneCopy(
+        "siverskyi_ford",
+        "SIVERSKYI RIVER PONTOON FORD",
+        "NORTHEAST RIVERBANK & TIMBER CROSSING",
+      ),
       color: "#38bdf8",
       cx: 2740,
       cy: 900,
@@ -280,8 +311,11 @@ export function generateTerrainBlueprint(
     },
     {
       id: "bakhmut_line",
-      name: "FORTIFIED TRENCH & BUNKER LINE",
-      subtitle: "SOUTHWEST ARTILLERY REDOUBT",
+      ...zoneCopy(
+        "bakhmut_line",
+        "FORTIFIED TRENCH & BUNKER LINE",
+        "SOUTHWEST ARTILLERY REDOUBT",
+      ),
       color: "#fb923c",
       cx: 880,
       cy: 2720,
@@ -289,8 +323,11 @@ export function generateTerrainBlueprint(
     },
     {
       id: "radar_scrapyard",
-      name: "COPE-CAGE & RADAR BONEYARD",
-      subtitle: "SOUTHEAST CAPTURED ARMOR DEPOT",
+      ...zoneCopy(
+        "radar_scrapyard",
+        "COPE-CAGE & RADAR BONEYARD",
+        "SOUTHEAST CAPTURED ARMOR DEPOT",
+      ),
       color: "#4ade80",
       cx: 2740,
       cy: 2720,
@@ -375,11 +412,13 @@ export function generateTerrainBlueprint(
   const props: TerrainPropPlacement[] = [];
   let propId = 1;
 
+  const flagName = (id: string, fallback: string) =>
+    RALLY_FLAG_NAMES[id] ? pick(RALLY_FLAG_NAMES[id]!, locale) : fallback;
   const rallyFlags: RallyFlagState[] = [
     {
       id: "flag_crossroads",
       zoneId: "crossroads",
-      name: "CROSSROADS POST",
+      name: flagName("flag_crossroads", "CROSSROADS POST"),
       x: 1965,
       y: 1615,
       radius: RALLY_FLAG_RADIUS,
@@ -389,7 +428,7 @@ export function generateTerrainBlueprint(
     {
       id: "flag_sunflower",
       zoneId: "sunflower_ridge",
-      name: "SUNFLOWER COLLECTIVE",
+      name: flagName("flag_sunflower", "SUNFLOWER COLLECTIVE"),
       x: 940,
       y: 860,
       radius: RALLY_FLAG_RADIUS,
@@ -399,7 +438,7 @@ export function generateTerrainBlueprint(
     {
       id: "flag_ford",
       zoneId: "siverskyi_ford",
-      name: "SIVERSKYI FORD",
+      name: flagName("flag_ford", "SIVERSKYI FORD"),
       x: 2610,
       y: 1020,
       radius: RALLY_FLAG_RADIUS,
@@ -409,7 +448,7 @@ export function generateTerrainBlueprint(
     {
       id: "flag_bakhmut",
       zoneId: "bakhmut_line",
-      name: "FORTIFIED TRENCH",
+      name: flagName("flag_bakhmut", "FORTIFIED TRENCH"),
       x: 960,
       y: 2530,
       radius: RALLY_FLAG_RADIUS,
@@ -419,7 +458,7 @@ export function generateTerrainBlueprint(
     {
       id: "flag_radar",
       zoneId: "radar_scrapyard",
-      name: "ARMOR BONEYARD",
+      name: flagName("flag_radar", "ARMOR BONEYARD"),
       x: 2660,
       y: 2480,
       radius: RALLY_FLAG_RADIUS,

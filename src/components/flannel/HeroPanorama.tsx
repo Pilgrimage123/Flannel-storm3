@@ -1,4 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { pick, useLocale } from "@/game/i18n";
+import { HERO_COPY } from "@/game/i18n/ui";
 import {
   computeEffectivePanDurationMs,
   computeHeroPanFallbackOffset,
@@ -15,6 +17,7 @@ interface HeroPanoramaProps {
 }
 
 export function HeroPanorama({ src, alt }: HeroPanoramaProps) {
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const phaseRef = useRef(0);
@@ -194,7 +197,7 @@ export function HeroPanorama({ src, alt }: HeroPanoramaProps) {
         <h1>
           <span>FLANNEL</span> STORM
         </h1>
-        <p className="hero-subtitle">GENERAL PAVEL VS. THE INVADERS</p>
+        <p className="hero-subtitle">{pick(HERO_COPY.subtitle, locale)}</p>
       </div>
     </div>
   );

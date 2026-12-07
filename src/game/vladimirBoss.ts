@@ -1,3 +1,6 @@
+import { getLocale, pick, plural, type Locale } from "./i18n";
+import { VLADIMIR_COPY } from "./i18n/bossesExtended";
+
 export type VladimirPhase = 1 | 2 | 3;
 
 export type VladimirAttackKind = "red_line_bluff" | "fake_bubbles" | "bear_dash" | "bunker_spiral";
@@ -74,24 +77,45 @@ export function getVladimirPhase(hp: number, maxHp: number): VladimirPhase {
   return 1;
 }
 
-export function getVladimirBossTitle(phase: VladimirPhase, escaping = false): string {
-  if (escaping) return "VLADIMÍR · TAKTICKÝ PŘESUN!";
-  if (phase === 3) return "VLADIMÍR · BUNKR A DVOJNÍCI";
-  if (phase === 2) return "VLADIMÍR · MECHA-MEDVĚD";
-  return "VLADIMÍR, PÁN DLOUHÉHO STOLU";
+export function getVladimirDefeatBanner(locale: Locale = getLocale()): string {
+  return pick(VLADIMIR_COPY.defeatBanner, locale);
 }
 
-export function getVladimirPhaseLabel(phase: VladimirPhase): string {
-  if (phase === 1) return "FÁZE I · NEKONEČNÝ STŮL A ČERVENÉ LINIE";
-  if (phase === 2) return "FÁZE II · TŘÍDENNÍ OPERACE & MECHA-MEDVĚD";
-  return "FÁZE III · BUNKR, DVOJNÍCI A OTEVŘENÁ OKNA";
+export function getVladimirChestItem(locale: Locale = getLocale()): {
+  name: string;
+  effect: string;
+  fullLore: string;
+} {
+  return {
+    name: pick(VLADIMIR_COPY.chestItemName, locale),
+    effect: pick(VLADIMIR_COPY.chestItemEffect, locale),
+    fullLore: pick(VLADIMIR_COPY.chestFullLore, locale),
+  };
 }
 
-export function getVladimirPhaseTransitionBanner(phase: 2 | 3): string {
-  if (phase === 2) {
-    return "FÁZE II: TŘÍDENNÍ OPERACE! VLADIMÍR PŘESEDÁ NA MECHA-MEDVĚDA!";
-  }
-  return "FÁZE III: BUNKR A 5 DVOJNÍKŮ! NAJDI PRAVÉHO — TEN PANICKY COUVÁ!";
+export function getVladimirBossTitle(
+  phase: VladimirPhase,
+  escaping = false,
+  locale: Locale = getLocale(),
+): string {
+  if (escaping) return pick(VLADIMIR_COPY.barTitles.escaping, locale);
+  if (phase === 3) return pick(VLADIMIR_COPY.barTitles.phase3, locale);
+  if (phase === 2) return pick(VLADIMIR_COPY.barTitles.phase2, locale);
+  return pick(VLADIMIR_COPY.barTitles.phase1, locale);
+}
+
+export function getVladimirPhaseLabel(
+  phase: VladimirPhase,
+  locale: Locale = getLocale(),
+): string {
+  return pick(VLADIMIR_COPY.phaseLabels[phase], locale);
+}
+
+export function getVladimirPhaseTransitionBanner(
+  phase: 2 | 3,
+  locale: Locale = getLocale(),
+): string {
+  return pick(VLADIMIR_COPY.phaseTransitions[phase], locale);
 }
 
 export function getVladimirMoveSpeed(opts: {
@@ -181,34 +205,37 @@ const RED_LINE_LABELS: readonly string[] = [
   "NO DOBŘE, TAK PŘÍŠTĚ!",
 ];
 
-export function getRedLineBluffLabel(step: number): string {
-  const idx = Math.max(0, Math.min(RED_LINE_LABELS.length - 1, Math.floor(step)));
-  return RED_LINE_LABELS[idx] ?? RED_LINE_LABELS[0]!;
+export function getRedLineBluffLabel(step: number, locale: Locale = getLocale()): string {
+  const idx = Math.max(0, Math.min(VLADIMIR_COPY.redLineLabels.length - 1, Math.floor(step)));
+  return pick(VLADIMIR_COPY.redLineLabels[idx]!, locale);
 }
 
 /**
  * Advances Vladimír's comical "Červená linie" bluff: instead of firing a laser,
  * it shifts further away twice with increasingly desperate text before fizzling harmlessly.
  */
-export function advanceRedLineBluff(step: number): {
+export function advanceRedLineBluff(
+  step: number,
+  locale: Locale = getLocale(),
+): {
   nextStep: number;
   finished: boolean;
   label: string;
   shiftDist: number;
 } {
   const nextStep = Math.floor(step) + 1;
-  if (nextStep >= RED_LINE_LABELS.length) {
+  if (nextStep >= VLADIMIR_COPY.redLineLabels.length) {
     return {
       nextStep,
       finished: true,
-      label: RED_LINE_LABELS[RED_LINE_LABELS.length - 1]!,
+      label: pick(VLADIMIR_COPY.redLineLabels[VLADIMIR_COPY.redLineLabels.length - 1]!, locale),
       shiftDist: 0,
     };
   }
   return {
     nextStep,
     finished: false,
-    label: RED_LINE_LABELS[nextStep]!,
+    label: pick(VLADIMIR_COPY.redLineLabels[nextStep]!, locale),
     shiftDist: VLADIMIR_REDLINE_SHIFT_DIST,
   };
 }
@@ -220,6 +247,7 @@ export function advanceRedLineBluff(step: number): {
 export function stepThreeDayCountdown(
   remainingSec: number,
   dt: number,
+  locale: Locale = getLocale(),
 ): {
   nextRemainingSec: number;
   daysDisplay: number;
@@ -228,11 +256,14 @@ export function stepThreeDayCountdown(
 } {
   const safeDt = Math.max(0, dt);
   const next = remainingSec - safeDt;
+  const prefix = pick(VLADIMIR_COPY.countdownPrefix, locale);
+  const forms = pick(VLADIMIR_COPY.dayForms, locale);
   if (next <= 0) {
+    const unit = plural(locale, 3, forms);
     return {
       nextRemainingSec: VLADIMIR_THREE_DAY_CYCLE_SEC,
       daysDisplay: 3,
-      label: "ZBÝVÁ: 3 DNY",
+      label: `${prefix} 3 ${unit}`,
       resetTriggered: true,
     };
   }
@@ -240,11 +271,11 @@ export function stepThreeDayCountdown(
     1,
     Math.min(3, Math.ceil((next / VLADIMIR_THREE_DAY_CYCLE_SEC) * 3)),
   );
-  const unit = daysDisplay === 1 ? "DEN" : "DNY";
+  const unit = plural(locale, daysDisplay, forms);
   return {
     nextRemainingSec: next,
     daysDisplay,
-    label: `ZBÝVÁ: ${daysDisplay} ${unit}`,
+    label: `${prefix} ${daysDisplay} ${unit}`,
     resetTriggered: false,
   };
 }
@@ -252,7 +283,10 @@ export function stepThreeDayCountdown(
 /**
  * Resolves the friendly blue-and-yellow tractor smashing into Phase 2 Mecha-Bear.
  */
-export function computeTractorHitOutcome(opts: { maxHp: number; alreadyStunned: boolean }): {
+export function computeTractorHitOutcome(
+  opts: { maxHp: number; alreadyStunned: boolean },
+  locale: Locale = getLocale(),
+): {
   damage: number;
   stunSec: number;
   batteryRefund: number;
@@ -264,7 +298,7 @@ export function computeTractorHitOutcome(opts: { maxHp: number; alreadyStunned: 
     damage: Math.round(safeMax * VLADIMIR_TRACTOR_DAMAGE_RATIO * mult),
     stunSec: VLADIMIR_TRACTOR_STUN_SEC,
     batteryRefund: VLADIMIR_TRACTOR_BATTERY_REFUND,
-    banner: "MODRO-ŽLUTÝ TRAKTOR! MECHA-MEDVĚD OMRÁČEN NA 3s!",
+    banner: pick(VLADIMIR_COPY.tractorBanner, locale),
   };
 }
 
@@ -344,8 +378,12 @@ const PHASE3_QUOTES: readonly string[] = [
   "VOLÁM BUNKR! VYTAHUJTE ŽEBŘÍK!",
 ];
 
-export function getVladimirQuote(phase: VladimirPhase, index: number): string {
-  const pool = phase === 1 ? PHASE1_QUOTES : phase === 2 ? PHASE2_QUOTES : PHASE3_QUOTES;
+export function getVladimirQuote(
+  phase: VladimirPhase,
+  index: number,
+  locale: Locale = getLocale(),
+): string {
+  const pool = pick(VLADIMIR_COPY.quotes[phase], locale);
   const safeIdx = Math.abs(Math.floor(index)) % pool.length;
   return pool[safeIdx] ?? pool[0]!;
 }

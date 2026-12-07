@@ -5,6 +5,8 @@ import {
   type DemoMovieState,
   type EvaMood,
 } from "../demoMovie";
+import { getLocale, interpolate, pick } from "../i18n";
+import { DEMO_EXTRA_COPY } from "../i18n/demo";
 import { buildTerrainSpriteCanvas } from "../systems/TerrainSystem";
 import { buildEnemyStandaloneCanvas } from "./EnemySpriteBuilder";
 import {
@@ -759,8 +761,9 @@ function renderFlightBeat(
   ctx.drawImage(bank.cloudLg, Math.round(520 - fgShift), 182);
 
   // Subtle radar telemetry tag in upper-left sky
+  const locale = getLocale();
   ctx.font = 'bold 8px "Press Start 2P", monospace';
-  const jetLabel = "OK-BYR · PRAGUE AIR";
+  const jetLabel = pick(DEMO_EXTRA_COPY.jetLabel, locale);
   const jetBoxW = Math.ceil(ctx.measureText(jetLabel).width) + 18;
   ctx.fillStyle = "rgba(16, 22, 14, 0.82)";
   ctx.fillRect(14, 24, jetBoxW, 22);
@@ -819,9 +822,14 @@ function renderCabinBeat(
   const exitHot = cabin.doorOpen > 0 || state.beatId === "flannel_jump";
   pxRect(ctx, doorX + 18, 22, 66, 14, INK);
   pxRect(ctx, doorX + 20, 24, 62, 10, exitHot ? "#dc2626" : "#14532d");
+  const loc = getLocale();
   ctx.fillStyle = exitHot ? "#fef08a" : "#86efac";
   ctx.font = "bold 7px monospace";
-  ctx.fillText(exitHot ? "JUMP! EXIT" : "CABIN LOCK", doorX + 25, 32);
+  ctx.fillText(
+    exitHot ? pick(DEMO_EXTRA_COPY.doorJump, loc) : pick(DEMO_EXTRA_COPY.doorLock, loc),
+    doorX + 25,
+    32,
+  );
 
   // Door frame & exterior open sky when door slides open
   pxRect(ctx, doorX - 3, doorY - 3, doorW + 6, doorH + 6, INK);
@@ -1057,12 +1065,13 @@ function renderCabinBeat(
     pxRect(ctx, -162, -96, 324, 192, INK);
     pxRect(ctx, -158, -92, 316, 184, "#f4efd8");
     pxRect(ctx, -150, -84, 300, 18, "#18181b");
+    const paperLoc = getLocale();
     ctx.fillStyle = "#ffd60a";
     ctx.font = 'bold 9px "Press Start 2P", monospace';
-    ctx.fillText("DENNI TISK · PRAHA", -138, -71);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperMasthead, paperLoc), -138, -71);
     ctx.fillStyle = "#f4f1de";
     ctx.font = "bold 7px monospace";
-    ctx.fillText("SPECIAL EDITION", 72, -71);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperEdition, paperLoc), 72, -71);
 
     // Headline Banner
     pxRect(ctx, -150, -60, 300, 30, "#dc2626");
@@ -1073,7 +1082,7 @@ function renderCabinBeat(
     ctx.beginPath();
     ctx.rect(-150, -60, revealW, 30);
     ctx.clip();
-    ctx.fillText("WASHING MACHINES STOLEN!", -142, -41, 284);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperHeadline, paperLoc), -142, -41, 284);
     ctx.restore();
 
     // Halftone Photo Box featuring real gameplay sprites (Mobik + Bukhanka + Washer)
@@ -1087,18 +1096,22 @@ function renderCabinBeat(
     // Right Column Article Copy + "3-DAY PLAN" gag
     ctx.fillStyle = "#18181b";
     ctx.font = 'bold 7px "Press Start 2P", monospace';
-    ctx.fillText("FRONT ALERT:", 34, -12, 116);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperFrontAlert, paperLoc), 34, -12, 116);
     ctx.font = "bold 7px monospace";
     ctx.fillStyle = "#334155";
-    ctx.fillText("INVADERS LOOTING", 34, 4);
-    ctx.fillText("INDESIT UNITS IN", 34, 16);
-    ctx.fillText("UKRAINIAN SECTOR 01.", 34, 28);
+    const bodyWords = pick(DEMO_EXTRA_COPY.paperBody, paperLoc).split(" ");
+    const bodyLine1 = bodyWords.slice(0, 2).join(" ");
+    const bodyLine2 = bodyWords.slice(2, 4).join(" ");
+    const bodyLine3 = bodyWords.slice(4).join(" ");
+    ctx.fillText(bodyLine1, 34, 4, 114);
+    ctx.fillText(bodyLine2, 34, 16, 114);
+    ctx.fillText(bodyLine3, 34, 28, 114);
     pxRect(ctx, 34, 40, 114, 2, "#94a3b8");
     ctx.fillStyle = "#b91c1c";
-    ctx.fillText("KREMLIN UPDATE:", 34, 56);
-    ctx.fillText("3-DAY PLAN: DAY 1,400", 34, 68);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperKremlin, paperLoc), 34, 56, 114);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperPlan, paperLoc), 34, 68, 114);
     ctx.fillStyle = "#0f172a";
-    ctx.fillText("STATUS: NEED PAVEL.", 34, 82);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperStatus, paperLoc), 34, 82, 114);
 
     ctx.restore();
   }
@@ -1223,8 +1236,11 @@ function renderParachuteBeat(
   ctx.restore();
 
   // Compact Altimeter HUD Badge in upper-left corner
+  const skyLoc = getLocale();
   ctx.font = 'bold 8px "Press Start 2P", monospace';
-  const altLabel = `ALT ${sky.altitudeMeters} M`;
+  const altLabel = interpolate(pick(DEMO_EXTRA_COPY.altitudeLabel, skyLoc), {
+    meters: sky.altitudeMeters,
+  });
   const altBoxW = Math.max(108, Math.ceil(ctx.measureText(altLabel).width) + 18);
   ctx.fillStyle = "rgba(16, 22, 14, 0.85)";
   ctx.fillRect(14, 24, altBoxW, 22);
@@ -1343,13 +1359,14 @@ function renderLandingBeat(
     ctx.strokeStyle = "#ffd60a";
     ctx.lineWidth = 2;
     ctx.strokeRect(-184, -22, 368, 44);
+    const landLoc = getLocale();
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffd60a";
     ctx.font = 'bold 12px "Press Start 2P", monospace';
-    ctx.fillText("GENERAL PAVEL HAS LANDED", 0, -2);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.touchdownHeadline, landLoc), 0, -2);
     ctx.fillStyle = "#00f5d4";
     ctx.font = 'bold 8px "Press Start 2P", monospace';
-    ctx.fillText("OPERATION: FLANNEL STORM · READY TO DEPLOY", 0, 14);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.touchdownSubtitle, landLoc), 0, 14);
     ctx.restore();
   }
 }

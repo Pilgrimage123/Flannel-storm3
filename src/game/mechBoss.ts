@@ -1,3 +1,6 @@
+import { getLocale, pick, type Locale } from "./i18n";
+import { MECH_COPY } from "./i18n/bosses";
+
 export type MechPhase = "normal" | "overdrive" | "critical";
 
 export type MechAttackKind =
@@ -41,47 +44,53 @@ export function resolveMechPhase(hp: number, maxHp: number): MechPhase {
   return "normal";
 }
 
-export function getMechAttackTuning(attack: MechAttackKind, phase: MechPhase): MechAttackTuning {
+export function getMechAttackTuning(
+  attack: MechAttackKind,
+  phase: MechPhase,
+  locale: Locale = getLocale(),
+): MechAttackTuning {
   const fast = phase === "critical" ? 0.8 : phase === "overdrive" ? 0.9 : 1;
+  const bannerText = pick(MECH_COPY.banners[attack], locale);
+  const floaterText = pick(MECH_COPY.floaters[attack], locale);
   switch (attack) {
     case "mini_nuke":
       return {
         windupSec: Number((1.15 * fast).toFixed(2)),
         cooldownSec: Number((4.8 * fast).toFixed(2)),
-        bannerText: "[NUKE] MINI-NUKE RED BUTTON PRESSED! EVADE YELLOW FALLOUT ZONES!",
-        floaterText: "[NUKE] RED LINE! MINI-NUKES!",
+        bannerText,
+        floaterText,
         color: "#bef264",
       };
     case "table_slam":
       return {
         windupSec: Number((0.92 * fast).toFixed(2)),
         cooldownSec: Number((4.4 * fast).toFixed(2)),
-        bannerText: "[!] 20-METER KREMLIN TABLE STOMP! CLEAR THE SHOCKWAVE!",
-        floaterText: "[!] 20M TABLE STOMP!",
+        bannerText,
+        floaterText,
         color: "#facc15",
       };
     case "rocket_salvo":
       return {
         windupSec: Number((0.72 * fast).toFixed(2)),
         cooldownSec: Number((3.6 * fast).toFixed(2)),
-        bannerText: "[!] SARMAT SHOULDER ROCKET BARRAGE LOCKED!",
-        floaterText: "[!] SARMAT SALVO!",
+        bannerText,
+        floaterText,
         color: "#ff4d4d",
       };
     case "vulcan_sweep":
       return {
         windupSec: Number((0.58 * fast).toFixed(2)),
         cooldownSec: Number((3.1 * fast).toFixed(2)),
-        bannerText: "[!] ROTARY VULCAN LASER SWEEP!",
-        floaterText: "[!] VULCAN SPIN-UP!",
+        bannerText,
+        floaterText,
         color: "#ff9e00",
       };
     case "redline_nova":
       return {
         windupSec: Number((0.82 * fast).toFixed(2)),
         cooldownSec: Number((4.2 * fast).toFixed(2)),
-        bannerText: "[NUKE] REACTOR TANTRUM NOVA! WEAVE THROUGH WARHEAD RING!",
-        floaterText: "[NUKE] NUCLEAR TANTRUM!",
+        bannerText,
+        floaterText,
         color: "#ff2e42",
       };
   }
@@ -250,20 +259,21 @@ export const RELAY_PYLON_RADIUS = 24;
 export function getMechBossTitle(
   phase: MechPhase,
   staggerKind: MechStaggerKind | null = "none",
+  locale: Locale = getLocale(),
 ): string {
   if (staggerKind === "bunker_wifi_emp_jam" || staggerKind === "bunker_emp_jam") {
-    return "MECHA-VLAD [BUNKER WI-FI JAMMED!]";
+    return pick(MECH_COPY.barEmpJam, locale);
   }
   if (staggerKind === "table_decoy_trip" || staggerKind === "table_trip") {
-    return "MECHA-VLAD [20M TABLE TRIPPED!]";
+    return pick(MECH_COPY.barTableTrip, locale);
   }
   switch (phase) {
     case "critical":
-      return "[NUKE] MECHA-VLAD (DOUBLE #4 P3)";
+      return pick(MECH_COPY.barP3, locale);
     case "overdrive":
-      return "[!] MECHA-VLAD (DOUBLE #4 P2)";
+      return pick(MECH_COPY.barP2, locale);
     default:
-      return "MECHA-VLAD MK-Z (PUTIN DOUBLE #4)";
+      return pick(MECH_COPY.barP1, locale);
   }
 }
 
@@ -428,15 +438,21 @@ const MECH_DEFEAT_CALLOUTS: readonly string[] = [
   "DECOY #4 SCRAPPED! REAL PUTIN TOO SCARED TO STEP OUTSIDE RUSSIA!",
 ];
 
-export function getMechAttackQuote(attack: MechAttackKind, seed: number): string {
-  const list = MECH_QUOTES[attack];
+export function getMechAttackQuote(
+  attack: MechAttackKind,
+  seed: number,
+  locale: Locale = getLocale(),
+): string {
+  const list = pick(MECH_COPY.quotes[attack], locale);
   return list[Math.abs(seed) % list.length]!;
 }
 
-export function getMechIdleTaunt(seed: number): string {
-  return MECH_IDLE_TAUNTS[Math.abs(seed) % MECH_IDLE_TAUNTS.length]!;
+export function getMechIdleTaunt(seed: number, locale: Locale = getLocale()): string {
+  const list = pick(MECH_COPY.idleTaunts, locale);
+  return list[Math.abs(seed) % list.length]!;
 }
 
-export function getMechDoubleExposeCallout(seed: number): string {
-  return MECH_DEFEAT_CALLOUTS[Math.abs(seed) % MECH_DEFEAT_CALLOUTS.length]!;
+export function getMechDoubleExposeCallout(seed: number, locale: Locale = getLocale()): string {
+  const list = pick(MECH_COPY.defeatCallouts, locale);
+  return list[Math.abs(seed) % list.length]!;
 }

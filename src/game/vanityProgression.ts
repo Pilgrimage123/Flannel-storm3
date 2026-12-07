@@ -1,3 +1,6 @@
+import { formatNumber, getLocale, interpolate, pick, type Locale } from "./i18n";
+import { FAKE_STAT_COPY, VANITY_TITLES, VANITY_UI_COPY } from "./i18n/catalog";
+
 export type FakeStatId =
   | "manlyCharm"
   | "coolness"
@@ -112,6 +115,18 @@ export const FAKE_STAT_SPECS: readonly FakeStatSpec[] = [
   },
 ];
 
+export function getFakeStatSpecs(locale: Locale = getLocale()): FakeStatSpec[] {
+  return FAKE_STAT_SPECS.map((spec) => {
+    const copy = pick(FAKE_STAT_COPY[spec.id], locale);
+    return {
+      ...spec,
+      label: copy.label,
+      unit: copy.unit,
+      flavor: copy.flavor,
+    };
+  });
+}
+
 export function createDefaultFakeStats(): FakeStats {
   return {
     manlyCharm: 100,
@@ -197,15 +212,14 @@ export function vanityXpNeed(level: number): number {
   return Math.min(320, 45 + safeLevel * 3);
 }
 
-export function computeVanityTitle(vanityLevel: number): string {
+export function computeVanityTitle(vanityLevel: number, locale: Locale = getLocale()): string {
   const lv = Math.max(1, Math.floor(vanityLevel));
-  if (lv >= 450) return "TRANSCENDENT FLANNEL GOD";
-  if (lv >= 250) return "PLANETARY LUMBERJACK";
-  if (lv >= 140) return "SUPREME BEARD DEITY";
-  if (lv >= 70) return "CERTIFIED GIGACHAD";
-  if (lv >= 30) return "PLAID INFLUENCER";
-  if (lv >= 10) return "STEPPE HEARTTHROB";
-  return "FLANNEL ROOKIE";
+  for (const entry of VANITY_TITLES) {
+    if (lv >= entry.minLevel) {
+      return pick(entry.title, locale);
+    }
+  }
+  return pick(VANITY_TITLES[VANITY_TITLES.length - 1]!.title, locale);
 }
 
 /**
@@ -228,6 +242,7 @@ export function computeLevelStatBurst(newLevel: number): FakeStats {
 export function resolvePostMissionVanity(
   rawProfile: VanityProfile,
   input: PostMissionVanityInput,
+  locale: Locale = getLocale(),
 ): PostMissionVanityResult {
   const previous = sanitizeVanityProfile(rawProfile);
   const collectedDogTags = Math.max(0, Math.floor(input.dogTags || 0));
@@ -281,33 +296,33 @@ export function resolvePostMissionVanity(
     fakeStats: nextStats,
   };
 
-  const previousTitle = computeVanityTitle(previous.vanityLevel);
-  const nextTitle = computeVanityTitle(next.vanityLevel);
+  const previousTitle = computeVanityTitle(previous.vanityLevel, locale);
+  const nextTitle = computeVanityTitle(next.vanityLevel, locale);
 
   const callouts: string[] = [];
   if (nextTitle !== previousTitle) {
-    callouts.push(`RANK UP: ${nextTitle}!`);
+    callouts.push(interpolate(pick(VANITY_UI_COPY.rankUp, locale), { title: nextTitle }));
   }
   if (
     previous.fakeStats.instagramFollowers < 1_000_000 &&
     next.fakeStats.instagramFollowers >= 1_000_000
   ) {
-    callouts.push("1M FOLLOWERS · GLOBAL FLANNEL ICON!");
+    callouts.push(pick(VANITY_UI_COPY.ig1M, locale));
   } else if (
     previous.fakeStats.instagramFollowers < 100_000 &&
     next.fakeStats.instagramFollowers >= 100_000
   ) {
-    callouts.push("100K FOLLOWERS · SILVER PLAID PLAY BUTTON!");
+    callouts.push(pick(VANITY_UI_COPY.ig100K, locale));
   } else if (
     previous.fakeStats.instagramFollowers < 10_000 &&
     next.fakeStats.instagramFollowers >= 10_000
   ) {
-    callouts.push("10K FOLLOWERS · SWIPE-UP UNLOCKED!");
+    callouts.push(pick(VANITY_UI_COPY.ig10K, locale));
   }
   if (levelsGained >= 20) {
-    callouts.push(`+${levelsGained} LEVELS IN 3 SECONDS!`);
+    callouts.push(interpolate(pick(VANITY_UI_COPY.levelsIn3Sec, locale), { count: levelsGained }));
   }
-  callouts.push("0.00% COMBAT EFFECT CONFIRMED");
+  callouts.push(pick(VANITY_UI_COPY.zeroCombatEffect, locale));
 
   return {
     previous,
@@ -332,6 +347,7 @@ export function resolvePostMissionVanity(
 export function interpolateVanityFrame(
   result: PostMissionVanityResult,
   rawProgress: number,
+  locale: Locale = getLocale(),
 ): VanityFrameSnapshot {
   const t = Math.max(0, Math.min(1, Number.isFinite(rawProgress) ? rawProgress : 1));
   const prevLv = result.previous.vanityLevel;
@@ -383,7 +399,7 @@ export function interpolateVanityFrame(
     xpBarRatio: frac,
     tagsRemaining,
     tagsProcessed,
-    title: computeVanityTitle(level),
+    title: computeVanityTitle(level, locale),
     stats: {
       manlyCharm: result.previous.fakeStats.manlyCharm + dCharm,
       coolness: result.previous.fakeStats.coolness + dCool,
@@ -404,7 +420,7 @@ export function interpolateVanityFrame(
   };
 }
 
-export function formatCompactVanityNumber(n: number): string {
+export function formatCompactVanityNumber(n: number, locale: Locale = getLocale()): string {
   const safe = Math.max(0, Math.round(n));
   if (safe >= 1_000_000) {
     return `${(safe / 1_000_000).toFixed(2)}M`;
@@ -412,7 +428,7 @@ export function formatCompactVanityNumber(n: number): string {
   if (safe >= 100_000) {
     return `${(safe / 1_000).toFixed(1)}K`;
   }
-  return safe.toLocaleString();
+  return formatNumber(locale, safe);
 }
 
 export type ArcadeFeverTier = 0 | 1 | 2 | 3 | 4;
@@ -435,6 +451,7 @@ export function computeArcadeFeverState(
   levelsGainedSoFar: number,
   previousTitle: string,
   currentTitle: string,
+  locale: Locale = getLocale(),
 ): ArcadeFeverState {
   const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 1));
   const rankChanged = currentTitle !== previousTitle;
@@ -442,8 +459,11 @@ export function computeArcadeFeverState(
   if (p >= 1) {
     return {
       tier: 4,
-      label: "★ PROMOTION COMPLETE! ★",
-      headline: levelsGainedSoFar >= 25 ? "MEGA PROMOTION!!" : "LEVEL UP COMPLETE!!",
+      label: pick(VANITY_UI_COPY.feverTier4Label, locale),
+      headline:
+        levelsGainedSoFar >= 25
+          ? pick(VANITY_UI_COPY.feverTier4Mega, locale)
+          : pick(VANITY_UI_COPY.feverTier4Done, locale),
       rankChanged,
       speedMultiplier: 0.45,
     };
@@ -451,8 +471,8 @@ export function computeArcadeFeverState(
   if (levelsGainedSoFar >= 45 || p >= 0.72) {
     return {
       tier: 3,
-      label: "MAX FLANNEL OVERDRIVE!!",
-      headline: "ULTRA LEVEL CASCADE!!",
+      label: pick(VANITY_UI_COPY.feverTier3Label, locale),
+      headline: pick(VANITY_UI_COPY.feverTier3Headline, locale),
       rankChanged,
       speedMultiplier: 2.35,
     };
@@ -460,8 +480,8 @@ export function computeArcadeFeverState(
   if (levelsGainedSoFar >= 18 || p >= 0.42) {
     return {
       tier: 2,
-      label: "HYPER TAG FEVER!",
-      headline: "TURBO LEVEL UP!!",
+      label: pick(VANITY_UI_COPY.feverTier2Label, locale),
+      headline: pick(VANITY_UI_COPY.feverTier2Headline, locale),
       rankChanged,
       speedMultiplier: 1.75,
     };
@@ -469,16 +489,16 @@ export function computeArcadeFeverState(
   if (levelsGainedSoFar >= 5 || p >= 0.16) {
     return {
       tier: 1,
-      label: "SUPER COMBO!",
-      headline: "LEVEL UP!!",
+      label: pick(VANITY_UI_COPY.feverTier1Label, locale),
+      headline: pick(VANITY_UI_COPY.feverTier1Headline, locale),
       rankChanged,
       speedMultiplier: 1.3,
     };
   }
   return {
     tier: 0,
-    label: "TALLYING DOG TAGS",
-    headline: "DOG TAG BONUS!!",
+    label: pick(VANITY_UI_COPY.feverTier0Label, locale),
+    headline: pick(VANITY_UI_COPY.feverTier0Headline, locale),
     rankChanged,
     speedMultiplier: 1.0,
   };
@@ -492,6 +512,7 @@ export function resolveProgressiveCallouts(
   result: PostMissionVanityResult,
   snapshot: VanityFrameSnapshot,
   progress: number,
+  locale: Locale = getLocale(),
 ): string[] {
   const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 1));
   if (p >= 1) {
@@ -500,23 +521,23 @@ export function resolveProgressiveCallouts(
 
   const live: string[] = [];
   if (snapshot.title !== result.previousTitle) {
-    live.push(`RANK UP: ${snapshot.title}!`);
+    live.push(interpolate(pick(VANITY_UI_COPY.rankUp, locale), { title: snapshot.title }));
   }
   const prevIg = result.previous.fakeStats.instagramFollowers;
   const curIg = snapshot.stats.instagramFollowers;
   if (prevIg < 1_000_000 && curIg >= 1_000_000) {
-    live.push("1M FOLLOWERS · GLOBAL FLANNEL ICON!");
+    live.push(pick(VANITY_UI_COPY.ig1M, locale));
   } else if (prevIg < 100_000 && curIg >= 100_000) {
-    live.push("100K FOLLOWERS · SILVER PLAID PLAY BUTTON!");
+    live.push(pick(VANITY_UI_COPY.ig100K, locale));
   } else if (prevIg < 10_000 && curIg >= 10_000) {
-    live.push("10K FOLLOWERS · SWIPE-UP UNLOCKED!");
+    live.push(pick(VANITY_UI_COPY.ig10K, locale));
   }
   const gainedSoFar = Math.max(0, snapshot.level - result.previous.vanityLevel);
   if (gainedSoFar >= 20) {
-    live.push(`+${gainedSoFar} LEVELS & COUNTING!`);
+    live.push(interpolate(pick(VANITY_UI_COPY.levelsAndCounting, locale), { count: gainedSoFar }));
   }
   if (live.length === 0) {
-    live.push("CONVERTING DOG TAGS INTO PURE COSMETIC GLORY...");
+    live.push(pick(VANITY_UI_COPY.convertingTags, locale));
   }
   return live;
 }

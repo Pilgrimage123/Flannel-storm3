@@ -9,6 +9,9 @@ A 16-bit retro parody bullet-heaven action game where General Pavel defends the 
 **Campaign**:
 The 10-mission liberation progression (`M1` through `M10`): Act I (`M1`–`M4`) appears as the entire 4-mission campaign until `M4` (`Tsar-Tank Apocalypse`) is defeated, triggering a Fake Final-Victory celebration that flips into the Act II plot-twist reveal (`M5`–`M10`, culminating in `M10` `Pán Dlouhého Stolu`).
 
+**Locale**:
+The active player-facing language (`en` English, `cs` Czech, `uk` Ukrainian) governing all mission briefings, combat callouts, boss dialogue, HUD telemetry, and post-mission debriefs.
+
 **Mission Target**:
 An objective boss or commander required to win the active mission (`M1` Enemy Generals, `M2` Inflatable S-400 Decoys, `M3` Big Zombie Prigozhin Clone, `M4` Supreme Tsar-Tank MK-9000 [Putin Body Double #7], `M5` General Volokov & Katyusha, `M6` Mecha-Vlad MK-Z [Putin Double #4], `M7` Baba Yaga, `M8` Kateřina II. Veliká [CARS-BOT 3000], `M9` Generálplukovník Ramzan „Don“ Kadyrov, Ničitel semaforů, `M10` Vladimír, Pán Dlouhého Stolu).
 

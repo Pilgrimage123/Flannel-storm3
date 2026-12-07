@@ -1,5 +1,8 @@
 import * as Phaser from "phaser";
 import { synth } from "../audio";
+import { getLocale, interpolate, pick, plural } from "../i18n";
+import { VLADIMIR_COPY } from "../i18n/bossesExtended";
+import { ENEMY_COPY } from "../i18n/gameplay";
 import {
   selectExplosionStyleForEnemy,
   selectExplosionStyleForProjectile,
@@ -109,6 +112,7 @@ import {
   VLADIMIR_WASHER_ORBIT_RADIUS,
   VLADIMIR_WASHER_ORBIT_SPEED,
   VLADIMIR_WASHER_RESPAWN_SEC,
+  getVladimirChestItem,
   type VladimirPhase,
 } from "../vladimirBoss";
 import {
@@ -950,7 +954,39 @@ export class EnemySystem {
     return this.cyberTractor.active;
   }
 
+  onLocaleChange() {
+    const loc = getLocale();
+    if (this.vladimirRedLine.active && this.vladimirRedLine.textObj) {
+      const lbl = getRedLineBluffLabel(this.vladimirRedLine.step, loc);
+      this.vladimirRedLine.label = lbl;
+      this.vladimirRedLine.textObj.setText(lbl);
+    }
+    if (this.vladimirChest.active && this.vladimirChest.labelObj) {
+      if (this.vladimirChest.opened) {
+        const chest = getVladimirChestItem(loc);
+        this.vladimirChest.labelObj.setText(`${chest.name}\n${chest.effect}`);
+      } else {
+        this.vladimirChest.labelObj.setText(pick(ENEMY_COPY.vladimirGoldenChestLabel, loc));
+      }
+    }
+    const fakeKey = `fake_bubble_${loc}`;
+    if (this.ctx.player.scene.textures.exists(fakeKey)) {
+      const displayList = this.ctx.player.scene.children.list;
+      for (let i = 0; i < displayList.length; i++) {
+        const obj = displayList[i];
+        if (
+          obj instanceof Phaser.GameObjects.Sprite &&
+          obj.active &&
+          obj.texture.key.startsWith("fake_bubble")
+        ) {
+          obj.setTexture(fakeKey);
+        }
+      }
+    }
+  }
+
   getActiveBoss(): BossInfo | null {
+    const loc = getLocale();
     if (this.vladimirSprite?.active) {
       const e = this.ed(this.vladimirSprite);
       const phase: VladimirPhase = e.vladimirPhase ?? getVladimirPhase(e.hp, e.max);
@@ -969,21 +1005,25 @@ export class EnemySystem {
         1,
         Math.min(3, Math.ceil((threeDayRem / VLADIMIR_THREE_DAY_CYCLE_SEC) * 3)),
       );
-      const threeDayLabel = `ZBÝVÁ: ${daysDisplay} ${daysDisplay === 1 ? "DEN" : "DNY"}`;
+      const prefix = pick(VLADIMIR_COPY.countdownPrefix, loc);
+      const dayUnit = plural(loc, daysDisplay, pick(VLADIMIR_COPY.dayForms, loc));
+      const threeDayLabel = `${prefix} ${daysDisplay} ${dayUnit}`;
       return {
-        name: getVladimirBossTitle(phase, escaping),
+        name: getVladimirBossTitle(phase, escaping, loc),
         kind: "vladimir",
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
         isFinale: true,
         staggered: stunned || escaping,
         staggerLabel: escaping
-          ? VLADIMIR_DEFEAT_BANNER
+          ? pick(VLADIMIR_COPY.defeatBanner, loc)
           : stunned
-            ? `OMRÁČEN! (+55% DMG · ${(e.vladimirStunT ?? 0).toFixed(1)}s)`
+            ? interpolate(pick(ENEMY_COPY.vladimirStunnedBar, loc), {
+                sec: (e.vladimirStunT ?? 0).toFixed(1),
+              })
             : undefined,
         vladimirPhase: phase,
-        vladimirPhaseLabel: getVladimirPhaseLabel(phase),
+        vladimirPhaseLabel: getVladimirPhaseLabel(phase, loc),
         vladimirWashersActive: washersAlive,
         vladimirThreeDayLabel: phase === 2 ? threeDayLabel : undefined,
         vladimirThreeDayPct:
@@ -1009,20 +1049,20 @@ export class EnemySystem {
           surrendering,
         });
       return {
-        name: formatBalloonTankBossTitle(stage),
+        name: formatBalloonTankBossTitle(stage, loc),
         kind: "balloon_tank",
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
         isFinale: true,
         staggered: surrendering,
         staggerLabel: surrendering
-          ? "WHITE FLAG! DOUBLE #7 SURRENDERING!"
+          ? pick(ENEMY_COPY.balloonSurrenderBar, loc)
           : stage === "sagging"
-            ? "AIR LEAK CRITICAL! DEFLATING!"
+            ? pick(ENEMY_COPY.balloonSaggingBar, loc)
             : undefined,
         balloonTankStage: stage,
-        balloonTankCrest: getBalloonTankCrest(stage),
-        balloonTankPhaseLabel: getBalloonTankPhaseLabel(stage),
+        balloonTankCrest: getBalloonTankCrest(stage, loc),
+        balloonTankPhaseLabel: getBalloonTankPhaseLabel(stage, loc),
         balloonTankHitsTaken: hitsTaken,
         balloonTankSurrendering: surrendering,
       };
@@ -1037,28 +1077,31 @@ export class EnemySystem {
       const hologramActive = Boolean(e.kadyrovHologramActive && !e.kadyrovHologramRevealed);
       const staggered = cybertruckTrapped || pradaSlip;
       return {
-        name: formatKadyrovBossTitle({
-          phase,
-          cybertruckActive,
-          cybertruckTrapped,
-          pradaSlipStunned: pradaSlip,
-          strategicRetreat,
-          hologramActive,
-        }),
+        name: formatKadyrovBossTitle(
+          {
+            phase,
+            cybertruckActive,
+            cybertruckTrapped,
+            pradaSlipStunned: pradaSlip,
+            strategicRetreat,
+            hologramActive,
+          },
+          loc,
+        ),
         kind: "kadyrov",
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
         isFinale: true,
         staggered,
         staggerLabel: cybertruckTrapped
-          ? "VZDÁLENĚ DEAKTIVOVÁNO VÝROBCEM (+65% DPS)"
+          ? pick(ENEMY_COPY.kadyrovCybertruckBar, loc)
           : pradaSlip
-            ? "PRADA UKLOUZNUTÍ (-5% HP · +45% DPS)"
+            ? pick(ENEMY_COPY.kadyrovPradaBar, loc)
             : strategicRetreat
-              ? "STRATEGICKÝ ÚSTUP!"
+              ? pick(ENEMY_COPY.kadyrovRetreatBar, loc)
               : undefined,
         kadyrovPhase: phase,
-        kadyrovPhaseLabel: getKadyrovPhaseLabel(phase),
+        kadyrovPhaseLabel: getKadyrovPhaseLabel(phase, loc),
         kadyrovEgoShield: e.kadyrovEgoShield ?? 0,
         kadyrovBonusMedals: e.kadyrovBonusMedals ?? 0,
         kadyrovCybertruckActive: cybertruckActive,
@@ -1075,14 +1118,21 @@ export class EnemySystem {
       const tractorSlowed = (e.catherineTractorSlowT ?? 0) > 0;
       const gearsExposed = (e.catherineGearExposeT ?? 0) > 0 && !staggered;
       return {
-        name: CATHERINE_BOSS_NAME,
+        name: pick(
+          {
+            en: "CATHERINE II THE GREAT (CARS-BOT 3000)",
+            cs: "KATEŘINA II. VELIKÁ (CARS-BOT 3000)",
+            uk: "КАТЕРИНА II ВЕЛИКА (CARS-BOT 3000)",
+          },
+          loc,
+        ),
         kind: "catherine",
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
         isFinale: true,
         staggered,
         catherinePhase: phase,
-        catherinePhaseLabel: getCatherinePhaseLabel(phase),
+        catherinePhaseLabel: getCatherinePhaseLabel(phase, loc),
         catherineGearsExposed: gearsExposed,
         catherineTractorSlowed: tractorSlowed,
       };
@@ -1094,14 +1144,14 @@ export class EnemySystem {
       const staggered = (e.babaStaggerT ?? 0) > 0;
       return {
         name: staggered
-          ? "[MORTAR SPIN-OUT +60% DMG!] BABA YAGA"
+          ? pick(ENEMY_COPY.babaStaggeredBar, loc)
           : stage === "hut_mech"
             ? phase === "critical"
-              ? "[STAGE 2 · CRITICAL] BABA YAGA · IZBUSHKA MK-Z"
-              : "[STAGE 2] BABA YAGA · IZBUSHKA MK-Z (CHICKEN-LEGGED HUT)"
+              ? pick(ENEMY_COPY.babaS2CritBar, loc)
+              : pick(ENEMY_COPY.babaS2Bar, loc)
             : phase === "overdrive"
-              ? "[STAGE 1 · OVERDRIVE] BABA YAGA (FLYING MORTAR)"
-              : "[STAGE 1] BABA YAGA · FLYING MORTAR",
+              ? pick(ENEMY_COPY.babaS1OverBar, loc)
+              : pick(ENEMY_COPY.babaS1Bar, loc),
         kind: "babayaga",
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
@@ -1118,12 +1168,12 @@ export class EnemySystem {
       const staggered = (e.volokovStaggerT ?? 0) > 0;
       return {
         name: staggered
-          ? "[STAGGERED +50% DMG!] GEN. VOLOKOV"
+          ? pick(ENEMY_COPY.volokovStaggeredBar, loc)
           : phase === "dismounted"
-            ? "[ON FOOT] GEN. VOLOKOV (НУ, ПОГОДИ! WOLF CHASE)"
+            ? pick(ENEMY_COPY.volokovDismountBar, loc)
             : phase === "overdrive"
-              ? "[!] GEN. VOLOKOV & KATYUSHA (CHAIN-SMOKING)"
-              : "GEN. VOLOKOV & KATYUSHA (НУ, ПОГОДИ!)",
+              ? pick(ENEMY_COPY.volokovOverdriveBar, loc)
+              : pick(ENEMY_COPY.volokovNormalBar, loc),
         kind: "volokov",
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
@@ -1140,7 +1190,7 @@ export class EnemySystem {
         (e.mechStaggerT ?? 0) > 0 ? (e.mechStaggerKind ?? "bunker_wifi_emp_jam") : "none";
       const staggered = staggerKind !== "none";
       return {
-        name: getMechBossTitle(phase, staggerKind),
+        name: getMechBossTitle(phase, staggerKind, loc),
         kind: "mech",
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
@@ -1149,9 +1199,9 @@ export class EnemySystem {
         mechPhase: phase,
         staggerLabel:
           staggerKind === "table_decoy_trip"
-            ? "20M TABLE TRIP +50% DMG"
+            ? pick(ENEMY_COPY.mechTableTripBar, loc)
             : staggered
-              ? "BUNKER WI-FI JAM +50% DMG"
+              ? pick(ENEMY_COPY.mechWifiJamBar, loc)
               : undefined,
       };
     }
@@ -1161,14 +1211,14 @@ export class EnemySystem {
       const pPhase = e.prigozhinPhase ?? getPrigozhinPhase(e.hp / Math.max(1, e.max));
       const staggered = (e.prigozhinStaggerT ?? 0) > 0;
       return {
-        name: formatPrigozhinBossTitle(pPhase, staggered),
+        name: formatPrigozhinBossTitle(pPhase, staggered, loc),
         kind: "prigozhin",
         hp: Math.max(0, Math.round(e.hp)),
         maxHp: Math.max(1, Math.round(e.max)),
         isFinale: true,
         staggered,
         prigozhinPhase: pPhase,
-        staggerLabel: staggered ? "SHOI-GUUU! HAMMER JAM +55% DMG" : undefined,
+        staggerLabel: staggered ? pick(ENEMY_COPY.prigozhinHammerJamBar, loc) : undefined,
       };
     }
 
@@ -1951,14 +2001,14 @@ export class EnemySystem {
     this.ctx.sparks?.(s.x, s.y - 28, 22, [0x00f5d4, 0xfacc15, 0x84cc16, 0xffffff], 85, 280);
     this.ctx.onBossCounterplayRefund?.(s.x, s.y, MECH_TABLE_TRIP_BATTERY_REFUND);
     if (isTable) {
-      this.ctx.floater(s.x, s.y - 118, "[20M TABLE TRIP!] +50% DMG!", "#00f5d4");
+      this.ctx.floater(s.x, s.y - 118, pick(ENEMY_COPY.mechTableTripFloater, getLocale()), "#00f5d4");
       this.ctx.comic?.(s.x, s.y - 152, "MY 20M TABLE TRIPPED ON A WASHING MACHINE!!", "#00f5d4");
       this.ctx.banner?.(
         "[20M TABLE TRIP!] MECHA-VLAD STAGGERED FOR 2.5s — +50% WEAKPOINT DAMAGE!",
         "#00f5d4",
       );
     } else {
-      this.ctx.floater(s.x, s.y - 118, "[BUNKER WI-FI EMP JAM!] +50% DMG!", "#00f5d4");
+      this.ctx.floater(s.x, s.y - 118, pick(ENEMY_COPY.mechWifiJamFloater, getLocale()), "#00f5d4");
       this.ctx.comic?.(s.x, s.y - 152, "BUNKER WI-FI JAMMED! DOUBLE #4 LOST SIGNAL!", "#00f5d4");
       this.ctx.banner?.(
         "[BUNKER WI-FI EMP JAM!] MECHA-VLAD SIGNAL INTERRUPTED FOR 2.5s — +50% DAMAGE!",
@@ -2047,7 +2097,7 @@ export class EnemySystem {
           duration: 1.35,
         });
       }
-      this.ctx.floater(s.x, s.y - 72, "[!] RED-TAPE MORTAR GRID!", "#ff4d4d");
+      this.ctx.floater(s.x, s.y - 72, pick(ENEMY_COPY.genMortarGrid, getLocale()), "#ff4d4d");
       this.ctx.comic?.(s.x, s.y - 102, `"${spec.signatureQuote}"`, "#facc15");
     } else if (attack === "parade_sidearm_fan") {
       const fireAng = Math.atan2(ty - s.y, tx - s.x);
@@ -2067,7 +2117,7 @@ export class EnemySystem {
         );
         shot?.setTint(0xfacc15);
       }
-      this.ctx.floater(s.x, s.y - 72, "[!] COPE-CAGE SIDEARM FAN!", "#facc15");
+      this.ctx.floater(s.x, s.y - 72, pick(ENEMY_COPY.genSidearmFan, getLocale()), "#facc15");
       this.ctx.comic?.(s.x, s.y - 102, `"${spec.signatureQuote}"`, "#facc15");
     } else {
       const ang = Math.atan2(ty - s.y, tx - s.x);
@@ -2075,7 +2125,7 @@ export class EnemySystem {
       e.generalChargeAng = ang;
       e.generalChargeVx = Math.cos(ang) * 235;
       e.generalChargeVy = Math.sin(ang) * 235;
-      this.ctx.floater(s.x, s.y - 72, ">> LOOTER SPRINT CHARGE!", "#00f5d4");
+      this.ctx.floater(s.x, s.y - 72, pick(ENEMY_COPY.genLooterCharge, getLocale()), "#00f5d4");
       this.ctx.comic?.(s.x, s.y - 102, `"${spec.signatureQuote}"`, "#00f5d4");
     }
     return true;
@@ -2100,14 +2150,14 @@ export class EnemySystem {
     this.ctx.sparks?.(s.x, s.y - 18, 14, [0xfacc15, 0x00f5d4, 0xffffff], 65, 210);
     if (fromDecoyKo) {
       this.ctx.onBossCounterplayRefund?.(s.x, s.y, GENERAL_DECOY_KO_BATTERY_REFUND);
-      this.ctx.floater(s.x, s.y - 78, "[LAUNDRY DAY KO!] +60% DMG!", "#00f5d4");
+      this.ctx.floater(s.x, s.y - 78, pick(ENEMY_COPY.genLaundryKo, getLocale()), "#00f5d4");
       this.ctx.comic?.(s.x, s.y - 108, "THE SPIN CYCLE GOT ME!! *DIZZY*", "#00f5d4");
       this.ctx.banner?.(
         "[LAUNDRY DAY KO!] COL. GEN. WASHINGOV STAGGERED FOR 2.8s — +60% WEAKPOINT DAMAGE!",
         "#00f5d4",
       );
     } else {
-      this.ctx.floater(s.x, s.y - 78, "[PARADE DISGRACE!] +50% DMG!", "#00f5d4");
+      this.ctx.floater(s.x, s.y - 78, pick(ENEMY_COPY.genParadeDisgrace, getLocale()), "#00f5d4");
       this.ctx.comic?.(s.x, s.y - 108, "MY PARADE CAP! MY MEDALS!!", "#00f5d4");
       this.ctx.banner?.(
         "[PARADE DISGRACE!] ENEMY GENERAL STAGGERED & COMMAND AURA SUPPRESSED!",
@@ -2173,7 +2223,7 @@ export class EnemySystem {
           duration: 1.6,
         });
       }
-      this.ctx.floater(s.x, s.y - 68, "[!] RUBBER POP-MINES DEPLOYED!", "#ff9e00");
+      this.ctx.floater(s.x, s.y - 68, pick(ENEMY_COPY.s400PopMines, getLocale()), "#ff9e00");
     } else {
       const baseAng = Math.atan2(ty - s.y, tx - s.x);
       const count = vSpec.samCount;
@@ -2197,7 +2247,12 @@ export class EnemySystem {
         );
         proj?.setTint(isCenter ? 0xff3333 : 0xff8800);
       }
-      this.ctx.floater(s.x, s.y - 68, `[!] ${count}x SAM RADAR SALVO!`, "#ff3333");
+      this.ctx.floater(
+        s.x,
+        s.y - 68,
+        interpolate(pick(ENEMY_COPY.s400SamSalvo, getLocale()), { count }),
+        "#ff3333",
+      );
     }
     return true;
   }
@@ -2216,7 +2271,7 @@ export class EnemySystem {
       synth.pop();
       this.ctx.shakeCam(260, 0.018);
       this.ctx.shockwave?.(s.x, s.y, 2.3, "ring_flannel");
-      this.ctx.floater(s.x, s.y - 72, "[BLOWER HOSE SEVERED!] +45% DMG!", "#00f5d4");
+      this.ctx.floater(s.x, s.y - 72, pick(ENEMY_COPY.s400HoseSevered, getLocale()), "#00f5d4");
       this.ctx.banner?.(
         "[BLOWER HOSE SEVERED!] S-400 AIR COMPRESSORS DESTROYED — +45% WEAKPOINT DAMAGE!",
         "#00f5d4",
@@ -2227,7 +2282,7 @@ export class EnemySystem {
     synth.pop();
     this.ctx.shakeCam(220, 0.016);
     this.ctx.shockwave?.(s.x, s.y, 2.1, "ring_flannel");
-    this.ctx.floater(s.x, s.y - 72, "[PSHHHHHT! AIR LEAK!] +35% DMG!", "#00f5d4");
+    this.ctx.floater(s.x, s.y - 72, pick(ENEMY_COPY.s400AirLeak, getLocale()), "#00f5d4");
     return true;
   }
 
@@ -2296,13 +2351,13 @@ export class EnemySystem {
       e.prigozhinWindupMax = 0.85;
       e.slamTargetX = tx;
       e.slamTargetY = ty;
-      this.ctx.floater(tx, ty - 52, "[!] SLEDGEHAMMER SLAM! DODGE OR DECOY!", "#ff3333");
+      this.ctx.floater(tx, ty - 52, pick(ENEMY_COPY.prigSledgeWindup, getLocale()), "#ff3333");
     } else if (attack === "leap_slam") {
       e.prigozhinWindup = 0.9;
       e.prigozhinWindupMax = 0.9;
       e.prigozhinLeapTargetX = clamp(tx, 160, 3440);
       e.prigozhinLeapTargetY = clamp(ty, 160, 3440);
-      this.ctx.floater(s.x, s.y - 84, "[!!] WAGNER LEAP SLAM INBOUND!", "#ff0054");
+      this.ctx.floater(s.x, s.y - 84, pick(ENEMY_COPY.prigLeapInbound, getLocale()), "#ff0054");
       this.ctx.banner?.(
         "[!!] PRIGOZHIN LEAP SLAM! BAIT INTO WASHING MACHINE DECOY FOR HAMMER JAM!",
         "#ff0054",
@@ -2310,11 +2365,11 @@ export class EnemySystem {
     } else if (attack === "ammo_crate_volley") {
       e.prigozhinWindup = 0.45;
       e.prigozhinWindupMax = 0.45;
-      this.ctx.floater(s.x, s.y - 78, "[!] STOLEN SHELL CRATE VOLLEY!", "#a3e635");
+      this.ctx.floater(s.x, s.y - 78, pick(ENEMY_COPY.prigCrateVolley, getLocale()), "#a3e635");
     } else if (attack === "wagner_shock_summon") {
       e.prigozhinWindup = 0.4;
       e.prigozhinWindupMax = 0.4;
-      this.ctx.floater(s.x, s.y - 78, "[!] WAGNER SHOCK-GUARD BREACH!", "#00f5d4");
+      this.ctx.floater(s.x, s.y - 78, pick(ENEMY_COPY.prigShockGuard, getLocale()), "#00f5d4");
     } else if (attack === "mutiny_mortar_barrage") {
       e.prigozhinWindup = 0.55;
       e.prigozhinWindupMax = 0.55;
@@ -2330,7 +2385,7 @@ export class EnemySystem {
           duration: 1.35,
         });
       }
-      this.ctx.floater(s.x, s.y - 84, "[!!] ROSTOV MUTINY MORTAR BARRAGE!", "#ff2e42");
+      this.ctx.floater(s.x, s.y - 84, pick(ENEMY_COPY.prigMutinyMortar, getLocale()), "#ff2e42");
     }
   }
 
@@ -2368,7 +2423,7 @@ export class EnemySystem {
     if (fromDecoy) {
       this.ctx.onBossCounterplayRefund?.(s.x, s.y, PRIGOZHIN_HAMMER_JAM_BATTERY_REFUND);
     }
-    this.ctx.floater(s.x, s.y - 88, "[SHOI-GUUU! HAMMER JAMMED!] +55% DMG!", "#00f5d4");
+    this.ctx.floater(s.x, s.y - 88, pick(ENEMY_COPY.prigHammerJammed, getLocale()), "#00f5d4");
     this.ctx.comic?.(
       s.x,
       s.y - 122,
@@ -2534,7 +2589,7 @@ export class EnemySystem {
 
     if (attack === "katyusha_barrage") {
       synth.katyushaBarrage();
-      this.ctx.floater(s.x, s.y - 114, "[★ КАТЮША] ROLLING CARPET!", "#ff4d4d");
+      this.ctx.floater(s.x, s.y - 114, pick(ENEMY_COPY.volokovCarpet, getLocale()), "#ff4d4d");
       this.ctx.banner?.(
         "[★ КАТЮША] VOLOKOV LAUNCHES ROLLING KATYUSHA CARPET — DODGE LATERALLY!",
         "#ff4d4d",
@@ -2565,7 +2620,7 @@ export class EnemySystem {
       }
     } else if (attack === "blinding_smoke") {
       synth.smokePuff();
-      this.ctx.floater(s.x, s.y - 114, "[SMOKE] BELOMORKANAL FOG WALL!", "#cbd5e1");
+      this.ctx.floater(s.x, s.y - 114, pick(ENEMY_COPY.volokovSmoke, getLocale()), "#cbd5e1");
       this.ctx.banner?.(
         "[SMOKE] GEN. VOLOKOV EXHALES TOBACCO FOG — ARTICLE 5 AMBUSH CLEARS SMOKE!",
         "#cbd5e1",
@@ -2594,7 +2649,7 @@ export class EnemySystem {
       }
     } else if (attack === "wolf_dash_salvo") {
       synth.truckHorn();
-      this.ctx.floater(s.x, s.y - 114, ">> BEEP BEEP! KATYUSHA DRIFT!", "#ffd60a");
+      this.ctx.floater(s.x, s.y - 114, pick(ENEMY_COPY.volokovDrift, getLocale()), "#ffd60a");
       this.ctx.banner?.(
         "[!] KATYUSHA DRIFT CHARGE! BAIT INTO WASHING MACHINE DECOY TO STAGGER!",
         "#ffd60a",
@@ -2607,7 +2662,7 @@ export class EnemySystem {
     } else if (attack === "nu_pogodi_hurricane") {
       synth.katyushaBarrage();
       synth.smokePuff();
-      this.ctx.floater(s.x, s.y - 114, "[!!] НУ, ПОГОДИ! HURRICANE!", "#ff0054");
+      this.ctx.floater(s.x, s.y - 114, pick(ENEMY_COPY.volokovHurricane, getLocale()), "#ff0054");
       this.ctx.banner?.(
         "[!!] НУ, ПОГОДИ! 360° KATYUSHA HURRICANE & TOBACCO SMOKE RING!",
         "#ff0054",
@@ -2636,7 +2691,7 @@ export class EnemySystem {
       }
     } else if (attack === "cigar_toss") {
       synth.smokePuff();
-      this.ctx.floater(s.x, s.y - 92, "[CIGAR] BELOMORKANAL TOSS!", "#fb923c");
+      this.ctx.floater(s.x, s.y - 92, pick(ENEMY_COPY.volokovCigarToss, getLocale()), "#fb923c");
       const specs = computeCigarTossTargets(
         tx,
         ty,
@@ -2662,11 +2717,11 @@ export class EnemySystem {
       }
     } else if (attack === "shoulder_tube") {
       synth.katyushaBarrage();
-      this.ctx.floater(s.x, s.y - 92, "[★] SHOULDER KATYUSHA TUBE!", "#ff4d4d");
+      this.ctx.floater(s.x, s.y - 92, pick(ENEMY_COPY.volokovShoulderTube, getLocale()), "#ff4d4d");
       e.volokovTubeAim = Math.atan2(ty - (s.y - 16), tx - s.x);
     } else if (attack === "wolf_pounce") {
       synth.wolfGrowl();
-      this.ctx.floater(s.x, s.y - 92, ">> НУ, ПОГОДИ! WOLF POUNCE!", "#ffd60a");
+      this.ctx.floater(s.x, s.y - 92, pick(ENEMY_COPY.volokovWolfPounce, getLocale()), "#ffd60a");
       const dashAng = Math.atan2(ty - s.y, tx - s.x);
       const dashSpd = 285;
       e.volokovDashAng = dashAng;
@@ -2758,11 +2813,11 @@ export class EnemySystem {
         ) {
           staggeredGeneral = this.triggerGeneralStagger(false) || staggeredGeneral;
         } else {
-          this.ctx.floater(s.x, s.y - 64, "[AURA SUPPRESSED!]", "#38bdf8");
+          this.ctx.floater(s.x, s.y - 64, pick(ENEMY_COPY.auraSuppressed, getLocale()), "#38bdf8");
         }
       } else if (e.kind === "turtle" && dist <= blastRadius + 75) {
         e.turtleArmorCrackedT = TURTLE_AMBUSH_CRACK_SEC;
-        this.ctx.floater(s.x, s.y - 38, "[BARN ARMOR CRACKED!]", "#00f5d4");
+        this.ctx.floater(s.x, s.y - 38, pick(ENEMY_COPY.barnArmorCracked, getLocale()), "#00f5d4");
       }
     }
     for (let i = this.redTapeZones.length - 1; i >= 0; i--) {
@@ -2823,7 +2878,7 @@ export class EnemySystem {
       if (Math.hypot(c.x - blastX, c.y - blastY) <= blastRadius + c.radius + 25) {
         this.ctx.explode(c.x, c.y, 0.95, "shrapnel");
         this.ctx.spawnGem(c.x, c.y, 12);
-        this.ctx.floater(c.x, c.y - 28, "[SHELL CRATE LOOTED!]", "#a3e635");
+        this.ctx.floater(c.x, c.y - 28, pick(ENEMY_COPY.shellCrateLooted, getLocale()), "#a3e635");
         this.prigozhinCrates.splice(i, 1);
       }
     }
@@ -2853,7 +2908,7 @@ export class EnemySystem {
       const p = this.mechRelayPylons[i]!;
       if (Math.hypot(p.x - blastX, p.y - blastY) <= blastRadius + p.radius + 25) {
         this.ctx.explode(p.x, p.y, 1.25, "shrapnel");
-        this.ctx.floater(p.x, p.y - 36, "[BUNKER RELAY SMASHED!]", "#00f5d4");
+        this.ctx.floater(p.x, p.y - 36, pick(ENEMY_COPY.bunkerRelaySmashed, getLocale()), "#00f5d4");
         this.mechRelayPylons.splice(i, 1);
       }
     }
@@ -2946,7 +3001,12 @@ export class EnemySystem {
       }
     }
     if (clearedEmbers > 0) {
-      this.ctx.floater(blastX, blastY - 58, `[EMBERS CLEARED!] ${clearedEmbers}!`, "#38bdf8");
+      this.ctx.floater(
+        blastX,
+        blastY - 58,
+        interpolate(pick(ENEMY_COPY.embersCleared, getLocale()), { count: clearedEmbers }),
+        "#38bdf8",
+      );
     }
 
     let staggeredBaba = false;
@@ -3039,7 +3099,7 @@ export class EnemySystem {
       if (!be.balloonTankSurrendering && dist <= blastRadius + 175) {
         this.applyBalloonTankHit(bs, BALLOON_TANK_AMBUSH_OR_STEALTH_HIT_DMG, true);
         this.ctx.onBossCounterplayRefund?.(bs.x, bs.y, BALLOON_TANK_AMBUSH_BATTERY_REFUND);
-        this.ctx.floater(bs.x, bs.y - 114, "LEAF BLOWER UNPLUGGED!!", "#00f5d4");
+        this.ctx.floater(bs.x, bs.y - 114, pick(ENEMY_COPY.leafBlowerUnplugged, getLocale()), "#00f5d4");
         puncturedBalloonTank = true;
       }
     }
@@ -3061,7 +3121,7 @@ export class EnemySystem {
         }
         if (hitWasher) {
           counteredVladimir = true;
-          this.ctx.floater(vs.x, vs.y - 102, "PRAČKY POŠKOZENY!", "#38bdf8");
+          this.ctx.floater(vs.x, vs.y - 102, pick(ENEMY_COPY.washersDamaged, getLocale()), "#38bdf8");
         }
       } else if (vPhase === 3) {
         let slammed = 0;
@@ -3072,7 +3132,7 @@ export class EnemySystem {
             win.active = false;
             win.timer = 0;
             slammed++;
-            this.ctx.floater(win.x, win.y - 24, "OKNO ZABOUCHNUTO!", "#00f5d4");
+            this.ctx.floater(win.x, win.y - 24, pick(ENEMY_COPY.windowSlammed, getLocale()), "#00f5d4");
           }
         }
         if (slammed > 0) {
@@ -3487,14 +3547,14 @@ export class EnemySystem {
       e.babaSwoopAng = ang;
       e.babaSwoopVx = Math.cos(ang) * swoopSpd;
       e.babaSwoopVy = Math.sin(ang) * swoopSpd;
-      this.ctx.floater(s.x, s.y - 96, ">> MORTAR BLITZ SWOOP!", "#facc15");
+      this.ctx.floater(s.x, s.y - 96, pick(ENEMY_COPY.babaMortarSwoop, getLocale()), "#facc15");
       this.ctx.banner?.(
         "[!] MORTAR BLITZ! BAIT BABA YAGA INTO WASHING MACHINE DECOY FOR SPIN-OUT STAGGER!",
         "#facc15",
       );
     } else if (attack === "pestle_hex") {
       synth.witchCackle();
-      this.ctx.floater(s.x, s.y - 96, "[HEX] PESTLE CURSE VOLLEY!", "#a855f7");
+      this.ctx.floater(s.x, s.y - 96, pick(ENEMY_COPY.babaPestleHex, getLocale()), "#a855f7");
     } else if (attack === "chicken_stomp") {
       synth.hutStomp();
       const stompX = clamp(s.x + (tx - s.x) * 0.25, 160, 3440);
@@ -3510,10 +3570,10 @@ export class EnemySystem {
         elapsed: 0,
         duration: tuning.windupSec,
       });
-      this.ctx.floater(s.x, s.y - 128, "[!] CHICKEN-LEG TALON STOMP!", "#ff2e42");
+      this.ctx.floater(s.x, s.y - 128, pick(ENEMY_COPY.babaChickenStomp, getLocale()), "#ff2e42");
     } else if (attack === "chimney_barrage") {
       synth.witchCackle();
-      this.ctx.floater(s.x, s.y - 128, "[FIRE] STOVE-CHIMNEY EMBER BARRAGE!", "#ff5400");
+      this.ctx.floater(s.x, s.y - 128, pick(ENEMY_COPY.babaChimneyEmbers, getLocale()), "#ff5400");
       const targets = computeChimneyBarrageTargets(
         tx,
         ty,
@@ -3540,7 +3600,7 @@ export class EnemySystem {
       }
     } else if (attack === "sapling_summon") {
       synth.rootErupt();
-      this.ctx.floater(s.x, s.y - 128, "[!] WALKING BIRCH COVEN UPROOTED!", "#22c55e");
+      this.ctx.floater(s.x, s.y - 128, pick(ENEMY_COPY.babaSaplingsUprooted, getLocale()), "#22c55e");
     }
   }
 
@@ -3710,9 +3770,9 @@ export class EnemySystem {
     this.ctx.shakeCam(130, 0.008);
     if (reward === "medkit") {
       this.ctx.spawnGem(bx, by, 0, true);
-      this.ctx.floater(bx, by - 36, "+ LÉKÁRNIČKA & SLUNEČNICE!", "#4ade80");
+      this.ctx.floater(bx, by - 36, pick(ENEMY_COPY.potemkinMedkitSeed, getLocale()), "#4ade80");
     } else {
-      this.ctx.floater(bx, by - 36, "POTĚMKINOVA PAST! MATRJOŠKY + SEMÍNKO!", "#facc15");
+      this.ctx.floater(bx, by - 36, pick(ENEMY_COPY.potemkinTrap, getLocale()), "#facc15");
       for (let m = -1; m <= 1; m += 2) {
         this.birth("matryoshka", clamp(bx + m * 24, 150, 3450), clamp(by + 12, 150, 3450));
       }
@@ -3846,7 +3906,7 @@ export class EnemySystem {
     this.ctx.shakeCam(560, 0.036);
     this.ctx.shockwave?.(x, y, 4.2, "ring_fire");
     this.ctx.banner?.("KATEŘINA II. VELIKÁ (CARS-BOT 3000) DEPLOYED! SABOTUJ OZUBENÍ!", "#eab308");
-    this.ctx.floater(x, y - 178, "* KATEŘINA II. · CARS-BOT 3000! *", "#facc15");
+    this.ctx.floater(x, y - 178, pick(ENEMY_COPY.catherineIntroFloater, getLocale()), "#facc15");
     this.ctx.comic?.(x, y - 216, '"NOVÉ RUSKO SE ROZJÍŽDÍ NA PÁSECH!"', "#ef4444");
 
     // Imperial escort: Steam Cossacks + Suicide Matryoshkas
@@ -3890,10 +3950,10 @@ export class EnemySystem {
     const quote = getCatherineAttackQuote(kind, idx);
 
     if (kind === "royal_fan") {
-      this.ctx.floater(s.x, s.y - 172, "KRÁLOVSKÝ VĚJÍŘ!", "#facc15");
+      this.ctx.floater(s.x, s.y - 172, pick(ENEMY_COPY.catherineRoyalFan, getLocale()), "#facc15");
       this.ctx.comic?.(s.x, s.y - 210, quote, "#facc15");
     } else if (kind === "faberge_bombs") {
-      this.ctx.floater(s.x, s.y - 172, "FABERGÉHO KLASTROVÉ BOMBY!", "#ef4444");
+      this.ctx.floater(s.x, s.y - 172, pick(ENEMY_COPY.catherineFaberge, getLocale()), "#ef4444");
       this.ctx.comic?.(s.x, s.y - 210, quote, "#fb923c");
     } else if (kind === "governor_laser") {
       e.catherineLaserBaseAim = aimAng;
@@ -3901,25 +3961,25 @@ export class EnemySystem {
       e.catherineLaserSweepLeft = 0;
       e.catherineLaserHitCd = 0;
       synth.laserCharge();
-      this.ctx.floater(s.x, s.y - 172, "[!] GUBERNÁTORSKÝ HNĚV! LASER!", "#ff2e42");
+      this.ctx.floater(s.x, s.y - 172, pick(ENEMY_COPY.catherineLaser, getLocale()), "#ff2e42");
       this.ctx.comic?.(s.x, s.y - 210, quote, "#ff2e42");
     } else if (kind === "imperial_artillery") {
-      this.ctx.floater(s.x, s.y - 172, "IMPERIÁLNÍ DĚLOSTŘELECTVO!", "#fb923c");
+      this.ctx.floater(s.x, s.y - 172, pick(ENEMY_COPY.catherineArtillery, getLocale()), "#fb923c");
       this.ctx.comic?.(s.x, s.y - 210, quote, "#facc15");
     } else if (kind === "crinoline_saw_rush") {
       e.catherineSawAng = aimAng;
       e.catherineSawLeft = 0;
       synth.phaseShift();
-      this.ctx.floater(s.x, s.y - 172, "CIRKULÁRNÍ KRINOLÍNA!", "#ff5400");
+      this.ctx.floater(s.x, s.y - 172, pick(ENEMY_COPY.catherineBuzzsaw, getLocale()), "#ff5400");
       this.ctx.comic?.(s.x, s.y - 210, quote, "#ff5400");
     } else if (kind === "potemkin_drop") {
-      this.ctx.floater(s.x, s.y - 172, "POTĚMKINOVY VESNICE!", "#00f5d4");
+      this.ctx.floater(s.x, s.y - 172, pick(ENEMY_COPY.catherinePotemkin, getLocale()), "#00f5d4");
       this.ctx.comic?.(s.x, s.y - 210, quote, "#2dd4bf");
     } else if (kind === "absolute_autocracy") {
       e.catherineAutocracyLeft = 0;
       e.catherineAutocracyWave = 0;
       synth.phaseShift();
-      this.ctx.floater(s.x, s.y - 176, "★ ABSOLUTNÍ SAMODĚRŽAVÍ! ★", "#ffd60a");
+      this.ctx.floater(s.x, s.y - 176, pick(ENEMY_COPY.catherineAutocracy, getLocale()), "#ffd60a");
       this.ctx.comic?.(s.x, s.y - 214, quote, "#ffd60a");
     }
   }
@@ -4149,7 +4209,7 @@ export class EnemySystem {
       "KYBER-TRAKTOR ZAHÁKL KATEŘINU! (-60% SPEED + ODKRYTÉ OZUBENÍ — PALTE!)",
       "#38bdf8",
     );
-    this.ctx.floater(bs.x, bs.y - 178, "KYBER-TRAKTOR HÁK! -60% SPEED + CRIT!", "#00f5d4");
+    this.ctx.floater(bs.x, bs.y - 178, pick(ENEMY_COPY.cyberTractorHook, getLocale()), "#00f5d4");
     return true;
   }
 
@@ -4493,7 +4553,12 @@ export class EnemySystem {
       duration: KADYROV_DON_WAVE_DURATION_SEC,
       hitPlayer: false,
     });
-    this.ctx.floater(originX, originY - 82, fromHologram ? "HOLOGRAM: DON!!" : "DON!!", "#f43f5e");
+    this.ctx.floater(
+      originX,
+      originY - 82,
+      fromHologram ? pick(ENEMY_COPY.kadyrovHologramDon, getLocale()) : "DON!!",
+      "#f43f5e",
+    );
     this.ctx.shockwave?.(originX, originY, 2.4, "ring_fire");
   }
 
@@ -4642,7 +4707,7 @@ export class EnemySystem {
       this.applyKadyrovHitboxAndSprite(s, e);
       this.ctx.shakeCam(260, 0.016);
       this.ctx.shockwave?.(s.x, s.y, 2.4, "ring_fire");
-      this.ctx.floater(s.x, s.y - 98, "CYBERTRUCK S KULOMETEM!", "#e2e8f0");
+      this.ctx.floater(s.x, s.y - 98, pick(ENEMY_COPY.kadyrovCybertruckMg, getLocale()), "#e2e8f0");
     } else if (attack === "tactical_pushups") {
       e.kadyrovPushupT = 1.8;
       e.kadyrovPushupPulseCd = 0.55;
@@ -4652,7 +4717,14 @@ export class EnemySystem {
         before + KADYROV_PUSHUPS_LAYERS_GAINED,
       );
       synth.medalClink();
-      this.ctx.floater(s.x, s.y - 92, `+EGO ŠTÍT (${e.kadyrovEgoShield} VRSTEV)!`, "#c084fc");
+      this.ctx.floater(
+        s.x,
+        s.y - 92,
+        interpolate(pick(ENEMY_COPY.kadyrovEgoShield, getLocale()), {
+          layers: e.kadyrovEgoShield,
+        }),
+        "#c084fc",
+      );
     } else if (attack === "frontline_hologram") {
       this.activateKadyrovFrontlineHologram(s, e, px, py);
     } else if (attack === "golden_panic") {
@@ -4752,7 +4824,7 @@ export class EnemySystem {
     synth.cybertruckBrick();
     this.ctx.shakeCam(310, 0.022);
     this.ctx.sparks?.(s.x, s.y - 18, 16, [0x38bdf8, 0xfacc15, 0xff2e42], 90, 230);
-    this.ctx.floater(s.x, s.y - 102, "VZDÁLENĚ DEAKTIVOVÁNO!", "#38bdf8");
+    this.ctx.floater(s.x, s.y - 102, pick(ENEMY_COPY.kadyrovRemotelyDisabled, getLocale()), "#38bdf8");
     this.ctx.banner?.(
       "CYBERTRUCK: VZDÁLENĚ DEAKTIVOVÁNO VÝROBCEM! 5s OKNO PRO MAX DPS (+65%)!",
       "#38bdf8",
@@ -4853,7 +4925,7 @@ export class EnemySystem {
     e.kadyrovRetreatShotCd = 0.32;
     synth.donShout();
     synth.medalClink();
-    this.ctx.floater(s.x, s.y - 96, "STRATEGICKÝ ÚSTUP! REÁLNÉ NEBEZPEČÍ!", "#fb923c");
+    this.ctx.floater(s.x, s.y - 96, pick(ENEMY_COPY.kadyrovRetreatFloater, getLocale()), "#fb923c");
     this.ctx.comic?.(
       s.x,
       s.y - 132,
@@ -5021,7 +5093,7 @@ export class EnemySystem {
             true,
           );
           this.ctx.applyBrainRot?.(KADYROV_BRAIN_ROT_DURATION_SEC);
-          this.ctx.floater(px, py - 46, "DON!! ZTRÁTA MOZKOVÝCH BUNĚK! (2s)", "#f43f5e");
+          this.ctx.floater(px, py - 46, pick(ENEMY_COPY.kadyrovBrainRot, getLocale()), "#f43f5e");
         }
       }
       if (z.elapsed >= z.duration) {
@@ -5039,7 +5111,7 @@ export class EnemySystem {
         this.ctx.sparks?.(z.x, z.y, 12, [0xef4444, 0xfacc15, 0x22c55e], 90, 210);
         if (alive && !isStealth && dashT <= 0 && Math.hypot(px - z.x, py - z.y) <= z.radius) {
           this.ctx.hurtPlayer(Math.round(14 * dmgScale), false, true);
-          this.ctx.floater(px, py - 44, "PÁD SEMAFORU!", "#facc15");
+          this.ctx.floater(px, py - 44, pick(ENEMY_COPY.kadyrovTrafficLightFall, getLocale()), "#facc15");
         }
         // Burst 4 red/yellow/green traffic-light glass shards outward
         const shardColors = [0xef4444, 0xfacc15, 0x22c55e, 0xfacc15];
@@ -5154,7 +5226,7 @@ export class EnemySystem {
           const ae = this.ed(ally);
           ae.cmdBoosted = true;
           if (cheered < 3) {
-            this.ctx.floater(ally.x, ally.y - 34, "HURRAH?!", "#ffd60a");
+            this.ctx.floater(ally.x, ally.y - 34, pick(ENEMY_COPY.balloonHurrah, getLocale()), "#ffd60a");
             cheered++;
           }
         }
@@ -5195,12 +5267,12 @@ export class EnemySystem {
         b.setTint(0xff6b2b);
         b.setScale(b.scaleX * 1.45, b.scaleY * 1.45);
       }
-      this.ctx.floater(s.x, s.y - 98, "POOF! (FOAM BALL!)", "#ff9e00");
+      this.ctx.floater(s.x, s.y - 98, pick(ENEMY_COPY.balloonFoamShot, getLocale()), "#ff9e00");
     } else if (attack === "bouncy_parade") {
       e.balloonTankBounceT = 1.05;
       synth.balloonSqueak();
       this.ctx.sparks?.(s.x, s.y + 42, 8, [0x38bdf8, 0xffffff, 0xfacc15], 40, 120);
-      this.ctx.floater(s.x, s.y - 98, "BOING! BOING!", "#38bdf8");
+      this.ctx.floater(s.x, s.y - 98, pick(ENEMY_COPY.balloonBoing, getLocale()), "#38bdf8");
     }
   }
 
@@ -5271,7 +5343,7 @@ export class EnemySystem {
       // Morale instantly shatters across all nearby troops!
       const panicked = this.triggerFearWave(enemy.x, enemy.y, 580, 4.5, 0.55, false);
       if (panicked > 0) {
-        this.ctx.floater(enemy.x, enemy.y - 62, "IT'S A BALLOON?! RUN!!", "#ffd60a");
+        this.ctx.floater(enemy.x, enemy.y - 62, pick(ENEMY_COPY.balloonRun, getLocale()), "#ffd60a");
       }
 
       // Immediately swap to crisp White Flag Surrender sprite!
@@ -5454,7 +5526,7 @@ export class EnemySystem {
       }
       this.ctx.explode(w.x, w.y, 1.15, "vehicle");
       synth.explodeSound("vehicle", 0.9);
-      this.ctx.floater(w.x, w.y - 26, "PRAČKA ZNIČENA!", "#38bdf8");
+      this.ctx.floater(w.x, w.y - 26, pick(ENEMY_COPY.vladimirWasherDestroyed, getLocale()), "#38bdf8");
       this.ctx.spawnGem(w.x, w.y, 12);
 
       let remaining = 0;
@@ -5703,7 +5775,7 @@ export class EnemySystem {
       this.vladimirRedLine.textObj.setText(this.vladimirRedLine.label).setVisible(true);
     }
     synth.redLineBluff();
-    this.ctx.floater(s.x, s.y - 122, "ČERVENÁ LINIE!", "#ff3b5c");
+    this.ctx.floater(s.x, s.y - 122, pick(ENEMY_COPY.vladimirRedLineFloater, getLocale()), "#ff3b5c");
     return true;
   }
 
@@ -5731,7 +5803,7 @@ export class EnemySystem {
       const sc = 112 / Math.max(1, tr.sprite.frame.height);
       tr.sprite.setScale(sc);
     }
-    this.ctx.banner?.("MODRO-ŽLUTÝ TRAKTOR NA CESTĚ! NALÁKEJ MEDVĚDA!", "#ffd60a");
+    this.ctx.banner?.(pick(ENEMY_COPY.vladimirTractorOnWay, getLocale()), "#ffd60a");
     return true;
   }
 
@@ -5755,7 +5827,12 @@ export class EnemySystem {
         side: c.side,
       });
     }
-    this.ctx.floater(this.ctx.player.x, this.ctx.player.y - 68, "POZOR! OTEVŘENÁ OKNA!", "#38bdf8");
+    this.ctx.floater(
+      this.ctx.player.x,
+      this.ctx.player.y - 68,
+      pick(ENEMY_COPY.vladimirOpenWindowsWarn, getLocale()),
+      "#38bdf8",
+    );
     return this.vladimirWindows.length;
   }
 
@@ -5807,9 +5884,10 @@ export class EnemySystem {
       .setOrigin(0.5);
     const cScale = 76 / Math.max(1, this.vladimirChest.sprite.frame.height);
     this.vladimirChest.sprite.setScale(cScale);
+    const loc = getLocale();
     if (this.vladimirChest.labelObj) this.vladimirChest.labelObj.destroy();
     this.vladimirChest.labelObj = this.ctx.player.scene.add
-      .text(chestX, chestY - 58, "ZLATÁ TRUHLA!", {
+      .text(chestX, chestY - 58, pick(ENEMY_COPY.vladimirGoldenChestLabel, loc), {
         fontFamily: '"Press Start 2P", monospace',
         fontSize: "11px",
         color: "#ffd60a",
@@ -5821,8 +5899,9 @@ export class EnemySystem {
 
     synth.vladimirRocketEscape();
     this.ctx.shakeCam(380, 0.022);
-    this.ctx.banner?.(VLADIMIR_DEFEAT_BANNER, "#ffd60a");
-    this.ctx.comic?.(s.x, s.y - 96, `"${VLADIMIR_DEFEAT_BANNER}"`, "#ffd60a");
+    const defeatBanner = pick(VLADIMIR_COPY.defeatBanner, loc);
+    this.ctx.banner?.(defeatBanner, "#ffd60a");
+    this.ctx.comic?.(s.x, s.y - 96, `"${defeatBanner}"`, "#ffd60a");
   }
 
   private openVladimirChest() {
@@ -5834,13 +5913,18 @@ export class EnemySystem {
     if (ch.sprite && this.ctx.player.scene.textures.exists("golden_chest_open")) {
       ch.sprite.setTexture("golden_chest_open");
     }
+    const loc = getLocale();
+    const chest = getVladimirChestItem(loc);
     if (ch.labelObj) {
-      ch.labelObj.setText(`${VLADIMIR_CHEST_ITEM_NAME}\n${VLADIMIR_CHEST_ITEM_EFFECT}`);
+      ch.labelObj.setText(`${chest.name}\n${chest.effect}`);
     }
     synth.goldenChestOpen();
     this.ctx.sparks?.(ch.x, ch.y - 12, 26, [0xffd60a, 0xffffff, 0xff2e42, 0x38bdf8], 90, 260);
     this.ctx.banner?.(
-      `ZLATÁ TRUHLA: ${VLADIMIR_CHEST_ITEM_NAME} — ${VLADIMIR_CHEST_ITEM_EFFECT}`,
+      interpolate(pick(ENEMY_COPY.vladimirGoldenChestBanner, loc), {
+        name: chest.name,
+        effect: chest.effect,
+      }),
       "#ffd60a",
     );
     for (let i = 0; i < 24; i++) {
@@ -5938,7 +6022,7 @@ export class EnemySystem {
         if (next.finished) {
           rl.active = false;
           if (rl.textObj) rl.textObj.setVisible(false);
-          this.ctx.floater(midX, midY, "*NIC SE NESTALO!*", "#94a3b8");
+          this.ctx.floater(midX, midY, pick(ENEMY_COPY.vladimirNothingHappened, getLocale()), "#94a3b8");
         } else {
           rl.step = next.nextStep;
           rl.label = next.label;
@@ -5993,7 +6077,12 @@ export class EnemySystem {
           if (this.ctx.critFloater) {
             this.ctx.critFloater(vs.x, vs.y - 36, outcome.damage);
           } else {
-            this.ctx.floater(vs.x, vs.y - 54, `TRAKTOR CRIT -${outcome.damage}!`, "#ffd60a");
+            this.ctx.floater(
+          vs.x,
+          vs.y - 54,
+          interpolate(pick(ENEMY_COPY.vladimirTractorCrit, getLocale()), { dmg: outcome.damage }),
+          "#ffd60a",
+        );
           }
           this.damageEnemy(vs, outcome.damage, tr.vx * 0.1, 0, true);
         }
@@ -6042,7 +6131,7 @@ export class EnemySystem {
       ) {
         this.vladimirWindowSillHitCd = 0.85;
         this.ctx.hurtPlayer(Math.round(12 * this.damageScale()), false, true);
-        this.ctx.floater(px, py - 48, "OTEVŘENÉ OKNO!", "#38bdf8");
+        this.ctx.floater(px, py - 48, pick(ENEMY_COPY.vladimirOpenWindowFloater, getLocale()), "#38bdf8");
       }
     }
   }
@@ -7310,7 +7399,7 @@ export class EnemySystem {
             const dmg = computeMiniNukeDamage(dist, z.radius, this.damageScale(), mechPhase);
             if (dmg > 0) {
               this.ctx.hurtPlayer(dmg, false, true);
-              this.ctx.floater(px, py - 48, "[NUKE] ATOMIC BLAST!", "#bef264");
+              this.ctx.floater(px, py - 48, pick(ENEMY_COPY.nukeAtomicBlast, getLocale()), "#bef264");
             }
           }
         }
@@ -7338,7 +7427,7 @@ export class EnemySystem {
           ) {
             const tickDmg = Math.max(4, Math.round(6 * this.damageScale()));
             this.ctx.hurtPlayer(tickDmg, false, false);
-            this.ctx.floater(px, py - 38, "[NUKE] FALLOUT!", "#a3e635");
+            this.ctx.floater(px, py - 38, pick(ENEMY_COPY.nukeFallout, getLocale()), "#a3e635");
             z.tickCd = 0.65;
           } else {
             z.tickCd = 0.15;
@@ -7468,7 +7557,7 @@ export class EnemySystem {
             c.tickTimer = SMOKE_TICK_INTERVAL_SEC;
             const tickDmg = computeSmokeTickDamage(this.damageScale(), volokovPhase);
             this.ctx.hurtPlayer(tickDmg, false, false);
-            this.ctx.floater(px, py - 42, "*COUGH* BLINDING SMOKE!", "#cbd5e1");
+            this.ctx.floater(px, py - 42, pick(ENEMY_COPY.smokeCough, getLocale()), "#cbd5e1");
           }
         }
       }
@@ -7540,7 +7629,7 @@ export class EnemySystem {
             const dmg = computeChimneyEmberDamage(dist, z.radius, this.damageScale(), babaPhase);
             if (dmg > 0) {
               this.ctx.hurtPlayer(dmg, false, true);
-              this.ctx.floater(px, py - 44, "[FIRE] CAULDRON EMBER!", "#ff5400");
+              this.ctx.floater(px, py - 44, pick(ENEMY_COPY.cauldronEmber, getLocale()), "#ff5400");
             }
           }
         }
@@ -7623,7 +7712,7 @@ export class EnemySystem {
         this.ctx.shakeCam(150, 0.011);
         if (alive && !isStealth && dashT <= 0 && Math.hypot(px - z.x, py - z.y) <= z.radius) {
           this.ctx.hurtPlayer(Math.round(14 * this.damageScale()), false, true);
-          this.ctx.floater(px, py - 42, "[!] RED-TAPE MORTAR!", "#ff4d4d");
+          this.ctx.floater(px, py - 42, pick(ENEMY_COPY.redTapeMortar, getLocale()), "#ff4d4d");
         }
         this.redTapeZones.splice(i, 1);
       }
@@ -7639,7 +7728,7 @@ export class EnemySystem {
         this.ctx.shockwave?.(m.x, m.y, 1.6, "ring_fire");
         if (alive && !isStealth && dashT <= 0 && Math.hypot(px - m.x, py - m.y) <= m.radius) {
           this.ctx.hurtPlayer(Math.round(13 * this.damageScale()), false, true);
-          this.ctx.floater(px, py - 42, "[POP!] RUBBER DECOY MINE!", "#ff9e00");
+          this.ctx.floater(px, py - 42, pick(ENEMY_COPY.rubberPopMine, getLocale()), "#ff9e00");
         }
         this.s400PopMines.splice(i, 1);
       }
@@ -7655,7 +7744,7 @@ export class EnemySystem {
         this.ctx.shakeCam(170, 0.013);
         if (alive && !isStealth && dashT <= 0 && Math.hypot(px - z.x, py - z.y) <= z.radius) {
           this.ctx.hurtPlayer(Math.round(16 * this.damageScale()), false, true);
-          this.ctx.floater(px, py - 44, "[!!] MUTINY MORTAR!", "#ff0054");
+          this.ctx.floater(px, py - 44, pick(ENEMY_COPY.mutinyMortar, getLocale()), "#ff0054");
         }
         this.prigozhinMortarZones.splice(i, 1);
       }
@@ -7827,7 +7916,7 @@ export class EnemySystem {
                 "#ffd60a",
               );
             } else {
-              this.ctx.floater(victim.x, victim.y - 26, "STAMPEDE!", "#ff9e00");
+              this.ctx.floater(victim.x, victim.y - 26, pick(ENEMY_COPY.stampede, getLocale()), "#ff9e00");
             }
             this.damageEnemy(
               victim,
@@ -7850,7 +7939,7 @@ export class EnemySystem {
           synth.prigozhinRoar();
           this.ctx.shockwave?.(s.x, s.y, 2.8, "ring_toxic");
           this.ctx.shakeCam(360, 0.024);
-          this.ctx.floater(s.x, s.y - 84, "[!!] PHASE 2: ROSTOV MUTINY OVERDRIVE!", "#ff0054");
+          this.ctx.floater(s.x, s.y - 84, pick(ENEMY_COPY.prigPhase2, getLocale()), "#ff0054");
           this.ctx.comic?.(
             s.x,
             s.y - 118,
@@ -7918,7 +8007,7 @@ export class EnemySystem {
               } else {
                 synth.explodeSound("finale", 1.9);
                 this.ctx.shakeCam(290, 0.019);
-                this.ctx.floater(sx, sy - 58, "[!] SLEDGEHAMMER SLAM!", "#ff3333");
+                this.ctx.floater(sx, sy - 58, pick(ENEMY_COPY.prigSledgeSlam, getLocale()), "#ff3333");
                 this.ctx.explode(sx, sy, 1.95, "finale");
                 this.ctx.shockwave?.(sx, sy, 2.8, "ring_toxic");
                 const pdx = px - sx;
@@ -7954,7 +8043,7 @@ export class EnemySystem {
               } else {
                 synth.explodeSound("finale", 2.0);
                 this.ctx.shakeCam(320, 0.022);
-                this.ctx.floater(s.x, s.y - 68, "[!!] WAGNER LEAP SLAM!", "#ff0054");
+                this.ctx.floater(s.x, s.y - 68, pick(ENEMY_COPY.prigLeapSlam, getLocale()), "#ff0054");
                 this.ctx.explode(s.x, s.y, 2.05, "finale");
                 this.ctx.shockwave?.(s.x, s.y, 3.0, "ring_toxic");
                 if (Math.hypot(px - s.x, py - s.y) <= 180) {
@@ -8222,7 +8311,7 @@ export class EnemySystem {
                 ) {
                   const dmg = (pDist <= TABLE_SLAM_INNER_RADIUS ? 26 : 15) * this.damageScale();
                   this.ctx.hurtPlayer(Math.round(dmg), false, true);
-                  this.ctx.floater(px, py - 46, "[!] 20M TABLE SHOCKWAVE!", "#facc15");
+                  this.ctx.floater(px, py - 46, pick(ENEMY_COPY.mechTableShockwave, getLocale()), "#facc15");
                 }
               }
             }
@@ -8263,7 +8352,7 @@ export class EnemySystem {
               }
               synth.explodeSound("shrapnel", 1.3);
               this.ctx.shakeCam(190, 0.012);
-              this.ctx.floater(s.x, s.y - 98, "[!] SARMAT BARRAGE!", "#ff4d4d");
+              this.ctx.floater(s.x, s.y - 98, pick(ENEMY_COPY.mechSarmatBarrage, getLocale()), "#ff4d4d");
             }
           } else if (e.mechActiveAttack === "vulcan_sweep") {
             const muzzleX = s.x + e.face * 68;
@@ -8347,7 +8436,7 @@ export class EnemySystem {
               synth.explodeSound("shrapnel", 1.4);
               this.ctx.shockwave?.(s.x, s.y - 2, 3.0, "ring_nuke");
               this.ctx.shakeCam(260, 0.018);
-              this.ctx.floater(s.x, s.y - 108, "[NUKE] RED-LINE NOVA!", "#ff2e42");
+              this.ctx.floater(s.x, s.y - 108, pick(ENEMY_COPY.mechRedlineNova, getLocale()), "#ff2e42");
             }
           } else {
             // Cooldown between attacks (accelerated by active Bunker Signal Relay Pylons)
@@ -8371,7 +8460,7 @@ export class EnemySystem {
           e.summonCd -= dt;
           if (e.summonCd <= 0) {
             e.summonCd = phase === "critical" ? 8.5 : phase === "overdrive" ? 10.0 : 12.0;
-            this.ctx.floater(s.x, s.y - 96, "[!] KREMLIN GUARD DEPLOYED!", "#00f5d4");
+            this.ctx.floater(s.x, s.y - 96, pick(ENEMY_COPY.mechKremlinGuard, getLocale()), "#00f5d4");
             const sAng = Math.random() * Math.PI * 2;
             this.birth(
               "bear",
@@ -8440,7 +8529,7 @@ export class EnemySystem {
           delete e.volokovDashAng;
           delete e.volokovTubeAim;
           e.volokovAttackCd = 0.9;
-          this.ctx.floater(s.x, s.y - 98, "[!!] KATYUSHA WRECKED! WOLF ON FOOT!", "#ff0054");
+          this.ctx.floater(s.x, s.y - 98, pick(ENEMY_COPY.volokovWrecked, getLocale()), "#ff0054");
           this.ctx.comic?.(
             s.x,
             s.y - 134,
@@ -8456,7 +8545,7 @@ export class EnemySystem {
           synth.katyushaBarrage();
           synth.smokePuff();
           this.ctx.shakeCam(380, 0.025);
-          this.ctx.floater(s.x, s.y - 118, "[!!] CHAIN-SMOKING KATYUSHA OVERDRIVE!", "#ffd60a");
+          this.ctx.floater(s.x, s.y - 118, pick(ENEMY_COPY.volokovOverdrive, getLocale()), "#ffd60a");
           this.ctx.banner?.(
             "[!] GEN. VOLOKOV OVERDRIVE: CROSSING KATYUSHA CARPETS & THICKER SMOKE!",
             "#ffd60a",
@@ -8742,7 +8831,7 @@ export class EnemySystem {
           e.summonCd -= dt;
           if (e.summonCd <= 0) {
             e.summonCd = phase === "dismounted" ? 8.5 : phase === "overdrive" ? 9.5 : 11.5;
-            this.ctx.floater(s.x, s.y - 96, "[!] WOLF PACK ESCORT DEPLOYED!", "#ffd60a");
+            this.ctx.floater(s.x, s.y - 96, pick(ENEMY_COPY.volokovWolfPack, getLocale()), "#ffd60a");
             const sAng = Math.random() * Math.PI * 2;
             this.birth(
               "scooter",
@@ -8794,7 +8883,7 @@ export class EnemySystem {
           this.ctx.shakeCam(480, 0.032);
           this.ctx.shockwave?.(s.x, s.y, 3.2, "ring_fire");
           this.ctx.sparks?.(s.x, s.y - 20, 22, [0x4ade80, 0xfacc15, 0xff5400, 0xffffff], 90, 290);
-          this.ctx.floater(s.x, s.y - 126, "[!!] STAGE 2: IZBUSHKA MK-Z RISES!", "#ff5400");
+          this.ctx.floater(s.x, s.y - 126, pick(ENEMY_COPY.babaStage2Rises, getLocale()), "#ff5400");
           this.ctx.comic?.(
             s.x,
             s.y - 160,
@@ -9275,7 +9364,7 @@ export class EnemySystem {
               this.birth("cossack", clamp(s.x, 140, 3460), clamp(s.y + 124, 140, 3460));
             }
             this.ctx.sparks?.(s.x, s.y + 104, 10, [0xfacc15, 0xef4444], 60, 160);
-            this.ctx.floater(s.x, s.y + 84, "INDUSTRIÁLNÍ RUSIFIKACE!", "#fb923c");
+            this.ctx.floater(s.x, s.y + 84, pick(ENEMY_COPY.catherineRusifikace, getLocale()), "#fb923c");
           }
         }
         e.face = px < s.x ? -1 : 1;
@@ -9441,7 +9530,7 @@ export class EnemySystem {
           if (e.kadyrovCybertruckTrappedT <= 0) {
             e.kadyrovCybertruckActive = false;
             this.applyKadyrovHitboxAndSprite(s, e);
-            this.ctx.floater(s.x, s.y - 92, "VYLEZL Z CYBERTRUCKU!", "#ffd60a");
+            this.ctx.floater(s.x, s.y - 92, pick(ENEMY_COPY.kadyrovExitedTruck, getLocale()), "#ffd60a");
           }
         } else if ((e.kadyrovMedalPauseT ?? 0) > 0) {
           // Ceremonial Self-Medaling pause
@@ -9767,7 +9856,7 @@ export class EnemySystem {
                 Math.round(11 * this.damageScale()),
                 1,
                 false,
-                "fake_bubble",
+                `fake_bubble_${getLocale()}`,
                 4.2,
                 0,
                 false,
@@ -9843,7 +9932,7 @@ export class EnemySystem {
                 (e.vladimirWasherRespawnCd ?? VLADIMIR_WASHER_RESPAWN_SEC) - dt;
               if (e.vladimirWasherRespawnCd <= 0) {
                 this.initVladimirWashers(s.x, s.y);
-                this.ctx.floater(s.x, s.y - 115, "NOVÉ PRAČKY DORAZILY!", "#38bdf8");
+                this.ctx.floater(s.x, s.y - 115, pick(ENEMY_COPY.vladimirNewWashers, getLocale()), "#38bdf8");
               }
             }
 
@@ -9874,7 +9963,7 @@ export class EnemySystem {
                 if (pBody) {
                   pBody.setVelocity(sweep.pushX * 360, sweep.pushY * 360);
                 }
-                this.ctx.floater(px, py - 46, "DLOUHÝ STŮL!", "#ffe66d");
+                this.ctx.floater(px, py - 46, pick(ENEMY_COPY.vladimirLongTableHit, getLocale()), "#ffe66d");
               }
             }
 
@@ -9902,7 +9991,7 @@ export class EnemySystem {
                     Math.round(14 * this.damageScale()),
                     1,
                     false,
-                    "fake_bubble",
+                    `fake_bubble_${getLocale()}`,
                     5.4,
                     0,
                     false,
@@ -9989,7 +10078,7 @@ export class EnemySystem {
                 e.vladimirBearDashLeft = VLADIMIR_BEAR_DASH_DURATION_SEC;
                 e.vladimirBearDashCd = 3.6;
                 synth.siren();
-                this.ctx.floater(s.x, s.y - 118, "MECHA-MEDVĚD ÚTOČÍ!", "#ff5400");
+                this.ctx.floater(s.x, s.y - 118, pick(ENEMY_COPY.vladimirBearAttacks, getLocale()), "#ff5400");
               }
             } else {
               const spd = getVladimirMoveSpeed({
@@ -10026,7 +10115,7 @@ export class EnemySystem {
               vx = realBeh.vxDir * spd;
               vy = realBeh.vyDir * spd;
               if (Math.random() < 0.03) {
-                this.ctx.floater(s.x, s.y - 64, "COUVÁ! NECHOĎ KE MNĚ!", "#38bdf8");
+                this.ctx.floater(s.x, s.y - 64, pick(ENEMY_COPY.vladimirBackingAway, getLocale()), "#38bdf8");
               }
             } else {
               const orbitAng = Math.atan2(1800 - s.y, 1800 - s.x) + 0.9;
@@ -10057,7 +10146,7 @@ export class EnemySystem {
                     Math.round(12 * this.damageScale()),
                     1,
                     false,
-                    "fake_bubble",
+                    `fake_bubble_${getLocale()}`,
                     4.4,
                     0,
                     false,
@@ -10198,7 +10287,7 @@ export class EnemySystem {
             this.birth("conscript", clamp(s.x - 24, 140, 3460), clamp(s.y + 18, 140, 3460));
             this.birth("conscript", clamp(s.x + 24, 140, 3460), clamp(s.y + 18, 140, 3460));
             this.birth("riot", clamp(s.x, 140, 3460), clamp(s.y + 24, 140, 3460));
-            this.ctx.floater(s.x, s.y - 36, "BUKHANKA DEPLOYED!", "#fbbf24");
+            this.ctx.floater(s.x, s.y - 36, pick(ENEMY_COPY.bukhankaDeployed, getLocale()), "#fbbf24");
           }
         } else {
           if (
@@ -10294,7 +10383,7 @@ export class EnemySystem {
             if (dPlayer <= 175 && !isStealth) {
               this.selfieFlashLingerT = Math.max(this.selfieFlashLingerT, 0.55);
               this.ctx.triggerSelfieFlash?.(0.55);
-              this.ctx.floater(s.x, s.y - 36, "SELFIE BLESK!", "#ffffff");
+              this.ctx.floater(s.x, s.y - 36, pick(ENEMY_COPY.selfieFlash, getLocale()), "#ffffff");
             }
           }
 
@@ -10307,7 +10396,7 @@ export class EnemySystem {
             if (pBody) {
               pBody.setVelocity(Math.cos(pushAng) * 240, Math.sin(pushAng) * 240);
             }
-            this.ctx.floater(s.x, s.y - 32, "SELFIE POZA! UHNI!", "#38bdf8");
+            this.ctx.floater(s.x, s.y - 32, pick(ENEMY_COPY.selfiePoseDodge, getLocale()), "#38bdf8");
           }
         } else if ((e.roleWindupT ?? 0) > 0) {
           e.roleWindupT = Math.max(0, e.roleWindupT! - dt);
@@ -10447,7 +10536,7 @@ export class EnemySystem {
             e.roleDashT = 0;
             e.roleStunT = BEAR_HONEY_TRAP_STUN_SEC;
             e.roleCd = BEAR_CHARGE_CD_SEC;
-            this.ctx.floater(s.x, s.y - 42, "BEAR HONEY-TRAP!", "#00f5d4");
+            this.ctx.floater(s.x, s.y - 42, pick(ENEMY_COPY.bearHoneyTrap, getLocale()), "#00f5d4");
             this.ctx.sparks?.(s.x, s.y - 12, 6, [0x00f5d4, 0xfacc15], 40, 110);
           }
         } else if ((e.roleWindupT ?? 0) > 0) {
@@ -10520,7 +10609,7 @@ export class EnemySystem {
 
           if (e.missionTarget && !e.enraged && e.hp > 0 && e.hp <= e.max * 0.5) {
             e.enraged = true;
-            this.ctx.floater(s.x, s.y - 76, "GUARDS! PROTECT MY MEDALS!", "#ff6b6b");
+            this.ctx.floater(s.x, s.y - 76, pick(ENEMY_COPY.generalProtectMedals, getLocale()), "#ff6b6b");
           }
 
           if ((e.generalChargeWindup ?? 0) > 0) {
@@ -10529,7 +10618,7 @@ export class EnemySystem {
             vy = Math.sin(e.aim) * e.speed * 0.25;
             if (e.generalChargeWindup <= 0) {
               e.generalChargeLeft = GENERAL_T3_CHARGE_DURATION_SEC;
-              this.ctx.floater(s.x, s.y - 74, "MY APPLIANCE! CHARGE!", "#00f5d4");
+              this.ctx.floater(s.x, s.y - 74, pick(ENEMY_COPY.generalMyAppliance, getLocale()), "#00f5d4");
             }
           } else if ((e.generalChargeLeft ?? 0) > 0) {
             e.generalChargeLeft = Math.max(0, e.generalChargeLeft! - dt);
@@ -10871,7 +10960,8 @@ export class EnemySystem {
       const showLoot = !showPanic && lure && canEnemyChaseLoot(e.kind);
       const showSniff = !showPanic && (e.kind === "dog" || e.kind === "ninja") && isStealth;
       if (showPanic || showLoot || showSniff) {
-        const key = showPanic ? "panic" : showSniff ? "sniff" : "loot";
+        const baseKey = showPanic ? "panic" : showSniff ? "sniff" : "loot";
+        const key = `${baseKey}_${getLocale()}`;
         let icon = loot;
         if (!icon || !icon.active || icon.texture.key !== key) {
           if (icon?.active) icon.setActive(false).setVisible(false);
@@ -12581,7 +12671,7 @@ export class EnemySystem {
     ) {
       if (e.hitCd <= 0) {
         e.hitCd = 1.1;
-        this.ctx.floater(enemy.x, enemy.y - 54, "* FLANNEL SABOTAGE! *", "#ffd60a");
+        this.ctx.floater(enemy.x, enemy.y - 54, pick(ENEMY_COPY.flannelSabotage, getLocale()), "#ffd60a");
         this.damageEnemy(enemy, 155 * this.pressure());
         if (this.ctx.shockwave) this.ctx.shockwave(enemy.x, enemy.y, 2.5);
         this.ctx.shakeCam(210, 0.016);
@@ -12592,7 +12682,7 @@ export class EnemySystem {
     if (e.kind === "prigozhin" && isStealth) {
       if (e.hitCd <= 0) {
         e.hitCd = 1.1;
-        this.ctx.floater(enemy.x, enemy.y - 45, "* FLANNEL STRIKE! *", "#ffd60a");
+        this.ctx.floater(enemy.x, enemy.y - 45, pick(ENEMY_COPY.flannelStrike, getLocale()), "#ffd60a");
         this.damageEnemy(enemy, 160 * this.pressure());
         if (this.ctx.shockwave) this.ctx.shockwave(enemy.x, enemy.y, 2.2);
         this.ctx.shakeCam(200, 0.015);
@@ -12607,7 +12697,7 @@ export class EnemySystem {
       if (res.popped) {
         this.popBoss(enemy);
       } else {
-        this.ctx.floater(enemy.x, enemy.y - 46, "S-400 PUNCTURED! (-35%)", "#00f5d4");
+        this.ctx.floater(enemy.x, enemy.y - 46, pick(ENEMY_COPY.s400Punctured, getLocale()), "#00f5d4");
         synth.pop();
         this.ctx.puff?.(enemy.x, enemy.y - 16, "smoke", 0.65, enemy.y + 4);
         if (this.ctx.shockwave) this.ctx.shockwave(enemy.x, enemy.y, 2.2, "ring_flannel");
@@ -12725,7 +12815,14 @@ export class EnemySystem {
         synth.pop();
         this.killEnemy(enemy, true, true);
       } else {
-        this.ctx.floater(enemy.x, enemy.y - 34, `DVOJNÍK? (${e.vladimirCloneHitsLeft})`, "#94a3b8");
+        this.ctx.floater(
+        enemy.x,
+        enemy.y - 34,
+        interpolate(pick(ENEMY_COPY.vladimirCloneHits, getLocale()), {
+          hits: e.vladimirCloneHitsLeft ?? 0,
+        }),
+        "#94a3b8",
+      );
       }
       return;
     }
@@ -12794,7 +12891,7 @@ export class EnemySystem {
         hologramActiveAndUnrevealed: Boolean(e.kadyrovHologramActive && !e.kadyrovHologramRevealed),
       });
       if (kEval.blockedByHologram) {
-        this.ctx.floater(enemy.x, enemy.y - 62, "HOLOGRAM! NAJDI BENZÍNKU!", "#22c55e");
+        this.ctx.floater(enemy.x, enemy.y - 62, pick(ENEMY_COPY.kadyrovHologramFound, getLocale()), "#22c55e");
         return;
       }
       if (kEval.poppedEgoShield) {
@@ -12842,12 +12939,12 @@ export class EnemySystem {
     const isVeh =
       e.kind === "turtle" || e.kind === "mtlb" || e.kind === "bukhanka" || e.kind === "cart";
     if (isVeh && prevHp >= e.max * 0.5 && e.hp > 0 && e.hp < e.max * 0.5) {
-      this.ctx.floater(enemy.x, enemy.y - 34, "[!] COPE CAGE BREACHED!", "#ff5400");
+      this.ctx.floater(enemy.x, enemy.y - 34, pick(ENEMY_COPY.copeCageBreached, getLocale()), "#ff5400");
       this.ctx.puff?.(enemy.x, enemy.y - 12, "smoke", 0.55, enemy.y + 2);
     } else if (e.kind === "general" && prevHp >= e.max * 0.5 && e.hp > 0 && e.hp < e.max * 0.5) {
-      this.ctx.floater(enemy.x, enemy.y - 44, "* MEDALS SCATTERED!", "#facc15");
+      this.ctx.floater(enemy.x, enemy.y - 44, pick(ENEMY_COPY.medalsScattered, getLocale()), "#facc15");
     } else if (e.kind === "bear" && prevHp >= e.max * 0.5 && e.hp > 0 && e.hp < e.max * 0.5) {
-      this.ctx.floater(enemy.x, enemy.y - 38, "HOLD ON, MISHA!", "#fb923c");
+      this.ctx.floater(enemy.x, enemy.y - 38, pick(ENEMY_COPY.holdOnMisha, getLocale()), "#fb923c");
     }
     const body = enemy.body as Phaser.Physics.Arcade.Body | null;
     const len = Math.hypot(kx, ky);
@@ -13040,7 +13137,7 @@ export class EnemySystem {
     if (isBalloonTank) {
       this.ctx.shakeCam(240, 0.014);
       synth.explodeSound("inflatable", 1.8);
-      this.ctx.floater(x, y - 108, "* WHITE FLAG! PRANKED!! *", "#ffffff");
+      this.ctx.floater(x, y - 108, pick(ENEMY_COPY.balloonDefeated, getLocale()), "#ffffff");
       this.ctx.comic?.(
         x,
         y - 142,
@@ -13064,7 +13161,7 @@ export class EnemySystem {
       synth.medalClink();
       synth.explodeSound("finale", 1.6);
       this.ctx.explode(x, y - 16, 2.0, "finale");
-      this.ctx.floater(x, y - 118, "* GENPLK. 'DON' KADYROV PORAŽEN! *", "#ffd60a");
+      this.ctx.floater(x, y - 118, pick(ENEMY_COPY.kadyrovDefeated, getLocale()), "#ffd60a");
       this.ctx.comic?.(
         x,
         y - 154,
@@ -13103,7 +13200,7 @@ export class EnemySystem {
       synth.catherineIntro();
       synth.explodeSound("finale", 1.6);
       this.ctx.explode(x, y - 16, 2.0, "finale");
-      this.ctx.floater(x, y - 118, "* CARS-BOT 3000 DEMOLISHED! *", "#facc15");
+      this.ctx.floater(x, y - 118, pick(ENEMY_COPY.catherineDefeated, getLocale()), "#facc15");
       this.ctx.comic?.(x, y - 154, '"MÉ OZUBENÍ! MÁ KRINOLÍNA! SAMODĚRŽAVÍ PADÁ!"', "#facc15");
       this.clearAllCatherineHazards(true);
 
@@ -13138,7 +13235,7 @@ export class EnemySystem {
       synth.timberBreak();
       synth.explodeSound("finale", 1.5);
       this.ctx.explode(x, y - 16, 1.9, "finale");
-      this.ctx.floater(x, y - 110, "* BABA YAGA & IZBUSHKA MK-Z BANISHED! *", "#4ade80");
+      this.ctx.floater(x, y - 110, pick(ENEMY_COPY.babaDefeated, getLocale()), "#4ade80");
       this.ctx.comic?.(x, y - 146, '"MY MORTAR! MY CHICKEN LEGS! CURSE THAT FLANNEL!"', "#4ade80");
       // Shatter all remaining Living Maze Trees & clear witch hazards!
       this.clearAllMazeTrees(true);
@@ -13175,7 +13272,7 @@ export class EnemySystem {
       synth.katyushaBarrage();
       synth.explodeSound("artillery", 1.5);
       this.ctx.explode(x, y - 16, 1.85, "artillery");
-      this.ctx.floater(x, y - 108, "* НУ, ПОГОДИ! GEN. VOLOKOV & KATYUSHA SCRAPPED! *", "#ffd60a");
+      this.ctx.floater(x, y - 108, pick(ENEMY_COPY.volokovDefeated, getLocale()), "#ffd60a");
       if (this.ctx.comic) {
         this.ctx.comic(x, y - 142, '"НУ, ЗАЯЦ, ПОГОДИИИ...!"', "#ff2e42");
       }
@@ -13214,7 +13311,7 @@ export class EnemySystem {
       synth.mechRoar();
       synth.explodeSound("nuke", 1.5);
       this.ctx.explode(x, y - 16, 1.85, "nuke");
-      this.ctx.floater(x, y - 108, "* DOUBLE #4 EJECTED! MECH SCRAPPED! *", "#ffd60a");
+      this.ctx.floater(x, y - 108, pick(ENEMY_COPY.mechDefeated, getLocale()), "#ffd60a");
       if (this.ctx.comic) {
         this.ctx.comic(x, y - 144, getMechDoubleExposeCallout(e.id), "#bef264");
       }
@@ -13251,7 +13348,7 @@ export class EnemySystem {
     } else if (isPrigozhin) {
       this.ctx.shakeCam(500, 0.035);
       synth.prigozhinRoar();
-      this.ctx.floater(x, y - 70, "* BIG ZOMBIE PRIGOZHIN DEFEATED! *", "#ffd60a");
+      this.ctx.floater(x, y - 70, pick(ENEMY_COPY.prigDefeated, getLocale()), "#ffd60a");
 
       // Trigger Victory first so level-up modals cannot pause/freeze the finale timer
       if (!this.finaleVictoryTriggered && !this.endlessMode) {
@@ -13269,7 +13366,7 @@ export class EnemySystem {
       }
     } else if (isBoss) {
       this.ctx.shakeCam(320, 0.018);
-      this.ctx.floater(x, y - 55, "* S-400 OBLITERATED! *", "#ffd60a");
+      this.ctx.floater(x, y - 55, pick(ENEMY_COPY.s400Defeated, getLocale()), "#ffd60a");
       for (let i = 0; i < 12; i++) {
         this.ctx.spawnGem(x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 60, 10);
       }
@@ -13297,10 +13394,10 @@ export class EnemySystem {
       this.ctx.aoe(x, y, 80, 26, 100);
       this.ctx.shakeCam(110, 0.008);
       if (!e.roleFlaged) {
-        this.ctx.floater(x, y - 34, "BUKHANKA PINATA! (+10 XP)", "#00f5d4");
+        this.ctx.floater(x, y - 34, pick(ENEMY_COPY.bukhankaPinata, getLocale()), "#00f5d4");
         this.ctx.spawnGem(x, y, 10);
       } else {
-        this.ctx.floater(x, y - 34, "BUKHANKA UNLOADED!", "#fbbf24");
+        this.ctx.floater(x, y - 34, pick(ENEMY_COPY.bukhankaUnloaded, getLocale()), "#fbbf24");
       }
       for (let m = -1; m <= 1; m += 2) {
         const mobik = this.birth(
@@ -13317,7 +13414,7 @@ export class EnemySystem {
       this.ctx.shakeCam(150, 0.011);
     } else if (kind === "matryoshka") {
       // Sebevražedná matrjoška splits into 3 smaller, faster Mini Matryoshkas!
-      this.ctx.floater(x, y - 28, "MATRJOŠKA SPLIT ×3!", "#facc15");
+      this.ctx.floater(x, y - 28, pick(ENEMY_COPY.matryoshkaSplit, getLocale()), "#facc15");
       for (let m = 0; m < MATRYOSHKA_SPLIT_COUNT; m++) {
         const ang = (m / MATRYOSHKA_SPLIT_COUNT) * Math.PI * 2 + 0.4;
         this.birth(
@@ -13350,7 +13447,7 @@ export class EnemySystem {
           ik !== "vladimir"
         ) {
           if (retreatFloaters < 10) {
-            this.ctx.floater(inv.x, inv.y - 20, "RETREAT!", "#ffffff");
+            this.ctx.floater(inv.x, inv.y - 20, pick(ENEMY_COPY.retreatFloater, getLocale()), "#ffffff");
             retreatFloaters++;
           }
           this.killEnemy(inv, false, true);
@@ -13399,7 +13496,7 @@ export class EnemySystem {
   popBoss(enemy: Phaser.Physics.Arcade.Sprite) {
     const x = enemy.x;
     const y = enemy.y;
-    this.ctx.floater(x, y - 40, "POP! ARTICLE 5 COMBO!", "#7af0ff");
+    this.ctx.floater(x, y - 40, pick(ENEMY_COPY.popArticle5Combo, getLocale()), "#7af0ff");
     this.killEnemy(enemy, true);
     this.ctx.aoe(x, y, 160, 45, 220);
     this.ctx.shakeCam(260, 0.015);

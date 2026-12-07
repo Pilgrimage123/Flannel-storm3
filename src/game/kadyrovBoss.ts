@@ -1,3 +1,6 @@
+import { getLocale, pick, type Locale } from "./i18n";
+import { KADYROV_COPY } from "./i18n/bossesExtended";
+
 // ============================================================================
 // GENERÁLPLUKOVNÍK RAMZAN „DON“ KADYROV, NIČITEL SEMAFORŮ
 // 3-PHASE TIKTOK WARLORD BOSS AI, CYBERTRUCK REMOTE BRICK, GREEN-SCREEN HOLOGRAM & PRADA SLIP
@@ -162,47 +165,59 @@ export function resolveKadyrovPhase(hp: number, maxHp: number): KadyrovPhase {
   return "phase1";
 }
 
-export function getKadyrovPhaseLabel(phase: KadyrovPhase): string {
-  switch (phase) {
-    case "phase1":
-      return "FÁZE I · TIKTOKOVÁ OFENZÍVA (NIČITEL SEMAFORŮ)";
-    case "phase2":
-      return "FÁZE II · TAKTICKÉ KLIKY & CYBERTRUCK S KULOMETEM";
-    case "phase3":
-      return "FÁZE III · ZELENÉ PLÁTNO & ČERPACÍ STANICE ROSNĚFŤ";
-  }
+export function getKadyrovBossName(locale: Locale = getLocale()): string {
+  return pick(KADYROV_COPY.bossName, locale);
 }
 
-export function formatKadyrovBossTitle(options: {
-  readonly phase: KadyrovPhase;
-  readonly cybertruckActive: boolean;
-  readonly cybertruckTrapped: boolean;
-  readonly pradaSlipStunned: boolean;
-  readonly strategicRetreat: boolean;
-  readonly hologramActive: boolean;
-}): string {
+export function getKadyrovShortName(locale: Locale = getLocale()): string {
+  return pick(KADYROV_COPY.shortName, locale);
+}
+
+export function getKadyrovStationLabel(index: number, locale: Locale = getLocale()): string {
+  const safe = Math.max(0, Math.min(KADYROV_COPY.stationLabels.length - 1, Math.floor(index)));
+  return pick(KADYROV_COPY.stationLabels[safe]!, locale);
+}
+
+export function getKadyrovPhaseLabel(
+  phase: KadyrovPhase,
+  locale: Locale = getLocale(),
+): string {
+  return pick(KADYROV_COPY.phaseLabels[phase], locale);
+}
+
+export function formatKadyrovBossTitle(
+  options: {
+    readonly phase: KadyrovPhase;
+    readonly cybertruckActive: boolean;
+    readonly cybertruckTrapped: boolean;
+    readonly pradaSlipStunned: boolean;
+    readonly strategicRetreat: boolean;
+    readonly hologramActive: boolean;
+  },
+  locale: Locale = getLocale(),
+): string {
   if (options.cybertruckTrapped) {
-    return "[DEAKTIVOVÁNO VÝROBCEM!] DON KADYROV";
+    return pick(KADYROV_COPY.barTitles.cybertruckTrapped, locale);
   }
   if (options.pradaSlipStunned) {
-    return "[PRADA UKLOUZNUTÍ -5%!] DON KADYROV";
+    return pick(KADYROV_COPY.barTitles.pradaSlip, locale);
   }
   if (options.strategicRetreat) {
-    return "[STRATEGICKÝ ÚSTUP!] DON KADYROV";
+    return pick(KADYROV_COPY.barTitles.retreat, locale);
   }
   if (options.cybertruckActive) {
-    return "RAMZAN 'DON' KADYROV · CYBERTRUCK MG";
+    return pick(KADYROV_COPY.barTitles.cybertruckActive, locale);
   }
   if (options.hologramActive) {
-    return "[ZELENÉ PLÁTNO] HLEDEJ BENZÍNKU!";
+    return pick(KADYROV_COPY.barTitles.hologram, locale);
   }
   if (options.phase === "phase3") {
-    return "[ZLATÁ PANIKA U ROSNĚFTI] DON KADYROV";
+    return pick(KADYROV_COPY.barTitles.phase3, locale);
   }
   if (options.phase === "phase2") {
-    return "GENPLK. RAMZAN 'DON' KADYROV (FÁZE II)";
+    return pick(KADYROV_COPY.barTitles.phase2, locale);
   }
-  return "GENPLK. 'DON' KADYROV · SEMAFORY";
+  return pick(KADYROV_COPY.barTitles.phase1, locale);
 }
 
 /**
@@ -318,104 +333,77 @@ export function selectNextKadyrovAttack(options: {
 export function getKadyrovAttackTuning(
   attack: KadyrovAttackKind,
   phase: KadyrovPhase,
+  locale: Locale = getLocale(),
 ): KadyrovAttackTuning {
   const fast = phase === "phase3" ? 0.85 : phase === "phase2" ? 0.92 : 1.0;
+  const copy = pick(KADYROV_COPY.attacks[attack], locale);
   switch (attack) {
     case "empty_barrage":
       return {
         windupSec: Number((0.45 * fast).toFixed(2)),
         cooldownSec: Number((2.5 * fast).toFixed(2)),
-        floaterText: "[PALBA DO PRÁZDNA!] POZOR NA SEMAFORY!",
-        bannerText:
-          "[PALBA DO PRÁZDNA] KADYROV STŘÍLÍ DO SEMAFORŮ A KEŘŮ — POZOR NA ODRAŽENÉ KULKY!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#ffd60a",
       };
     case "don_shout":
       return {
         windupSec: Number((0.35 * fast).toFixed(2)),
         cooldownSec: Number((2.2 * fast).toFixed(2)),
-        floaterText: "[KŘIK: DON!!] ZTRÁTA MOZKOVÝCH BUNĚK!",
-        bannerText: "[DON! ZVUKOVÁ VLNA] ZÁSAH OBRÁTÍ OVLÁDÁNÍ POHYBU NA 2 SEKUNDY!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#f43f5e",
       };
     case "tiktok_summon":
       return {
         windupSec: 0.4,
         cooldownSec: 3.1,
-        floaterText: "[TIKTOK PRAPOR!] SELFIE BLESKY!",
-        bannerText:
-          "[TIKTOK PRAPOR] SPOJENCI PÓZUJÍ UPROSTŘED OBRAZOVKY A OSLEPUJÍ BLESKY ZE SELFÍČEK!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#38bdf8",
       };
     case "cybertruck_charge":
       return {
         windupSec: 0.55,
         cooldownSec: 3.4,
-        floaterText: "[CYBERTRUCK S KULOMETEM!] 8s JÍZDA!",
-        bannerText: "[CYBERTRUCK] PO 8s SE VZDÁLENĚ DEAKTIVUJE VÝROBCEM (5s OKNO PRO MAX DPS)!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#e2e8f0",
       };
     case "tactical_pushups":
       return {
         windupSec: 0.5,
         cooldownSec: 2.8,
-        floaterText: "[TAKTICKÉ KLIKY 3 CM!] +EGO ŠTÍT!",
-        bannerText: "[TAKTICKÉ KLIKY] MĚLKÉ 3CM KLIKY PŘIDÁVAJÍ EGO ŠTÍT — PRASKNE PO 1 ZÁSAHU!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#a855f7",
       };
     case "frontline_hologram":
       return {
         windupSec: 0.4,
         cooldownSec: 3.0,
-        floaterText: "[FRONTOVÝ HOLOGRAM!] HLEDEJ ROSNĚFŤ!",
-        bannerText:
-          "[ZELENÉ PLÁTNO] HOLOGRAM UPROSTŘED JE FALEŠNÝ — NAJDI KADYROVA U BENZÍNKY ROSNĚFŤ V ROHU!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#22c55e",
       };
     case "golden_panic":
       return {
         windupSec: 0.35,
         cooldownSec: 2.1,
-        floaterText: "[ZLATÁ PANIKA!] ROLEXKY, IPHONY & ZLATÉ PISTOLE!",
-        bannerText:
-          "[ZLATÁ PANIKA] KADYROV BYL ODHALEN U BENZÍNKY A HÁZÍ KOLEM SEBE LUXUSNÍ ÚPLATKY!",
+        floaterText: copy.floaterText,
+        bannerText: copy.bannerText,
         color: "#ffd60a",
       };
   }
 }
 
-export function getKadyrovAttackQuote(attack: KadyrovAttackKind, seed = 0): string {
+export function getKadyrovAttackQuote(
+  attack: KadyrovAttackKind,
+  seed = 0,
+  locale: Locale = getLocale(),
+): string {
   const idx = Math.abs(seed) % 2;
-  switch (attack) {
-    case "empty_barrage":
-      return idx === 0
-        ? "TEN SEMAFOR SE NA MĚ ŠPATNĚ PODÍVAL, DON! PALTE DO KEŘŮ!"
-        : "NATÁČEJTE MĚ Z PROFILU, DON! TY PRÁZDNÉ PANELÁKY SE VZDAJÍ!";
-    case "don_shout":
-      return idx === 0
-        ? "DON! VŠICHNI POSLOUCHEJTE, DON! DON!!"
-        : "DON! JÁ JSEM HLAVNÍ TIKTOKER, DON!";
-    case "tiktok_summon":
-      return idx === 0
-        ? "TIKTOK PRAPORE, NASTOUPIT DO STŘEDU A ZAPNOUT BLESKY, DON!"
-        : " ŽÁDNÁ STŘELBA, HLAVNĚ PÓZOVAT S GRANÁTOMETEM PRO REELS, DON!";
-    case "cybertruck_charge":
-      return idx === 0
-        ? "ELON MI POSLAL CYBERTRUCK S KULOMETEM, DON! (SNAD HO NEVYPNE!)"
-        : "KOUKEJTE NA TEN NEREZOVÝ PANCÍŘ, DON! JEDEME NA PLavbu!";
-    case "tactical_pushups":
-      return idx === 0
-        ? "JEDEN... DVA... TŘI CELÉ CENTIMETRY, DON! SVĚTOVÝ REKORD!"
-        : "MOJE EGO ROSTE S KAŽDÝM TŘÍCENTIMETROVÝM KLIKEM, DON!";
-    case "frontline_hologram":
-      return idx === 0
-        ? "JSME PŘÍMO V PRVNÍ LINII U BERLÍNA, DON! (NEKOUKEJTE NA TO LOGO ROSNĚFŤ!)"
-        : "DO TŘÍ DNŮ JSME VE VARŠAVĚ, DON! ZELENÉ PLÁTNO DRŽÍ!";
-    case "golden_panic":
-      return idx === 0
-        ? "NECHOĎTE K TÉ BENZÍNCE, DON! TADY MÁTE ZLATÉ ROLEXKY A IPHONE PRO MAX!"
-        : "VEZMĚTE SI MOJI ZLATOU PISTOLI, JEN MI NEŠPIŇTE PRADA BOTY, DON!";
-  }
+  return pick(KADYROV_COPY.attacks[attack], locale).quotes[idx]!;
 }
 
 /**

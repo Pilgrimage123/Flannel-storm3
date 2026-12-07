@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { bus } from "../eventBus";
+import { installExplosionTextures } from "../fx/ExplosionTextures";
 import {
   computeBallisticStep,
   computeExplosionFrame,
@@ -9,7 +10,8 @@ import {
   type FireballVariant,
   type ShockwaveVariant,
 } from "../fx/explosionProfiles";
-import { installExplosionTextures } from "../fx/ExplosionTextures";
+import { getLocale, interpolate, pick, SUPPORTED_LOCALES } from "../i18n";
+import { FX_STAMPS } from "../i18n/gameplay";
 
 const PETAL_COLORS = [0xfacc15, 0xfde047, 0xffd60a, 0x84cc16];
 
@@ -221,18 +223,25 @@ export class FxSystem {
       textures.addCanvas(key, c);
     };
 
-    paint("loot", 56, 18, (ctx) => {
-      ctx.fillStyle = "#10160e";
-      ctx.fillRect(2, 2, 52, 14);
-      ctx.fillStyle = "#ffd60a";
-      ctx.fillRect(0, 2, 2, 14);
-      ctx.fillRect(54, 2, 2, 14);
-      ctx.fillRect(2, 0, 52, 2);
-      ctx.fillRect(2, 16, 52, 2);
-      ctx.fillStyle = "#fff6d8";
-      ctx.font = "bold 11px Courier New";
-      ctx.fillText("LOOT!", 8, 13);
-    });
+    const paintLoot = (key: string, label: string) => {
+      paint(key, 64, 18, (ctx) => {
+        ctx.fillStyle = "#10160e";
+        ctx.fillRect(2, 2, 60, 14);
+        ctx.fillStyle = "#ffd60a";
+        ctx.fillRect(0, 2, 2, 14);
+        ctx.fillRect(62, 2, 2, 14);
+        ctx.fillRect(2, 0, 60, 2);
+        ctx.fillRect(2, 16, 60, 2);
+        ctx.fillStyle = "#fff6d8";
+        ctx.font = "bold 11px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText(label, 32, 13);
+      });
+    };
+    paintLoot("loot", FX_STAMPS.loot.en);
+    for (const loc of SUPPORTED_LOCALES) {
+      paintLoot(`loot_${loc}`, FX_STAMPS.loot[loc]);
+    }
 
     paint("ring", 96, 96, (ctx) => {
       ctx.fillStyle = "#7ad0ff";
@@ -280,29 +289,43 @@ export class FxSystem {
       ctx.fillRect(10, 8, 8, 6);
     });
 
-    paint("sniff", 62, 18, (ctx) => {
-      ctx.fillStyle = "#1a1208";
-      ctx.fillRect(2, 2, 58, 14);
-      ctx.fillStyle = "#ff9e00";
-      ctx.fillRect(2, 0, 58, 2);
-      ctx.fillRect(2, 16, 58, 2);
-      ctx.fillStyle = "#ffd6a0";
-      ctx.font = "bold 11px Courier New";
-      ctx.fillText("SNIFF", 10, 13);
-    });
+    const paintSniff = (key: string, label: string) => {
+      paint(key, 64, 18, (ctx) => {
+        ctx.fillStyle = "#1a1208";
+        ctx.fillRect(2, 2, 60, 14);
+        ctx.fillStyle = "#ff9e00";
+        ctx.fillRect(2, 0, 60, 2);
+        ctx.fillRect(2, 16, 60, 2);
+        ctx.fillStyle = "#ffd6a0";
+        ctx.font = "bold 11px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText(label, 32, 13);
+      });
+    };
+    paintSniff("sniff", FX_STAMPS.sniff.en);
+    for (const loc of SUPPORTED_LOCALES) {
+      paintSniff(`sniff_${loc}`, FX_STAMPS.sniff[loc]);
+    }
 
-    paint("panic", 64, 18, (ctx) => {
-      ctx.fillStyle = "#1c080d";
-      ctx.fillRect(2, 2, 60, 14);
-      ctx.fillStyle = "#ff2e42";
-      ctx.fillRect(0, 2, 2, 14);
-      ctx.fillRect(62, 2, 2, 14);
-      ctx.fillRect(2, 0, 60, 2);
-      ctx.fillRect(2, 16, 60, 2);
-      ctx.fillStyle = "#ffd60a";
-      ctx.font = "bold 11px Courier New";
-      ctx.fillText("PANIC!", 8, 13);
-    });
+    const paintPanic = (key: string, label: string) => {
+      paint(key, 68, 18, (ctx) => {
+        ctx.fillStyle = "#1c080d";
+        ctx.fillRect(2, 2, 64, 14);
+        ctx.fillStyle = "#ff2e42";
+        ctx.fillRect(0, 2, 2, 14);
+        ctx.fillRect(66, 2, 2, 14);
+        ctx.fillRect(2, 0, 64, 2);
+        ctx.fillRect(2, 16, 64, 2);
+        ctx.fillStyle = "#ffd60a";
+        ctx.font = "bold 11px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText(label, 34, 13);
+      });
+    };
+    paintPanic("panic", FX_STAMPS.panic.en);
+    for (const loc of SUPPORTED_LOCALES) {
+      paintPanic(`panic_${loc}`, FX_STAMPS.panic[loc]);
+    }
 
     paint("shield", 64, 64, (ctx) => {
       ctx.fillStyle = "#0a1622";
@@ -1065,7 +1088,8 @@ export class FxSystem {
   }
 
   critFloater(x: number, y: number, damage: number) {
-    this.floater(x, y - 24, `CRIT ${Math.round(damage)}!`, "#ff9e00", 1.08, true);
+    const label = interpolate(pick(FX_STAMPS.crit, getLocale()), { dmg: Math.round(damage) });
+    this.floater(x, y - 24, label, "#ff9e00", 1.08, true);
     this.sparks(x, y - 10, 4);
   }
 

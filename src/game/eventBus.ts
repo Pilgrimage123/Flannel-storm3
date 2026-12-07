@@ -1,3 +1,4 @@
+import type { Locale } from "./i18n/types";
 import type { MissionId } from "./missions";
 import type { RunResult, Stats, UpgradeId, UpgradeOffer } from "./types";
 
@@ -16,6 +17,7 @@ export type BusMap = {
   "joystick-move": { x: number; y: number };
   "set-muted": boolean;
   "set-shake": boolean;
+  "set-locale": Locale;
   "pause-game": null;
   "resume-game": null;
   "reroll-upgrade": null;

@@ -1,3 +1,5 @@
+import { getLocale, pick, type Locale } from "../i18n";
+import { ENEMY_VISUAL_COPY } from "../i18n/roster";
 import type { Kind } from "../types";
 
 export interface EnemyVisualSpec {
@@ -566,9 +568,19 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
   },
 };
 
-export function getEnemyVisualSpec(kind: Kind | string): EnemyVisualSpec {
+export function getEnemyVisualSpec(
+  kind: Kind | string,
+  locale: Locale = getLocale(),
+): EnemyVisualSpec {
   const norm = kind === "k9" ? "dog" : (kind as Kind);
-  return ENEMY_VISUAL_SPECS[norm] ?? ENEMY_VISUAL_SPECS.conscript;
+  const base = ENEMY_VISUAL_SPECS[norm] ?? ENEMY_VISUAL_SPECS.conscript;
+  const copy = pick(ENEMY_VISUAL_COPY[base.kind], locale);
+  return {
+    ...base,
+    codeName: copy.codeName,
+    parodyTitle: copy.parodyTitle,
+    uniformSummary: copy.uniformSummary,
+  };
 }
 
 export function getEnemyAnimFrame(

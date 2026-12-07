@@ -5917,7 +5917,7 @@ export class EnemySystem {
     if (!this.vladimirRedLine.textObj) {
       this.vladimirRedLine.textObj = this.ctx.player.scene.add
         .text(this.vladimirRedLine.x, this.vladimirRedLine.y, this.vladimirRedLine.label, {
-          fontFamily: '"Press Start 2P", monospace',
+          fontFamily: '"Pixelify Sans", monospace',
           fontSize: "12px",
           color: "#ffe66d",
           backgroundColor: "#991b1bcc",
@@ -6047,7 +6047,7 @@ export class EnemySystem {
     if (this.vladimirChest.labelObj) this.vladimirChest.labelObj.destroy();
     this.vladimirChest.labelObj = this.ctx.player.scene.add
       .text(chestX, chestY - 58, pick(ENEMY_COPY.vladimirGoldenChestLabel, loc), {
-        fontFamily: '"Press Start 2P", monospace',
+        fontFamily: '"Pixelify Sans", monospace',
         fontSize: "11px",
         color: "#ffd60a",
         backgroundColor: "#141008cc",

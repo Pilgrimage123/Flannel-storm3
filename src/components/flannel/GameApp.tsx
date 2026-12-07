@@ -11,6 +11,7 @@ import {
   Film,
   Flame,
   FlaskConical,
+  Globe,
   Maximize,
   Pause,
   Play,
@@ -514,12 +515,6 @@ export function GameApp() {
     bus.emit("set-shake", next.shake);
   }
 
-  function slava() {
-    synth.ensure();
-    synth.fanfare();
-    showToast("Слава Україні! Героям слава.", 2200);
-  }
-
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -569,7 +564,6 @@ export function GameApp() {
           onPanel={setPanel}
           onQuitJoke={setQuitJoke}
           onMute={toggleMute}
-          onSlava={slava}
           onFull={fullscreen}
           onShake={toggleShake}
           onChangeLocale={switchLocale}
@@ -693,7 +687,6 @@ function Menu({
   onPanel,
   onQuitJoke,
   onMute,
-  onSlava,
   onFull,
   onShake,
   onChangeLocale,
@@ -715,7 +708,6 @@ function Menu({
   onPanel: (panel: Panel) => void;
   onQuitJoke: (open: boolean) => void;
   onMute: () => void;
-  onSlava: () => void;
   onFull: () => void;
   onShake: () => void;
   onChangeLocale: (next: Locale) => void;
@@ -736,8 +728,6 @@ function Menu({
   return (
     <div className="menu">
       <HeroPanorama src={pavelHeroBanner} alt={pick(APP_UI_COPY.heroAlt, locale)} />
-
-      <LocaleSwitcher locale={locale} onChange={onChangeLocale} variant="menu" />
 
       <button
         type="button"
@@ -1104,9 +1094,19 @@ function Menu({
             {save.muted ? <VolumeX /> : <Volume2 />}
             <span>{pick(save.muted ? APP_UI_COPY.audioOff : APP_UI_COPY.audioOn, locale)}</span>
           </button>
-          <button type="button" className="icon-btn" onClick={onSlava}>
-            <span className="flag" aria-hidden="true" />
-            <span>{pick(APP_UI_COPY.slavaBtn, locale)}</span>
+          <button
+            type="button"
+            className="icon-btn"
+            data-testid="menu-locale-cycle-btn"
+            title={pick(APP_UI_COPY.languageLabel, locale)}
+            onClick={() => {
+              const idx = SUPPORTED_LOCALES.indexOf(locale);
+              const next = SUPPORTED_LOCALES[(idx + 1) % SUPPORTED_LOCALES.length];
+              onChangeLocale(next);
+            }}
+          >
+            <Globe aria-hidden="true" />
+            <span>{LOCALE_LABELS[locale]}</span>
           </button>
           <button type="button" className="icon-btn" onClick={onFull}>
             <Maximize />

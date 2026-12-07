@@ -100,7 +100,7 @@ export class FxSystem {
     for (let i = 0; i < 60; i++) {
       const t = this.scene.add
         .text(0, 0, "", {
-          fontFamily: '"Press Start 2P", "Courier New", monospace',
+          fontFamily: '"Pixelify Sans", "Courier New", monospace',
           fontSize: "13px",
           fontStyle: "bold",
           color: "#ffe66d",

@@ -501,7 +501,7 @@ export class GameScene extends Phaser.Scene {
     this.hudOverlayGfx = this.add.graphics().setDepth(3400);
     this.stealthHudText = this.add
       .text(WORLD / 2, WORLD / 2 - 64, "", {
-        fontFamily: '"Press Start 2P", monospace',
+        fontFamily: '"Pixelify Sans", monospace',
         fontSize: "9px",
         color: "#00f5d4",
         stroke: "#071014",
@@ -512,7 +512,7 @@ export class GameScene extends Phaser.Scene {
       .setVisible(false);
     this.compassLabelText = this.add
       .text(0, 0, "", {
-        fontFamily: '"Press Start 2P", monospace',
+        fontFamily: '"Pixelify Sans", monospace',
         fontSize: "8px",
         color: "#ffd60a",
         stroke: "#071014",
@@ -523,7 +523,7 @@ export class GameScene extends Phaser.Scene {
       .setVisible(false);
     this.targetLabelText = this.add
       .text(0, 0, "", {
-        fontFamily: '"Press Start 2P", monospace',
+        fontFamily: '"Pixelify Sans", monospace',
         fontSize: "8px",
         color: "#ff6b6b",
         stroke: "#071014",

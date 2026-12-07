@@ -233,36 +233,210 @@ export function computeRedlineNovaAngles(phase: MechPhase, volleyIdx: number): n
   return angles;
 }
 
+export type MechStaggerKind =
+  "none" | "bunker_wifi_emp_jam" | "bunker_emp_jam" | "table_decoy_trip" | "table_trip";
+
+export const MECH_EMP_JAM_STAGGER_SEC = 2.5;
+export const MECH_EMP_JAM_DURATION_SEC = MECH_EMP_JAM_STAGGER_SEC;
+export const MECH_TABLE_TRIP_STAGGER_SEC = 2.5;
+export const MECH_TABLE_TRIP_DURATION_SEC = MECH_TABLE_TRIP_STAGGER_SEC;
+export const MECH_STAGGER_COOLDOWN_SEC = 4.0;
+export const MECH_STAGGER_VULN_MULT = 1.5; // +50% damage taken during EMP jam or table trip
+export const MECH_STAGGER_BATTERY_REFUND = 0.4;
+export const MECH_TABLE_TRIP_BATTERY_REFUND = MECH_STAGGER_BATTERY_REFUND;
+export const MECH_RELAY_PYLON_BONUS_SEC = 1.5;
+export const RELAY_PYLON_RADIUS = 24;
+
+export function getMechBossTitle(
+  phase: MechPhase,
+  staggerKind: MechStaggerKind | null = "none",
+): string {
+  if (staggerKind === "bunker_wifi_emp_jam" || staggerKind === "bunker_emp_jam") {
+    return "MECHA-VLAD [BUNKER WI-FI JAMMED!]";
+  }
+  if (staggerKind === "table_decoy_trip" || staggerKind === "table_trip") {
+    return "MECHA-VLAD [20M TABLE TRIPPED!]";
+  }
+  switch (phase) {
+    case "critical":
+      return "[NUKE] MECHA-VLAD (DOUBLE #4 P3)";
+    case "overdrive":
+      return "[!] MECHA-VLAD (DOUBLE #4 P2)";
+    default:
+      return "MECHA-VLAD MK-Z (PUTIN DOUBLE #4)";
+  }
+}
+
+export interface MechEmpJamCheck {
+  activeAttack: MechAttackKind | null;
+  windupRemainingSec: number;
+  staggerTimerSec: number;
+  distanceToAmbushPx: number;
+  ambushRadiusPx: number;
+}
+
+/**
+ * Triggers `BUNKER WI-FI EMP JAM!` when Pavel detonates an Article 5 Ambush while
+ * Mecha-Vlad MK-Z is winding up `mini_nuke`, `vulcan_sweep`, or `redline_nova`,
+ * severing Body Double #4's Kremlin Bunker Wi-Fi uplink for 2.5s (+50% damage, +40% battery).
+ */
+export function canTriggerMechEmpJam(
+  optsOrAttack: MechEmpJamCheck | MechAttackKind | null,
+  alreadyStaggered = false,
+  onCooldown = false,
+): boolean {
+  if (typeof optsOrAttack === "object" && optsOrAttack !== null) {
+    if (optsOrAttack.staggerTimerSec > 0) return false;
+    if (optsOrAttack.windupRemainingSec <= 0 || !optsOrAttack.activeAttack) return false;
+    const isJammableWindup =
+      optsOrAttack.activeAttack === "mini_nuke" ||
+      optsOrAttack.activeAttack === "vulcan_sweep" ||
+      optsOrAttack.activeAttack === "redline_nova";
+    if (!isJammableWindup) return false;
+    return optsOrAttack.distanceToAmbushPx <= optsOrAttack.ambushRadiusPx + 60;
+  }
+  if (alreadyStaggered || onCooldown || !optsOrAttack) return false;
+  return (
+    optsOrAttack === "mini_nuke" ||
+    optsOrAttack === "vulcan_sweep" ||
+    optsOrAttack === "redline_nova"
+  );
+}
+
+export interface MechTableTripCheck {
+  activeAttack: MechAttackKind | null;
+  staggerTimerSec: number;
+  distanceBetweenMechAndDecoyPx: number;
+  tableOuterRadiusPx?: number;
+}
+
+/**
+ * Triggers `20M TABLE TRIP!` when Mecha-Vlad executes a 20m Kremlin Table Stomp
+ * onto an active Washing Machine Decoy inside its shockwave radius.
+ */
+export function canTriggerMechTableTrip(
+  optsOrAttack: MechTableTripCheck | MechAttackKind | null,
+  alreadyStaggered = false,
+  onCooldown = false,
+  decoyActive = true,
+  distanceToDecoyPx = 0,
+): boolean {
+  if (typeof optsOrAttack === "object" && optsOrAttack !== null) {
+    if (optsOrAttack.staggerTimerSec > 0) return false;
+    if (optsOrAttack.activeAttack !== "table_slam") return false;
+    const maxR = optsOrAttack.tableOuterRadiusPx ?? TABLE_SLAM_OUTER_RADIUS;
+    return optsOrAttack.distanceBetweenMechAndDecoyPx <= maxR;
+  }
+  if (alreadyStaggered || onCooldown || !decoyActive) return false;
+  if (optsOrAttack !== "table_slam") return false;
+  return distanceToDecoyPx <= TABLE_SLAM_OUTER_RADIUS;
+}
+
+export function isFalloutClearedByAmbush(
+  zoneX: number,
+  zoneY: number,
+  zoneRadius: number,
+  ambushX: number,
+  ambushY: number,
+  ambushRadius: number,
+): boolean {
+  const dx = zoneX - ambushX;
+  const dy = zoneY - ambushY;
+  const clearDist = ambushRadius + zoneRadius * 0.65;
+  return dx * dx + dy * dy <= clearDist * clearDist;
+}
+
+export function getMechDamageTakenMultiplier(
+  staggerTimerOrKind: number | MechStaggerKind | null,
+  _activePylons = 0,
+): number {
+  if (typeof staggerTimerOrKind === "number") {
+    return staggerTimerOrKind > 0 ? MECH_STAGGER_VULN_MULT : 1.0;
+  }
+  return staggerTimerOrKind && staggerTimerOrKind !== "none" ? MECH_STAGGER_VULN_MULT : 1.0;
+}
+
+export interface RelayPylonCoord {
+  x: number;
+  y: number;
+}
+
+/**
+ * Computes 2 flanking Kremlin Bunker Signal Relay Pylon positions when Mecha-Vlad
+ * enters Overdrive (<= 55% HP). Smashing a pylon drops an EMP Battery Surge and
+ * shocks Body Double #4's cockpit.
+ */
+export function computeRelayPylonPositions(
+  mechX: number,
+  mechY: number,
+  worldSize = 3600,
+): readonly [RelayPylonCoord, RelayPylonCoord] {
+  const margin = 180;
+  const maxC = worldSize - margin;
+  return [
+    {
+      x: clampCoord(mechX - 210, margin, maxC),
+      y: clampCoord(mechY - 120, margin, maxC),
+    },
+    {
+      x: clampCoord(mechX + 210, margin, maxC),
+      y: clampCoord(mechY + 120, margin, maxC),
+    },
+  ];
+}
+
 const MECH_QUOTES: Record<MechAttackKind, readonly string[]> = {
   mini_nuke: [
     "RED LINE #47 CROSSED! MINI-NUKES!",
-    "BEHOLD POCKET ATOMIC DIPLOMACY!",
+    "REAL PUTIN ORDERED THIS FROM HIS BUNKER!",
+    "DOUBLE #4 PRESSING THE RED BUTTON!",
     "SPECIAL NUCLEAR OPERATION!",
-    "PRESSING THE BIG RED BUTTON!",
   ],
   table_slam: [
-    "STAY 20 METERS FROM MY TABLE!",
-    "KREMLIN HYDRAULIC STOMP!",
-    "NO FLANNEL INSIDE THE BUNKER!",
+    "STAY 20 METERS FROM THE BUNKER!",
+    "KREMLIN HYDRAULIC TABLE STOMP!",
+    "REAL BOSS STILL LOCKED UNDERGROUND!",
   ],
   rocket_salvo: [
     "SARMAT ROCKETS LOCKED!",
-    "WASHING-MACHINE CHIPS ONLINE!",
-    "LAUNCHING ALL SHOULDER PODS!",
+    "BUNKER WI-FI AT 1 BAR! FIRING ALL PODS!",
+    "DOUBLE #4 DOES THE DIRTY WORK!",
   ],
   vulcan_sweep: [
     "ROTARY VULCANS SPINNING UP!",
-    "SUPPRESS THAT FLANNEL!",
+    "PAID EXTRA RUBLES FOR FRONTLINE DUTY!",
     "UNLIMITED SOVIET BRASS!",
   ],
   redline_nova: [
-    "REACTOR CRITICAL! MAX OVERDRIVE!",
-    "FEEL THE KREMLIN MELTDOWN!",
-    "TOTAL BUNKER TANTRUM!",
+    "REACTOR CRITICAL! BUNKER PHONE DEAD!",
+    "FEEL DOUBLE #4'S MELTDOWN!",
+    "TOO SCARED TO COME HIMSELF—SO I NUKE!",
   ],
 };
+
+const MECH_IDLE_TAUNTS: readonly string[] = [
+  "REAL PUTIN WAS TOO COWARDLY TO LEAVE HIS BUNKER!",
+  "I AM ONLY PUTIN DOUBLE #4! STOP SHOOTING THE GLASS!",
+  "REAL BOSS WATCHING FROM 100M UNDER RUSSIA!",
+  "BUNKER SIGNAL WEAK! DEPLOYING MINI-NUKES ANYWAY!",
+  "BANQUET VLAD DOES NOT GET HAZARD PAY FOR THIS!",
+];
+
+const MECH_DEFEAT_CALLOUTS: readonly string[] = [
+  "BODY DOUBLE #4 EJECTED! REAL PUTIN STILL COWARDING IN HIS RUSSIAN BUNKER!",
+  "SILICONE MASK PEELED OFF: JUST DOUBLE #4! REAL BOSS REFUSES TO LEAVE BUNKER!",
+  "DECOY #4 SCRAPPED! REAL PUTIN TOO SCARED TO STEP OUTSIDE RUSSIA!",
+];
 
 export function getMechAttackQuote(attack: MechAttackKind, seed: number): string {
   const list = MECH_QUOTES[attack];
   return list[Math.abs(seed) % list.length]!;
+}
+
+export function getMechIdleTaunt(seed: number): string {
+  return MECH_IDLE_TAUNTS[Math.abs(seed) % MECH_IDLE_TAUNTS.length]!;
+}
+
+export function getMechDoubleExposeCallout(seed: number): string {
+  return MECH_DEFEAT_CALLOUTS[Math.abs(seed) % MECH_DEFEAT_CALLOUTS.length]!;
 }

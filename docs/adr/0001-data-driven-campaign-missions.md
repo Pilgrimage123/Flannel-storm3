@@ -2,14 +2,14 @@
 
 - **Status**: accepted
 
-We keep all five campaign missions (`M1`–`M5`) unlocked from the start for immediate arcade replayability, while gating regular hostile **Unit Rosters** progressively per mission (`M1` light infantry/vehicles → `M5` full combined arms) and driving all mission schedules, **Deployment Sectors**, wave weights, and mid-mission **Vanguard Squads** purely from `src/game/missions.ts`.
+We keep all seven campaign missions (`M1`–`M7`) unlocked from the start for immediate arcade replayability, while gating regular hostile **Unit Rosters** progressively per mission (`M1` light infantry/vehicles → `M6` full combined arms + Haunted Birchwood Hollow → `M7` Imperial Petrograd Ruins) and driving all mission schedules, **Deployment Sectors**, wave weights, and mid-mission **Vanguard Squads** purely from `src/game/missions.ts`.
 
 ## Considered Options
 
-- **Sequential mission locking**: Locking `M2`–`M5` behind prior clears would enforce progression, but blocks quick testing and casual arcade jumping to favorite bosses. Keeping all missions unlocked while labeling Threat Tiers and `NEW:` unit tags preserves accessibility without losing the escalating learning curve.
+- **Sequential mission locking**: Locking `M2`–`M7` behind prior clears would enforce progression, but blocks quick testing and casual arcade jumping to favorite bosses. Keeping all missions unlocked while labeling Threat Tiers and `NEW:` unit tags preserves accessibility without losing the escalating learning curve.
 - **Hardcoded mission branches in `EnemySystem.ts`**: Previously `EnemySystem` hardcoded mid-mission `VANGUARD S-400 BATTERY` spawns and shared one global `rollKind()` table across every mission, making missions feel identical except for the final boss. Moving rosters, terrain presets, wave weights, and Vanguard Squads into `MissionDef` eliminates per-mission `if/else` sprawl and keeps all mission rules unit-testable in `missions.test.ts`.
 
 ## Consequences
 
-- **Endless Patrol** explicitly overrides the active mission's Unit Roster to unlock all 12 regular hostiles and rotate across all 4 major bosses (`boss`, `prigozhin`, `volokov`, `mech`).
-- Reordering `M2`–`M5` (`2↔3` and `4↔5`) requires a `version: 1 → 2` save migration in `src/game/save.ts` so existing `completedMissions` badges remain accurate.
+- **Endless Patrol** explicitly overrides the active mission's Unit Roster to unlock all 17 regular hostiles (`ALL_REGULAR_HOSTILES`) and rotate across all 6 major bosses (`boss`, `prigozhin`, `volokov`, `mech`, `babayaga`, `catherine`).
+- Reordering early mission slots (`M2`–`M5`) required a `version: 1 → 2` save migration in `src/game/save.ts` so existing `completedMissions` badges remain accurate.

@@ -1,16 +1,16 @@
 # Operation: Flannel Storm
 
-A 16-bit retro parody bullet-heaven action game where General Pavel defends the Ukrainian steppe using a one-button flannel stealth decoy and automatic Czech and allied weaponry across a 5-mission liberation campaign.
+A 16-bit retro parody bullet-heaven action game where General Pavel defends the Ukrainian steppe and storms enemy plazas using a one-button flannel stealth decoy and automatic Czech and allied weaponry across a 10-mission liberation campaign.
 
 ## Language
 
 ### Campaign & Objectives
 
 **Campaign**:
-The 5-mission liberation progression (`M1` through `M5`), all unlocked from the start and tracked for completion.
+The 10-mission liberation progression (`M1` through `M10`): Act I (`M1`–`M4`) appears as the entire 4-mission campaign until `M4` (`Tsar-Tank Apocalypse`) is defeated, triggering a Fake Final-Victory celebration that flips into the Act II plot-twist reveal (`M5`–`M10`, culminating in `M10` `Pán Dlouhého Stolu`).
 
 **Mission Target**:
-An objective boss or commander required to win the active mission (`M1` Enemy Generals, `M2` Inflatable S-400 Decoys, `M3` Big Zombie Prigozhin Clone, `M4` General Volokov & Katyusha, `M5` Mecha-Vlad MK-Z).
+An objective boss or commander required to win the active mission (`M1` Enemy Generals, `M2` Inflatable S-400 Decoys, `M3` Big Zombie Prigozhin Clone, `M4` Supreme Tsar-Tank MK-9000 [Putin Body Double #7], `M5` General Volokov & Katyusha, `M6` Mecha-Vlad MK-Z [Putin Double #4], `M7` Baba Yaga, `M8` Kateřina II. Veliká [CARS-BOT 3000], `M9` Generálplukovník Ramzan „Don“ Kadyrov, Ničitel semaforů, `M10` Vladimír, Pán Dlouhého Stolu).
 
 **Vanguard Squad**:
 A scripted mid-mission elite hostile formation deployed before the main Mission Target in single-boss operations.
@@ -23,7 +23,7 @@ The mission-specific subset of regular hostile types eligible to deploy in waves
 The starting Sector and battlefield preset where General Pavel deploys at the start of a mission.
 
 **Endless Patrol**:
-Continuous survival mode entered after winning any mission, unlocking the full combined-arms Unit Roster and rotating across all major bosses.
+Continuous survival mode entered after winning any mission, unlocking the full combined-arms Unit Roster (`ALL_REGULAR_HOSTILES`) and rotating across all 8 major bosses.
 
 **Rally Flag**:
 One of 5 tactical sector flagpoles on the battlefield that all start occupied and can be liberated by holding their perimeter or detonating an Article 5 Ambush nearby.
@@ -32,7 +32,7 @@ One of 5 tactical sector flagpoles on the battlefield that all start occupied an
 The fire-rate and damage aura granted while fighting inside the perimeter of any liberated Ukrainian Rally Flag.
 
 **Sector**:
-One of the 5 named geographic regions of the steppe battlefield.
+One of the 10 named battlefield sectors across the steppe, parade field, birchwood, city plaza, abandoned suburb, and Kremlin hall (`Crossroads`, `Radar Boneyard`, `Bakhmut Line`, `Red Square Parade Field`, `Siverskyi Ford`, `Sunflower Ridge`, `Haunted Birchwood Hollow`, `Imperial Petrograd Ruins`, `TikTok Suburb`, `Zlatý mramorový sál · Kreml`).
 
 ### Combat & Ambush
 
@@ -43,7 +43,7 @@ General Pavel's toggled stealth mode that drops a Washing Machine Decoy, evades 
 The bait appliance left behind during Flannel Stealth (upgraded to a Golden Oligarch Toilet at higher ranks) that lures non-command invaders and detonates on ambush exit.
 
 **Article 5 Ambush**:
-The explosive exit from Flannel Stealth that detonates the Washing Machine Decoy, grants brief grace invulnerability, and triggers bonus weapon attacks scaled by accumulated overcharge stacks.
+The explosive exit from Flannel Stealth that detonates the Washing Machine Decoy, grants brief grace invulnerability, triggers bonus weapon attacks scaled by accumulated overcharge stacks, clears blinding smoke, breaches Living Tree Maze walls, extinguishes Nové Rusko tread fires, shatters nearby Potemkin Villages, and jams Kateřina II. Veliká's buzzing crinoline gears.
 
 **Lure Jackpot**:
 A bonus blast, combo surge, and stealth battery refund awarded when 4 or more invaders are baited near the Washing Machine Decoy before triggering an Article 5 Ambush.
@@ -62,6 +62,21 @@ The kill-bloom mechanic that sprouts new Living Sunflowers across open steppe gr
 
 **Pilsner Rage**:
 A temporary combat frenzy triggered by picking up Pilsner kegs or Field Rations, granting faster fire rate, higher damage, and incoming damage resistance.
+
+**Resistance Shield (`Odporový štít`)**:
+Mission 8's stackable defensive barrier (up to 2 charges) fueled by collecting **Sunflower Seeds** scattered around the ruined Petrograd plaza and dropped by Potemkin barricades or gear stuns; each charge absorbs an incoming hit cleanly with brief invulnerability.
+
+### Post-Mission Vanity Progression
+
+**Vanity Level**:
+General Pavel's persistent post-mission career level calculated after every run from collected dog tags (plus Victory Spoils and a `1.5x` Overdrive multiplier on victory), advancing absurdly fast through a low, capped XP curve (`vanityXpNeed`).
+
+**Dog Tag Audit**:
+The 16-bit celebratory post-mission ceremony (`PostMissionLevelUp.tsx`) that launches collected dog tags into an Overdrive XP bar, fires pixel spark bursts and ascending chiptune arpeggios, and rapidly ticks up Pavel's Vanity Level and Fake Stats before transitioning to the Debrief card.
+
+**Fake Stats**:
+Six purely cosmetic parody career attributes (`Manly Charm`, `Coolness`, `Instagram Followers`, `Beard Density`, `Flannel Swag`, and `Pilsner Tolerance`) that skyrocket with every Vanity Level gained and deliberately exert **0% effect** on in-game combat math.
+_Avoid_: combat attributes, passive buffs
 
 ### Arsenal & Allies
 
@@ -91,25 +106,97 @@ Hostile German Shepherd enemy equipped with a stealth-sniffer radar that ignores
 _Avoid_: dog
 
 **North Korean Ninja**:
-Fast, fragile anti-stealth assassin deployed in later campaign missions and Endless Patrol that ignores the Washing Machine Decoy, uses shadow-dashes and shuriken bursts, and can detect and harm Pavel during Flannel Stealth.
+Fast, fragile anti-stealth assassin deployed in `M3`–`M9` and Endless Patrol that ignores the Washing Machine Decoy, uses shadow-dashes and stealth-piercing crimson shurikens, and can detect and harm Pavel during Flannel Stealth.
 _Avoid_: ninja, assassin, DPRK ninja
 
+**Walking Birch Sapling**:
+Cursed uprooted Russian birch sapling (`sapling`) scurrying on three wooden roots with glowing emerald witch eyes, introduced in Mission 7 (`Haunted Birchwood Hollow`), Mission 8, Mission 9, and Endless Patrol.
+_Avoid_: treeling, bush enemy
+
 **Enemy General**:
-Rotund, medal-packed officer who ignores the Washing Machine Decoy, rallies panicked troops back into formation, and commands nearby soldiers to charge faster.
+Rotund, medal-packed officer who ignores the Washing Machine Decoy (except M1 Target 3 **Col. Gen. Washingov**), rallies panicked troops back into formation, and commands nearby soldiers to charge faster. In Mission 1 (`Decapitation Strike`), 3 distinct named Oligarch Generals deploy (`Maj. Gen. Blyatov` with a Red-Tape Mortar Grid, `Lt. Gen. Kopemax` with a Cope-Cage Sidearm Fan & escort summon, and `Col. Gen. Washingov` with a Looter Sprint Charge that triggers `LAUNDRY DAY KO!` [`2.8s` stun, `+60%` damage, `+40%` battery refund] when baited into a Decoy); Article 5 Ambush triggers `PARADE DISGRACE!` (`2.2s` stagger, `+50%` damage) and silences their command aura for `2.5s`.
 
 **Inflatable S-400 Decoy**:
-Rubber balloon missile battery boss whose armor can be punctured for 35% max HP bursts by ramming it in Flannel Stealth.
+Rubber balloon missile battery boss whose armor can be punctured for 35% max HP bursts and a `2.4s` `PSHHHHHT! AIR LEAK!` stagger (`+35%` damage, `+35%` battery refund) by ramming it in Flannel Stealth. Sweeps a `420px` cyan **Radar Lock Cone** (broken by Flannel Stealth or Decoy bait), links to field **Air-Compressor Blowers** on M2 Variants #2 & #3 (destroyable or severable via Article 5 Ambush for a `4.0s` `+45%` `BLOWER HOSE SEVERED!` weakpoint window), and drops **Rubber Pop-Mines** on Variant #3 (**Tsar-Balloon S-400 #3**).
 
 **Big Zombie Prigozhin Clone**:
-Undead Wagner warlord Mission Target exclusive to Mission 3 (`03:30`), wielding a sledgehammer ground slam, explosive ammo crates, and shockguard summons.
+Two-phase undead Wagner warlord Mission Target exclusive to Mission 3 (`03:30`). Phase 1 (`100%–55% HP`) hurls destructible **Stolen Shell Crates** (smash for XP/loot bursts!), **Wagner Sledgehammer Slams**, and **Wagner Shock-Guard Summons**; Phase 2 (`<=55% HP`) unleashes **Wagner Leap Slams** and **Rostov Mutiny Mortar Barrages**. Detonating Article 5 Ambush during his hammer windup triggers `SHOI-GUUU! HAMMER JAMMED!` (`2.6s` stun, `+55%` damage, `+40%` battery refund).
 _Avoid_: Prigožin
 
-**Mecha-Vlad MK-Z**:
-Colossal Kremlin battle mech Mission Target exclusive to Mission 5 (`04:00`), armed with tactical mini-nukes, 20m table stomps, SARMAT rocket salvos, rotary Vulcan sweeps, and Red-Line Nova.
-
 **General Volokov & Katyusha**:
-Chain-smoking cartoon wolf Mission Target exclusive to Mission 4 (`03:30`) featuring a two-stage encounter: first piloting a 6x6 Katyusha rocket truck with rolling barrages, drift charges, and blinding cigarette smoke, then ejecting on foot for a frantic wolf-chase climax.
+Chain-smoking cartoon wolf Mission Target exclusive to Mission 5 (`03:30`) featuring a two-stage encounter: first piloting a 6x6 Katyusha rocket truck with rolling barrages, drift charges, and blinding cigarette smoke (dropping a celebratory Pilsner Keg when the truck wrecks at `45%` HP), then ejecting on foot for a frantic wolf-chase climax.
 _Avoid_: Volkov
 
 **Decoy Drift Crash**:
 Volokov's signature counterplay where baiting his Katyusha drift charge or wolf pounce into a Washing Machine Decoy (or Article 5 Ambush) crashes and staggers him, opening a brief high-damage weakpoint window.
+
+**Mecha-Vlad MK-Z**:
+Colossal Kremlin battle mech Mission Target exclusive to Mission 6 (`04:00`), crewed from a crystal glass dome by **Putin Body Double #4 ("Banquet Vlad")** over weak Bunker Wi-Fi telemetry because the real Putin is far too cowardly to leave his underground bunker in Russia. Armed with onion-dome tactical mini-nukes & radioactive fallout zones (vaporized by Article 5 Ambush), 20m Kremlin table stomps (interruptible via Decoy or Ambush into a `2.5s` `20M TABLE TRIP!` stun), SARMAT rocket salvos, rotary Vulcan sweeps, Red-Line Nova, and Overdrive (`<=55% HP`) **Bunker Signal Relay Pylons**; Article 5 Ambush near the mech triggers `BUNKER WI-FI EMP JAM!` (`2.5s` stun, `+50%` damage, `+40%` battery refund).
+_Avoid_: Real Putin (on-field), Tsar Mech
+
+**Baba Yaga**:
+Forehead-Z-tattooed Slavic witch Mission Target exclusive to Mission 7 (`04:00`) featuring a two-stage encounter: Stage 1 zips across the forest in an iron-banded **Flying Mortar** conjuring **Living Tree Mazes**; Stage 2 (at `<=45%` HP) transforms into her Chicken-Legged Hut Mech (**Izbushka MK-Z**) armed with talon stomps, chimney ember barrages, and Walking Birch Sapling swarms.
+
+**Living Tree Maze**:
+A ring of destructible spectral birch trees conjured around Pavel by Baba Yaga to box him in; walls can be chopped with concentrated weapons fire or shattered cleanly by detonating an Article 5 Ambush.
+
+**Izbushka MK-Z**:
+Baba Yaga's towering armored chicken-legged timber hut mech deployed in Stage 2 of Mission 7 (`<=45%` HP).
+_Avoid_: Chicken Hut
+
+**Mortar Spin-Out**:
+Baba Yaga's Stage 1 stagger counterplay triggered by baiting her Flying Mortar swoop into a Washing Machine Decoy, stunning her briefly for `+60%` bonus damage and refunding stealth battery.
+
+**Steam Cossack**:
+Fast brass-boilered melee rusher (`cossack`) vented from Kateřina II. Veliká's armored skirt during Mission 8 (`Imperial Petrograd`), Mission 9, and Endless Patrol.
+
+**Suicide Matryoshka**:
+Medium-speed lacquered explosive doll (`matryoshka`) deployed in Mission 8 (`Imperial Petrograd`), Mission 9, and Endless Patrol that splits into 3 smaller, faster **Mini Matryoshkas** (`matryoshka_mini`) upon destruction.
+
+**Kateřina II. Veliká (CARS-BOT 3000)**:
+Colossal 3-phase rococo robotic empress Mission Target exclusive to Mission 8 (`03:00`, `Imperial Petrograd Ruins`) combining a gold-and-crimson armored crinoline dress on heavy tank treads, a steel-pipe smokestack wig (flaming in Phase 3), glowing red optical sensors, a **Laser Scepter**, and an explosive **Imperial Orb**. Combines passive **Nové Rusko** burning tread trails and **Industriální rusifikace** minion spawns with Royal Fan spreads, Fabergé Cluster Bombs, Governor's Wrath laser sweeps, Crinoline Buzzsaw rushes, destructible **Potemkin Villages**, and Phase 3 **Absolute Autocracy** concentric gold waves & falling bronze monuments.
+
+**Gear Sabotage**:
+Kateřina II. Veliká's weak-spot mechanic: whenever her glowing bronze clockwork gears open beneath her skirt (cyclically, after overheating from laser/buzzsaw attacks, or when hooked by the Allied Cyber-Tractor), hits land as high-multiplier `CRIT!` strikes and fill her sabotage threshold to trigger a `3.0s` stun and bonus XP/seed shower.
+
+**Whirlpool Gear Jam (`Pračka v ozubení!`)**:
+Kateřina II. Veliká's signature Flannel Stealth counterplay: baiting her telegraphed **Crinoline Buzzsaw** rush into Pavel's Washing Machine Decoy (or detonating an Article 5 Ambush beside her mid-rush) instantly jams her gears into a `3.0s` stun, refunds `+45%` stealth battery, and showers the plaza with XP and Sunflower Seeds.
+
+**Potemkin Village**:
+Destructible painted cardboard-façade barricades dropped from the sky during Kateřina's Phase 2 (`Potěmkinova mobilizace`) to restrict movement; smashing them with gunfire or an Article 5 Ambush drops a Sunflower Seed plus either a field medkit or ambushing Matryoshkas.
+
+**Allied Cyber-Tractor**:
+Periodic friendly blue-and-yellow agricultural drone tractor patrolling the perimeter of `Imperial Petrograd Ruins` every 25–30s; fires a taut tow cable onto Kateřina II. Veliká for `5.0s`, slowing her movement by `-60%`, physically tugging her off-course, and prying her rotating clockwork gears open for a coordinated CRIT burst.
+
+**Generálplukovník Ramzan „Don“ Kadyrov, Ničitel semaforů**:
+3-phase parody warlord Mission Target exclusive to Mission 9 (`03:00`, `TikTok Suburb`), wearing a tight black tactical vest packed with forge-clinking medals and shiny red-bottom Prada boots while filmed constantly by two orbiting **Ring-Light Drones**. Phase 1 (`100%–65% HP`, _TikToková ofenzíva_) fires his golden MG away from Pavel at decorative traffic lights for chaotic ricochets and falling traffic-light debris (**Palba do prázdna**), blasts expanding `"DON!"` soundwaves every `5s` that reverse movement controls for `2s` (**Ztráta mozkových buněk**), and summons a non-shooting **TikTok prapor** posing line with blinding selfie flashes. Phase 2 (`65%–30% HP`, _Taktické kliky a Cybertruck_) rides a machine-gun **Cybertruck** for `8s` before it remotely disables for a `5s` `+65% DPS` trap window (_Vzdáleně deaktivováno výrobcem_), does 3cm **Taktické kliky** granting 1-hit **Ego štít** layers, and triggers **Samovyznamenání** below `50% HP` (+3 medals, `+10%` hitbox & `-12%` speed per medal, plus a 12-shot salute ring). Phase 3 (`<30% HP`, _Zelené plátno a čerpací stanice_) leaves a green-screen **Frontový hologram** firing propaganda spreads in the center while hiding at the farthest corner **Čerpací stanice Rosněfť** until discovered, erupting into **Zlatá panika** (Rolex watches, golden pistols, and iPhones). Vulnerable to **Prada Boot Slip** (`30%` slip chance on curbs/mud for `-5%` max HP self-damage) and **Strategic Retreat** whenever a real explosion or FPV drone comes near.
+
+**Supreme Tsar-Tank MK-9000 (Putin Body Double #7)**:
+Ultra-short fake-out morale prank Mission Target exclusive to Mission 4 (`00:40`, `Red Square Parade Field`). Heralded in the mission briefing, HUD countdown, and 3 escalating Kremlin propaganda broadcasts (`12s`, `24s`, `32s`) as an invincible 200-ton Armata super-weapon with a fake `999,999* HP` boss bar—masquerading as the campaign's final boss before revealing hidden Act II (`M5`–`M10`)—it is actually **Putin Body Double #7 ("Morale Vlad")** sitting inside a giant AliExpress PVC inflatable tank (`200 HP` real health, revealed on the very first hit) powered by an electric leaf-blower. Harmlessly cheers nearby troops with megaphone pep-talks, telegraphs a terrifying crimson "OMEGA LASER" that shoots a slow squeaky orange foam ball, and bounces across the red carpet before deflating in 3–4 hits (`inflated` → `leaking` → `sagging` → `surrendering`) into a flat rubber pancake while Body Double #7 frantically waves a crisp white surrender flag, shattering nearby troop morale and completing Mission 4.
+
+**Vladimír, Pán Dlouhého Stolu**:
+Imposing 3-phase true campaign finale Mission Target exclusive to Mission 10 (`03:00`, `Zlatý mramorový sál · Kreml`). Escalates across **Fáze 1: Nekonečný stůl a Červené linie** (`100%–60% HP`), **Fáze 2: Třídenní operace & Mecha-Medvěd** (`60%–30% HP`), and **Fáze 3: Bunkr a dvojníci** (`<30% HP`), before refusing to explode at `0 HP`—instead flashing `"ÚSPĚŠNÝ PŘESUN NA VÝHODNĚJŠÍ POZICE!"`, rocketing straight up offscreen, and dropping a **Golden Chest** containing the **Červené tlačítko (bez baterek)**.
+
+**Golden Marble Hall (`Zlatý mramorový sál · Kreml`)**:
+Mission 10's gilded Kremlin throne-hall Deployment Sector (`golden_hall`) featuring cream marble checkerboard tiles, gold grout, royal crimson carpets, central dais, 12 gilded columns, and 4 arched perimeter windows that open into wind-pull hazards during Vladimír's Phase 3.
+
+**Long White Table (`Nekonečný bílý stůl`)**:
+The comically long `430px` white banquet table welded to Vladimír's gilded Phase 1 throne that sweeps around the hall like a clock hand, flanked by 3 destructible orbiting white washing machines that intercept Pavel's bullets until smashed (`2.2s` stun).
+
+**Červená linie (Red Line Bluff)**:
+Vladimír's signature Phase 1 parody attack: paints an intimidating glowing crimson warning line across the hall (`"POSLEDNÍ VAROVÁNÍ!"`) that chickens out and shifts sideways twice (`"TEĎ UŽ OPRAVDU POSLEDNÍ!"` → `"NO DOBŘE, TAK PŘÍŠTĚ!"`) before fizzling out completely harmlessly, punctuated by slow translucent `"FAKE"` propaganda bubbles.
+
+**Třídenní operace (`ZBÝVÁ: 3 DNY`)**:
+Vladimír's Phase 2 HUD countdown badge that ticks down rapidly from 3 days to 0, only to reset right back to **`ZBÝVÁ: 3 DNY`** and deploy Kremlin reinforcements (`4` Mobik Conscripts + `2` Storm-Scooters).
+
+**Mecha-Medvěd**:
+Vladimír's Phase 2 armored diesel-smoking cyber-bear mount on heavy tank treads (`vladimir_bear`) that performs telegraphed dashes across the Golden Marble Hall (baitable into a Washing Machine Decoy for `PRAČKOVÁ PAST!`).
+
+**Modro-žlutý traktor**:
+A friendly blue-and-yellow tractor that drives across the Golden Marble Hall every `12s` during Vladimír's Phase 2; luring Mecha-Medvěd into its path triggers a dramatic tow-ram dealing `10%` max HP `CRIT!` damage, a `3.0s` stun, and a `+45%` stealth battery refund.
+
+**Bunkr a dvojníci & Otevřená okna**:
+Vladimír's Phase 3 bullet-hell climax (`<30% HP`): splits into **5 identical bunker-suit figures** (1 real Vladimír + 4 4-hit Body-Double Clones) firing dense spiral patterns; the real Vladimír panics and backs away (`COUVÁ!`) whenever Pavel closes within `290px`, while active **Otevřená okna** along the hall perimeter pull Pavel toward window sills until slammed shut by an Article 5 Ambush.
+
+**Červené tlačítko (bez baterek)**:
+The comical final trophy found inside the **Golden Chest** left behind after Vladimír's upward rocket escape at `0 HP` in Mission 10 — grants **`+50 % ZASTRAŠOVÁNÍ · NEDĚLÁ VŮBEC NIC`** and is enshrined on the Mission 10 Grand Victory Debrief card.

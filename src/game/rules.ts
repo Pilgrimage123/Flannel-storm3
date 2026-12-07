@@ -74,7 +74,19 @@ export function isCovertWeapon(id: WeaponId): boolean {
 export function getCovertTargetPriority(kind: Kind): number {
   if (kind === "dog" || kind === "ninja") return 1;
   if (kind === "general") return 2;
-  if (kind === "boss" || kind === "prigozhin" || kind === "volokov" || kind === "mech") return 3;
+  if (
+    kind === "boss" ||
+    kind === "prigozhin" ||
+    kind === "volokov" ||
+    kind === "mech" ||
+    kind === "babayaga" ||
+    kind === "catherine" ||
+    kind === "kadyrov" ||
+    kind === "balloon_tank" ||
+    kind === "vladimir"
+  ) {
+    return 3;
+  }
   return 4;
 }
 
@@ -163,7 +175,11 @@ export function canReceiveGeneralCommand(kind: Kind): boolean {
     kind === "riot" ||
     kind === "scooter" ||
     kind === "dog" ||
-    kind === "bear"
+    kind === "bear" ||
+    kind === "sapling" ||
+    kind === "cossack" ||
+    kind === "matryoshka" ||
+    kind === "matryoshka_mini"
   );
 }
 
@@ -437,7 +453,9 @@ export function canEnemyPanic(kind: Kind): boolean {
     kind === "cart" ||
     kind === "riot" ||
     kind === "dog" ||
-    kind === "bear"
+    kind === "bear" ||
+    kind === "sapling" ||
+    kind === "cossack"
   );
 }
 
@@ -482,12 +500,26 @@ export function computeCommanderKillFear(deadKind: Kind): {
     deadKind === "boss" ||
     deadKind === "prigozhin" ||
     deadKind === "mech" ||
-    deadKind === "volokov"
+    deadKind === "volokov" ||
+    deadKind === "babayaga" ||
+    deadKind === "catherine" ||
+    deadKind === "kadyrov" ||
+    deadKind === "balloon_tank" ||
+    deadKind === "vladimir"
   ) {
     return {
       triggersFear: true,
-      radius: deadKind === "mech" || deadKind === "volokov" ? 360 : 330,
-      durationSec: 3.5,
+      radius:
+        deadKind === "mech" ||
+        deadKind === "volokov" ||
+        deadKind === "babayaga" ||
+        deadKind === "catherine" ||
+        deadKind === "kadyrov" ||
+        deadKind === "balloon_tank" ||
+        deadKind === "vladimir"
+          ? 440
+          : 330,
+      durationSec: deadKind === "balloon_tank" ? 4.5 : 3.5,
     };
   }
   if (deadKind === "turtle" || deadKind === "mtlb") {
@@ -614,7 +646,12 @@ export function shouldTriggerKillBloom(
     deadKind === "boss" ||
     deadKind === "prigozhin" ||
     deadKind === "mech" ||
-    deadKind === "volokov"
+    deadKind === "volokov" ||
+    deadKind === "babayaga" ||
+    deadKind === "catherine" ||
+    deadKind === "kadyrov" ||
+    deadKind === "balloon_tank" ||
+    deadKind === "vladimir"
   ) {
     return true;
   }
@@ -771,7 +808,12 @@ export function applyKillToRallyFlag(
     deadKind === "boss" ||
     deadKind === "prigozhin" ||
     deadKind === "mech" ||
-    deadKind === "volokov";
+    deadKind === "volokov" ||
+    deadKind === "babayaga" ||
+    deadKind === "catherine" ||
+    deadKind === "kadyrov" ||
+    deadKind === "balloon_tank" ||
+    deadKind === "vladimir";
   const boost = isHighValue ? 0.2 : RALLY_FLAG_KILL_PROGRESS_BOOST;
   flag.progress = Math.min(1, flag.progress + boost);
   if (flag.progress >= 1) {

@@ -1,7 +1,9 @@
 import * as Phaser from "phaser";
 import { synth } from "./audio";
 import { WEAPON_MAX_RANK } from "./catalog";
-import { bus } from "./eventBus";
+import { bus, type DeployPayload } from "./eventBus";
+import { computeParachuteArrivalState } from "./demoMovie";
+import { buildParachuteCanopyCanvas } from "./graphics/demoMovieRenderer";
 import {
   computeStrideDelta,
   computeWeaponRigTransform,
@@ -11,8 +13,50 @@ import {
 } from "./graphics/heroAnim";
 import { installUpgradedGraphics } from "./graphics/SpriteFactory";
 import { selectExplosionStyleForProjectile, type ExplosionStyle } from "./fx/explosionProfiles";
-import type { MechAttackKind } from "./mechBoss";
+import type { MechAttackKind, MechStaggerKind } from "./mechBoss";
+import type { PrigozhinAttackKind, S400VariantIndex, TargetGeneralIndex } from "./campaignBosses";
 import type { VolokovAttackKind } from "./volokovBoss";
+import type { BabaYagaAttackKind, BabaYagaPhase, BabaYagaStage } from "./babaYagaBoss";
+import {
+  applySunflowerSeedPickup,
+  consumeResistanceShield,
+  RESISTANCE_SHIELD_MAX_CHARGES,
+  SUNFLOWER_SEEDS_PER_SHIELD,
+  type CatherineAttackKind,
+  type CatherinePhase,
+  type SunflowerSeedPickup,
+} from "./catherineBoss";
+import { applyBrainRotMovementVector, type KadyrovAttackKind } from "./kadyrovBoss";
+import type { BalloonTankAttackKind } from "./balloonTankBoss";
+import { VLADIMIR_CHEST_ITEM_EFFECT, VLADIMIR_CHEST_ITEM_NAME } from "./vladimirBoss";
+import {
+  computeGhostBossStrikeDamage,
+  computeGhostFlightCorridor,
+  computeGhostMoraleBuff,
+  getGhostFlavorQuote,
+  getGhostFormationOffsets,
+  getGhostRankProfile,
+  GHOST_AMBUSH_COOLDOWN_TRIM_SEC,
+  GHOST_CONTRAIL_DURATION_SEC,
+  GHOST_CONTRAIL_HALF_WIDTH,
+  GHOST_CONTRAIL_SLOW_MUL,
+  GHOST_CONTRAIL_TICK_SEC,
+  GHOST_EMERGENCY_COOLDOWN_SEC,
+  GHOST_FLYBY_SEC,
+  GHOST_SCREEN_CLEAR_RADIUS,
+  GHOST_TELEGRAPH_SEC,
+  GHOST_TRIDENT_DROP_COOLDOWN_SEC,
+  GHOST_TRIDENT_HEAL_RATIO,
+  isGhostEliteLockKind,
+  isGhostProtectedBossKind,
+  isPointInContrailCorridor,
+  shouldDropGhostTrident,
+  shouldTriggerGhostEmergency,
+  type GhostContrailRibbon,
+  type GhostFlightCorridor,
+  type GhostStrikePhase,
+  type GhostStrikeSource,
+} from "./ghostOfKyiv";
 import {
   AMBUSH_DURATION_SEC,
   AMBUSH_STACK_DMG_BONUS,
@@ -54,6 +98,7 @@ import {
   generateTerrainBlueprint,
   installTerrainTextures,
   isInsideMudBog,
+  isOnSuburbCurbOrMud,
   renderAnimatedTerrainOverlays,
   renderStaticTerrainArt,
   resolveActiveZone,
@@ -147,7 +192,10 @@ export class GameScene extends Phaser.Scene {
   started = false;
   alive = true;
   private victoryPending = false;
+  private victoryElapsed = 0;
+  private victoryNextFirework = 0;
   private reportedKills = 0;
+  private reportedDogTags = 0;
   private runRecorded = false;
   private aoeDepth = 0;
   private aoeScratch: Phaser.Physics.Arcade.Sprite[][] = [[], [], [], [], []];
@@ -179,6 +227,8 @@ export class GameScene extends Phaser.Scene {
   maxCombo = 0;
   comboTimer = 0;
   beerRage = 0;
+  brainRotT = 0;
+  selfieFlashT = 0;
   private hitstopT = 0;
   private hitstopCd = 0;
   private stridePhase = 0;
@@ -192,6 +242,46 @@ export class GameScene extends Phaser.Scene {
   private stealthMoteAcc = 0;
   private lastHeroMode: HeroAnimMode = "idle";
   private lastBodyBobPx = 0;
+  private resistanceShield = 0;
+  private sunflowerSeeds = 0;
+  private fieldSeeds: Array<SunflowerSeedPickup & { sprite: Phaser.GameObjects.Image | null }> = [];
+  private seedPool: Phaser.GameObjects.Image[] = [];
+  private seedSpawnAcc = 2.0;
+  private seedId = 1;
+  private companionDroneSprite: Phaser.GameObjects.Image | null = null;
+  private companionDroneAngle = 0;
+  private companionDroneFireCd = 0.85;
+  private parachuteDropPending = false;
+  private parachuteDropT = 0;
+  private readonly parachuteDropDur = 1.35;
+  private parachuteDetachT = 0;
+  private parachuteSprite: Phaser.GameObjects.Sprite | null = null;
+  private ghostPhase: GhostStrikePhase = "idle";
+  private ghostPhaseT = 0;
+  private ghostSource: GhostStrikeSource = "passive";
+  private ghostStrikeRank = 0;
+  private ghostCooldown = 0;
+  private ghostEmergencyCd = 0;
+  private ghostMoraleT = 0;
+  private ghostMoraleBonus = 0;
+  private ghostMoralePct = 0;
+  private ghostStrikeCount = 0;
+  private ghostLastCleared = 0;
+  private ghostBoomDone = false;
+  private ghostCorridor: GhostFlightCorridor | null = null;
+  private ghostJetSprites: Phaser.GameObjects.Image[] = [];
+  private ghostContrails: GhostContrailRibbon[] = [];
+  private ghostClearScratch: Phaser.Physics.Arcade.Sprite[] = [];
+  private fieldGhostTridents: Array<{
+    id: number;
+    x: number;
+    y: number;
+    life: number;
+    sprite: Phaser.GameObjects.Image | null;
+  }> = [];
+  private ghostTridentPool: Phaser.GameObjects.Image[] = [];
+  private ghostTridentDropCd = 0;
+  private ghostTridentId = 1;
 
   fxSystem!: FxSystem;
   weaponSystem!: WeaponSystem;
@@ -204,12 +294,19 @@ export class GameScene extends Phaser.Scene {
     super("game");
   }
 
-  init(data?: { started?: boolean; missionId?: MissionId }) {
+  init(data?: { started?: boolean; missionId?: MissionId; parachuteDrop?: boolean }) {
     this.missionId = data?.missionId ?? this.missionId ?? 1;
     this.started = data?.started ?? false;
+    this.parachuteDropPending = !!data?.parachuteDrop;
+    this.parachuteDropT = this.parachuteDropPending ? this.parachuteDropDur : 0;
+    this.parachuteDetachT = 0;
+    this.parachuteSprite = null;
     this.alive = true;
     this.victoryPending = false;
+    this.victoryElapsed = 0;
+    this.victoryNextFirework = 0;
     this.reportedKills = 0;
+    this.reportedDogTags = 0;
     this.runRecorded = false;
     this.aoeDepth = 0;
     this.timeSurvived = 0;
@@ -239,6 +336,8 @@ export class GameScene extends Phaser.Scene {
     this.maxCombo = 0;
     this.comboTimer = 0;
     this.beerRage = 0;
+    this.brainRotT = 0;
+    this.selfieFlashT = 0;
     this.hitstopT = 0;
     this.hitstopCd = 0;
     this.stridePhase = 0;
@@ -254,6 +353,35 @@ export class GameScene extends Phaser.Scene {
     this.stealthMoteAcc = 0;
     this.lastHeroMode = "idle";
     this.lastBodyBobPx = 0;
+    this.resistanceShield = 0;
+    this.sunflowerSeeds = 0;
+    this.fieldSeeds = [];
+    this.seedPool = [];
+    this.seedSpawnAcc = 2.0;
+    this.seedId = 1;
+    this.companionDroneSprite = null;
+    this.companionDroneAngle = 0;
+    this.companionDroneFireCd = 0.85;
+    this.ghostPhase = "idle";
+    this.ghostPhaseT = 0;
+    this.ghostSource = "passive";
+    this.ghostStrikeRank = 0;
+    this.ghostCooldown = 0;
+    this.ghostEmergencyCd = 0;
+    this.ghostMoraleT = 0;
+    this.ghostMoraleBonus = 0;
+    this.ghostMoralePct = 0;
+    this.ghostStrikeCount = 0;
+    this.ghostLastCleared = 0;
+    this.ghostBoomDone = false;
+    this.ghostCorridor = null;
+    this.ghostJetSprites = [];
+    this.ghostContrails = [];
+    this.ghostClearScratch.length = 0;
+    this.fieldGhostTridents = [];
+    this.ghostTridentPool = [];
+    this.ghostTridentDropCd = 0;
+    this.ghostTridentId = 1;
     this.blocks = [];
     this.swayProps = [];
     this.sunflowerPatches = [];
@@ -325,6 +453,9 @@ export class GameScene extends Phaser.Scene {
   create() {
     installUpgradedGraphics(this);
     installTerrainTextures(this.textures);
+    if (!this.textures.exists("pavel-parachute")) {
+      this.textures.addCanvas("pavel-parachute", buildParachuteCanopyCanvas());
+    }
 
     this.physics.world.setBounds(0, 0, WORLD, WORLD);
     const cam = this.cameras.main;
@@ -421,6 +552,12 @@ export class GameScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(16)
       .setVisible(false);
+    this.parachuteSprite = this.add
+      .sprite(this.player.x, this.player.y - 240, "pavel-parachute")
+      .setOrigin(0.5, 0.85)
+      .setScale(0.95)
+      .setDepth(3500)
+      .setVisible(false);
 
     cam.startFollow(this.player, true, 0.14, 0.14);
 
@@ -447,18 +584,95 @@ export class GameScene extends Phaser.Scene {
         getTimeSurvived: () => this.timeSurvived,
         getMissionId: () => this.missionId,
         isEnemyBogged: (x, y) => isInsideMudBog(x, y, this.terrainBlueprint.mudHazards),
+        isOnSuburbCurbOrMud: (x, y) => isOnSuburbCurbOrMud(x, y, this.terrainBlueprint),
+        getGhostContrailSlowMul: (x, y) => this.getGhostContrailSlowMul(x, y),
+        hasDroneNear: (x, y, radius) => {
+          const r2 = radius * radius;
+          if (this.companionDroneSprite?.active && this.companionDroneSprite.visible) {
+            const dx = this.companionDroneSprite.x - x;
+            const dy = this.companionDroneSprite.y - y;
+            if (dx * dx + dy * dy <= r2) {
+              return { x: this.companionDroneSprite.x, y: this.companionDroneSprite.y };
+            }
+          }
+          for (const child of this.bullets.getChildren()) {
+            const b = child as Phaser.Physics.Arcade.Sprite;
+            if (!b.active) continue;
+            const bd = b.getData("bd") as BData | undefined;
+            if (bd?.friendly && b.texture.key === "drone") {
+              const dx = b.x - x;
+              const dy = b.y - y;
+              if (dx * dx + dy * dy <= r2) {
+                return { x: b.x, y: b.y };
+              }
+            }
+          }
+          return null;
+        },
+        applyBrainRot: (sec) => {
+          this.brainRotT = Math.max(this.brainRotT, sec);
+          this.pushStats();
+        },
+        triggerSelfieFlash: (sec) => {
+          this.selfieFlashT = Math.max(this.selfieFlashT, sec);
+        },
         exitStealthFromBossPuncture: (bossX, bossY) =>
           this.exitStealthFromBossPuncture(bossX, bossY),
         onVolokovDecoyCrash: (_vx, _vy, batteryRefundRatio) => {
-          this.battery = Math.min(
-            this.maxBattery,
-            this.battery + Math.round(this.maxBattery * batteryRefundRatio),
-          );
+          const ratio =
+            batteryRefundRatio > 1 ? batteryRefundRatio / 100 : Math.max(0, batteryRefundRatio);
+          this.battery = Math.min(this.maxBattery, this.battery + this.maxBattery * ratio);
           this.iFrame = Math.max(this.iFrame, 0.55);
           if (this.stealth) {
             this.exitStealth();
           }
         },
+        onBabaDecoySpinOut: (_bx, _by, batteryRefundRatio) => {
+          const ratio =
+            batteryRefundRatio > 1 ? batteryRefundRatio / 100 : Math.max(0, batteryRefundRatio);
+          this.battery = Math.min(this.maxBattery, this.battery + this.maxBattery * ratio);
+          this.iFrame = Math.max(this.iFrame, 0.55);
+          if (this.stealth) {
+            this.exitStealth();
+          }
+        },
+        onCatherineDecoyJam: (_cx, _cy, batteryRefundRatio) => {
+          const ratio =
+            batteryRefundRatio > 1 ? batteryRefundRatio / 100 : Math.max(0, batteryRefundRatio);
+          this.battery = Math.min(this.maxBattery, this.battery + this.maxBattery * ratio);
+          this.iFrame = Math.max(this.iFrame, 0.6);
+          if (this.stealth) {
+            this.exitStealth();
+          }
+        },
+        onBossCounterplayRefund: (_bx, _by, batteryRefundRatio) => {
+          const ratio =
+            batteryRefundRatio > 1 ? batteryRefundRatio / 100 : Math.max(0, batteryRefundRatio);
+          this.battery = Math.min(this.maxBattery, this.battery + this.maxBattery * ratio);
+          this.iFrame = Math.max(this.iFrame, 0.55);
+          if (this.stealth) {
+            this.exitStealth();
+          }
+        },
+        spawnSunflowerSeedAt: (worldX, worldY) => {
+          this.spawnSunflowerSeed(worldX - this.player.x, worldY - this.player.y);
+        },
+        clearHostileBulletsInRadius: (x, y, radius) => {
+          let cleared = 0;
+          const r2 = radius * radius;
+          for (const child of this.hostile.getChildren()) {
+            const b = child as Phaser.Physics.Arcade.Sprite;
+            if (!b.active) continue;
+            const dx = b.x - x;
+            const dy = b.y - y;
+            if (dx * dx + dy * dy <= r2) {
+              this.recycle(b);
+              cleared++;
+            }
+          }
+          return cleared;
+        },
+        getLumberjackRank: () => this.lootSystem.ranks.lumberjack,
         onIgniteFlame: (x, y) => {
           const mlrsLv = Math.max(1, this.weaponSystem.wlevel("mlrs"));
           this.weaponSystem.spawnFlamePatch(x, y, 48, (26 + mlrsLv * 6) * this.dmgMul(), 2.2, 1.05);
@@ -495,6 +709,19 @@ export class GameScene extends Phaser.Scene {
           // Living Sunflowers (Pocket Seeds Kill-Bloom): Ambush, heavy vehicle, and milestone kills sprout sunflowers!
           this.trySproutSunflower(x, y, kind);
 
+          // Rare Winged Trident drop from downed commanders and armored vehicles
+          if (
+            this.ghostPhase === "idle" &&
+            shouldDropGhostTrident(
+              "elite",
+              this.ghostTridentDropCd,
+              this.fieldGhostTridents.length,
+              kind,
+            )
+          ) {
+            this.spawnGhostTrident(x - this.player.x, y - this.player.y);
+          }
+
           // Combat Kill-Capture Surge: eliminating invaders near an occupied flagpole accelerates liberation!
           for (let i = 0; i < this.flagSprites.length; i++) {
             const entry = this.flagSprites[i]!;
@@ -511,7 +738,12 @@ export class GameScene extends Phaser.Scene {
                 kind === "boss" ||
                 kind === "prigozhin" ||
                 kind === "mech" ||
-                kind === "volokov";
+                kind === "volokov" ||
+                kind === "babayaga" ||
+                kind === "catherine" ||
+                kind === "kadyrov" ||
+                kind === "balloon_tank" ||
+                kind === "vladimir";
               this.fxSystem.floater(
                 entry.flag.x,
                 entry.flag.y - 68,
@@ -664,6 +896,7 @@ export class GameScene extends Phaser.Scene {
           this.physics.resume();
         },
         pushStats: () => this.pushStats(),
+        onGhostPassiveUpgraded: (rank) => this.onGhostPassiveUpgraded(rank),
         wlevel: (id) => this.weaponSystem.wlevel(id),
         upgradeWeapon: (id) => {
           const existing = this.weaponSystem.weapons.find((w) => w.id === id);
@@ -676,6 +909,34 @@ export class GameScene extends Phaser.Scene {
       this.gems,
       this.dog,
     );
+
+    const isCatherineMission = getMissionDef(this.missionId).objectiveKind === "catherine";
+    if (isCatherineMission && !this.weaponSystem.has("drone")) {
+      this.weaponSystem.weapons.push({ id: "drone", level: 1, timer: 0.45 });
+    }
+    this.companionDroneSprite = this.add
+      .image(this.player.x + 48, this.player.y - 10, "drone")
+      .setScale(34 / 52)
+      .setDepth(3200)
+      .setVisible(isCatherineMission || this.weaponSystem.has("drone"));
+
+    if (isCatherineMission) {
+      for (let i = 0; i < 3; i++) {
+        const ang = i * ((Math.PI * 2) / 3) + 0.45;
+        this.spawnSunflowerSeed(Math.cos(ang) * 200, Math.sin(ang) * 165);
+      }
+    }
+
+    this.ghostJetSprites = [];
+    for (let i = 0; i < 3; i++) {
+      const jet = this.add
+        .image(-600, -600, "ghost_jet")
+        .setOrigin(0.5, 0.5)
+        .setDepth(3550 + i)
+        .setAlpha(0.9)
+        .setVisible(false);
+      this.ghostJetSprites.push(jet);
+    }
 
     const keys = this.input.keyboard!.addKeys(
       "W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE",
@@ -780,7 +1041,19 @@ export class GameScene extends Phaser.Scene {
       this.tickRallyFlags(0);
       this.pushStats();
       const mission = getMissionDef(this.missionId);
-      this.fxSystem.banner(this.player.x, this.player.y, mission.deployBanner, "#ffd60a");
+      if (this.parachuteDropPending) {
+        this.parachuteDropPending = false;
+        this.iFrame = Math.max(this.iFrame, 1.85);
+        synth.movieChuteSnap();
+        this.fxSystem.banner(
+          this.player.x,
+          this.player.y,
+          "AIRBORNE INSERTION · TOUCHDOWN IMMINENT!",
+          "#00f5d4",
+        );
+      } else {
+        this.fxSystem.banner(this.player.x, this.player.y, mission.deployBanner, "#ffd60a");
+      }
     }
     bus.emit("engine-ready", null);
   }
@@ -789,9 +1062,21 @@ export class GameScene extends Phaser.Scene {
     if (!this.started) return;
     const rawDt = Math.min(0.05, deltaMs / 1000);
     if (this.victoryPending) {
+      this.victoryElapsed += rawDt;
+      while (
+        this.victoryNextFirework < 9 &&
+        this.victoryElapsed >= this.victoryNextFirework * 0.17
+      ) {
+        this.victoryNextFirework += 1;
+        this.spawnVictoryFirework();
+      }
+      this.lootSystem.tickGems(rawDt);
       this.fxSystem.tickFx(rawDt);
       this.fxSystem.tickFloaters(rawDt);
       this.renderBattlefieldOverlays();
+      if (this.victoryElapsed >= 1.6) {
+        this.finishVictory();
+      }
       return;
     }
     if (!this.alive) return;
@@ -816,13 +1101,47 @@ export class GameScene extends Phaser.Scene {
     this.weaponSystem.tickWeapons(dt);
     this.enemySystem.tickSpawns(dt);
     this.enemySystem.tickEnemies(dt);
+    this.enemySystem.resolvePlayerMazeTreeCollision(this.player);
+    this.enemySystem.resolvePlayerCatherineObstacles(this.player);
+    this.tickSunflowerSeeds(dt);
+    this.tickGhostTridents(dt);
+    this.tickGhostOfKyiv(dt);
+    this.tickCompanionDrone(dt);
     this.tickBullets(dt, this.bullets);
+    this.enemySystem.checkVladimirWasherBullets(this.bullets);
     this.tickBullets(dt, this.hostile);
     this.weaponSystem.tickProjectiles(dt);
     this.lootSystem.tickGems(dt);
     this.fxSystem.tickFx(dt);
     this.fxSystem.tickFloaters(dt);
     this.lootSystem.tickDog(dt);
+    if (this.parachuteDropT > 0) {
+      this.parachuteDropT = Math.max(0, this.parachuteDropT - dt);
+      if (this.parachuteDropT === 0) {
+        this.parachuteDetachT = 0.72;
+        this.player.setOrigin(0.5, 0.5);
+        this.fxSystem.shockwave(this.player.x, this.player.y, 2.0, "ring_flannel");
+        this.fxSystem.footstepDust(this.player.x, this.player.y, this.faceX, this.stealth);
+        this.fxSystem.sparks(
+          this.player.x,
+          this.player.y + 8,
+          12,
+          [0x0057b7, 0xffd60a, 0xffffff],
+          85,
+          200,
+        );
+        this.fxSystem.comic(
+          this.player.x,
+          this.player.y - 54,
+          "TOUCHDOWN! SLAVA UKRAINI!",
+          "#00f5d4",
+        );
+        this.shakeCam(170, 0.011);
+        synth.movieTouchdown();
+      }
+    } else if (this.parachuteDetachT > 0) {
+      this.parachuteDetachT = Math.max(0, this.parachuteDetachT - dt);
+    }
     this.tickPlayerLook(dt);
     this.tickTerrainAmbience(dt);
     this.renderBattlefieldOverlays();
@@ -840,6 +1159,13 @@ export class GameScene extends Phaser.Scene {
       if (Math.random() < 0.35) {
         this.fxSystem.sparks(this.player.x, this.player.y + 12, 2);
       }
+    }
+
+    if (this.brainRotT > 0) {
+      this.brainRotT = Math.max(0, this.brainRotT - dt);
+    }
+    if (this.selfieFlashT > 0) {
+      this.selfieFlashT = Math.max(0, this.selfieFlashT - dt);
     }
 
     this.statsAcc += dt;
@@ -894,9 +1220,17 @@ export class GameScene extends Phaser.Scene {
         this.lootSystem.reroll();
       }
     };
-    const onDeploy = (missionId: MissionId | null) => {
+    const onDeploy = (payload: DeployPayload) => {
+      const missionId =
+        typeof payload === "object" && payload !== null ? payload.missionId : payload;
+      const parachuteDrop =
+        typeof payload === "object" && payload !== null ? !!payload.parachuteDrop : false;
       if (this.scene.isPaused()) this.scene.resume();
-      this.scene.restart({ started: true, missionId: missionId ?? this.missionId });
+      this.scene.restart({
+        started: true,
+        missionId: missionId ?? this.missionId,
+        parachuteDrop,
+      });
     };
     const onQuit = () => {
       this.started = false;
@@ -909,6 +1243,8 @@ export class GameScene extends Phaser.Scene {
     };
     const onEndless = () => {
       this.victoryPending = false;
+      this.victoryElapsed = 0;
+      this.victoryNextFirework = 0;
       this.alive = true;
       if (this.scene.isPaused()) this.scene.resume();
       this.physics.resume();
@@ -995,6 +1331,7 @@ export class GameScene extends Phaser.Scene {
     };
     window.__flannel = {
       grantXp: (n: number) => this.lootSystem.addXp(n),
+      grantDogTags: (n: number) => this.lootSystem.grantDogTags(n),
       triggerExplosion: (style: ExplosionStyle, dx = 0, dy = 0, scale = 1.5) => {
         const tx = this.player.x + dx;
         const ty = this.player.y + dy;
@@ -1008,14 +1345,60 @@ export class GameScene extends Phaser.Scene {
           clamp(this.player.y + dy, 140, WORLD - 140),
         );
       },
+      spawnMissionGeneral: (targetIdx: TargetGeneralIndex = 1) => {
+        this.timeSurvived = Math.max(this.timeSurvived, targetIdx * 60);
+        this.enemySystem.missionSpawned = Math.max(this.enemySystem.missionSpawned, targetIdx);
+        this.enemySystem.spawnMissionGeneral(targetIdx - 1, getMissionDef(this.missionId));
+        this.pushStats();
+      },
+      triggerGeneralAttack: () => {
+        const ok = this.enemySystem.triggerGeneralAttack();
+        this.pushStats();
+        return ok;
+      },
+      triggerGeneralStagger: (fromDecoyKo = false) => {
+        const ok = this.enemySystem.triggerGeneralStagger(fromDecoyKo);
+        this.pushStats();
+        return ok;
+      },
+      getGeneralState: () => this.enemySystem.getGeneralState(),
+      spawnS400: (variantIdx: S400VariantIndex = 1) => {
+        this.timeSurvived = Math.max(this.timeSurvived, variantIdx * 55);
+        this.enemySystem.bossCount = Math.max(this.enemySystem.bossCount, variantIdx);
+        this.enemySystem.missionSpawned = Math.max(this.enemySystem.missionSpawned, variantIdx);
+        this.enemySystem.spawnBoss(undefined, true, variantIdx);
+        this.pushStats();
+      },
+      triggerS400Attack: (kind?: "sam_fan" | "pop_mines" | "radar_salvo" | "pop_mine_drop") => {
+        const ok = this.enemySystem.triggerS400Attack(kind);
+        this.pushStats();
+        return ok;
+      },
+      triggerS400Stagger: (severHoses = false) => {
+        const ok = this.enemySystem.triggerS400Stagger(severHoses);
+        this.pushStats();
+        return ok;
+      },
+      getS400State: () => this.enemySystem.getS400State(),
       spawnPrigozhin: () => {
-        this.timeSurvived = Math.max(this.timeSurvived, 300);
+        this.timeSurvived = Math.max(this.timeSurvived, 210);
         this.enemySystem.prigozhinSpawned = true;
         this.enemySystem.spawnPrigozhin();
         this.pushStats();
       },
+      triggerPrigozhinAttack: (kind: PrigozhinAttackKind) => {
+        const ok = this.enemySystem.triggerPrigozhinAttack(kind);
+        this.pushStats();
+        return ok;
+      },
+      triggerPrigozhinStagger: () => {
+        const ok = this.enemySystem.triggerPrigozhinStagger();
+        this.pushStats();
+        return ok;
+      },
+      getPrigozhinState: () => this.enemySystem.getPrigozhinState(),
       spawnMech: () => {
-        this.timeSurvived = Math.max(this.timeSurvived, 180);
+        this.timeSurvived = Math.max(this.timeSurvived, 240);
         this.enemySystem.mechSpawned = true;
         this.enemySystem.spawnMech();
         this.pushStats();
@@ -1025,8 +1408,15 @@ export class GameScene extends Phaser.Scene {
         this.pushStats();
         return ok;
       },
+      triggerMechStagger: (kind: MechStaggerKind = "bunker_wifi_emp_jam") => {
+        const ok = this.enemySystem.triggerMechStagger(kind);
+        this.pushStats();
+        return ok;
+      },
+      getMechState: () => this.enemySystem.getMechState(),
+      getTokenPoolState: () => this.enemySystem.getTokenPoolState(),
       spawnVolokov: () => {
-        this.timeSurvived = Math.max(this.timeSurvived, 180);
+        this.timeSurvived = Math.max(this.timeSurvived, 210);
         this.enemySystem.volokovSpawned = true;
         this.enemySystem.spawnVolokov();
         this.pushStats();
@@ -1046,6 +1436,153 @@ export class GameScene extends Phaser.Scene {
         this.enemySystem.spawnSmokeCloudAt(x, y, radius);
         this.pushStats();
       },
+      spawnBabaYaga: () => {
+        this.timeSurvived = Math.max(this.timeSurvived, 240);
+        this.enemySystem.babaSpawned = true;
+        this.enemySystem.spawnBabaYaga();
+        this.pushStats();
+      },
+      triggerBabaAttack: (kind: BabaYagaAttackKind) => {
+        const ok = this.enemySystem.triggerBabaYagaAttack(kind);
+        this.pushStats();
+        return ok;
+      },
+      triggerBabaStagger: (fromDecoySpinOut = true) => {
+        const ok = this.enemySystem.triggerBabaStagger(fromDecoySpinOut);
+        this.pushStats();
+        return ok;
+      },
+      getBabaYagaState: () => this.enemySystem.getBabaYagaState(),
+      spawnLivingMazeAt: (x: number, y: number, stage: BabaYagaStage = "mortar") => {
+        const count = this.enemySystem.spawnLivingMazeAt(x, y, stage, "normal", 0);
+        this.pushStats();
+        return count;
+      },
+      spawnCatherine: () => {
+        this.timeSurvived = Math.max(this.timeSurvived, 180);
+        this.enemySystem.catherineSpawned = true;
+        this.enemySystem.spawnCatherine();
+        this.pushStats();
+      },
+      triggerCatherineAttack: (kind: CatherineAttackKind) => {
+        const ok = this.enemySystem.triggerCatherineAttack(kind);
+        this.pushStats();
+        return ok;
+      },
+      exposeCatherineGears: (force = true) => {
+        const ok = this.enemySystem.exposeCatherineGears(force);
+        this.pushStats();
+        return ok;
+      },
+      triggerCatherineStun: (fromDecoyJam = false) => {
+        const ok = this.enemySystem.triggerCatherineStun(fromDecoyJam);
+        this.pushStats();
+        return ok;
+      },
+      spawnCyberTractor: () => {
+        const ok = this.enemySystem.spawnCyberTractor();
+        this.pushStats();
+        return ok;
+      },
+      spawnSunflowerSeed: (dx = 60, dy = 0) => {
+        this.spawnSunflowerSeed(dx, dy);
+        this.pushStats();
+        return this.fieldSeeds.length;
+      },
+      getCatherineState: () => this.enemySystem.getCatherineState(),
+      spawnKadyrov: () => {
+        this.timeSurvived = Math.max(this.timeSurvived, 180);
+        this.enemySystem.kadyrovSpawned = true;
+        this.enemySystem.spawnKadyrov(true);
+        this.pushStats();
+      },
+      triggerKadyrovAttack: (kind: KadyrovAttackKind) => {
+        const ok = this.enemySystem.triggerKadyrovAttack(kind);
+        this.pushStats();
+        return ok;
+      },
+      brickKadyrovCybertruck: (fromDecoy = false) => {
+        const ok = this.enemySystem.brickKadyrovCybertruck(fromDecoy);
+        this.pushStats();
+        return ok;
+      },
+      triggerKadyrovSlip: (force = true) => {
+        const ok = this.enemySystem.triggerKadyrovPradaSlip(force);
+        this.pushStats();
+        return ok;
+      },
+      triggerKadyrovRetreat: (force = true) => {
+        const ok = this.enemySystem.triggerKadyrovStrategicRetreat(
+          this.player.x,
+          this.player.y,
+          force,
+        );
+        this.pushStats();
+        return ok;
+      },
+      revealKadyrovGasStation: () => {
+        const ok = this.enemySystem.revealKadyrovGasStation();
+        this.pushStats();
+        return ok;
+      },
+      getKadyrovState: () => this.enemySystem.getKadyrovState(),
+      spawnBalloonTank: () => {
+        this.timeSurvived = Math.max(this.timeSurvived, 40);
+        this.enemySystem.balloonTankSpawned = true;
+        this.enemySystem.spawnBalloonTank(true);
+        this.pushStats();
+      },
+      triggerBalloonTankAttack: (kind: BalloonTankAttackKind) => {
+        const ok = this.enemySystem.triggerBalloonTankAttack(kind);
+        this.pushStats();
+        return ok;
+      },
+      hitBalloonTank: (isAmbushOrStealth = false) => {
+        const ok = this.enemySystem.hitBalloonTank(isAmbushOrStealth);
+        this.pushStats();
+        return ok;
+      },
+      getBalloonTankState: () => this.enemySystem.getBalloonTankState(),
+      spawnVladimir: () => {
+        this.timeSurvived = Math.max(this.timeSurvived, 180);
+        this.enemySystem.vladimirSpawned = true;
+        this.enemySystem.spawnVladimir(true);
+        this.pushStats();
+      },
+      setVladimirHpRatio: (ratio: number) => {
+        const ok = this.enemySystem.setVladimirHpRatio(ratio);
+        this.pushStats();
+        return ok;
+      },
+      triggerVladimirTractor: (alignToBoss = true) => {
+        const ok = this.enemySystem.triggerVladimirTractor(alignToBoss);
+        this.pushStats();
+        return ok;
+      },
+      triggerVladimirRedLine: () => {
+        const ok = this.enemySystem.triggerVladimirRedLine();
+        this.pushStats();
+        return ok;
+      },
+      openVladimirWindows: (count = 2) => {
+        const n = this.enemySystem.openVladimirWindows(count);
+        this.pushStats();
+        return n;
+      },
+      getVladimirState: () => this.enemySystem.getVladimirState(),
+      setPlayerPos: (x: number, y: number) => {
+        this.player.setPosition(
+          Phaser.Math.Clamp(x, 60, WORLD - 60),
+          Phaser.Math.Clamp(y, 60, WORLD - 60),
+        );
+        this.cameras.main.centerOn(this.player.x, this.player.y);
+      },
+      getResistanceShield: () => ({
+        charges: this.resistanceShield,
+        maxCharges: RESISTANCE_SHIELD_MAX_CHARGES,
+        seeds: this.sunflowerSeeds,
+        seedsNeed: SUNFLOWER_SEEDS_PER_SHIELD,
+      }),
       advanceTime: (seconds: number) => {
         this.timeSurvived = Math.max(0, seconds);
         this.enemySystem.tickSpawns(0.016);
@@ -1065,7 +1602,12 @@ export class GameScene extends Phaser.Scene {
               e.kind === "prigozhin" ||
               e.kind === "boss" ||
               e.kind === "mech" ||
-              e.kind === "volokov"
+              e.kind === "volokov" ||
+              e.kind === "babayaga" ||
+              e.kind === "catherine" ||
+              e.kind === "kadyrov" ||
+              e.kind === "balloon_tank" ||
+              e.kind === "vladimir"
             ) {
               this.enemySystem.damageEnemy(s, amount);
               break;
@@ -1135,6 +1677,42 @@ export class GameScene extends Phaser.Scene {
         }
         return null;
       },
+      spawnGhostTrident: (dx = 96, dy = 0) => {
+        this.spawnGhostTrident(dx, dy);
+        this.pushStats();
+        return this.fieldGhostTridents.length;
+      },
+      triggerGhostStrike: (source: GhostStrikeSource = "pickup") => {
+        const ok = this.triggerGhostStrike(source);
+        this.pushStats();
+        return ok;
+      },
+      grantGhostPassive: (rank = 1) => {
+        const clamped = Math.max(1, Math.min(3, Math.floor(rank)));
+        this.lootSystem.ranks.ghost = clamped;
+        this.onGhostPassiveUpgraded(clamped);
+        this.pushStats();
+        return this.lootSystem.ranks.ghost;
+      },
+      setPlayerHp: (hp: number) => {
+        this.hp = clamp(hp, 1, this.maxHp);
+        this.pushStats();
+        return this.hp;
+      },
+      getGhostState: () => ({
+        phase: this.ghostPhase,
+        phaseT: Number(this.ghostPhaseT.toFixed(2)),
+        source: this.ghostSource,
+        cooldown: Number(this.ghostCooldown.toFixed(2)),
+        emergencyCd: Number(this.ghostEmergencyCd.toFixed(2)),
+        moraleT: Number(this.ghostMoraleT.toFixed(2)),
+        moralePct: this.ghostMoralePct,
+        passiveRank: this.lootSystem.ranks.ghost,
+        contrailsActive: this.ghostContrails.length,
+        tridentsActive: this.fieldGhostTridents.length,
+        strikesTotal: this.ghostStrikeCount,
+        lastCleared: this.ghostLastCleared,
+      }),
       step: (frames = 30, keys: string[] = []) => {
         const keyMap: Record<string, string> = {
           w: "KeyW",
@@ -1198,6 +1776,7 @@ export class GameScene extends Phaser.Scene {
           maxHp: this.maxHp,
           level: this.lootSystem.level,
           kills: this.kills,
+          dogTags: this.lootSystem.dogTags,
           stealth: this.stealth,
           stealthCd: Number(this.stealthCd.toFixed(2)),
           iFrame: Number(this.iFrame.toFixed(2)),
@@ -1238,6 +1817,14 @@ export class GameScene extends Phaser.Scene {
           missionDefeated: this.enemySystem?.missionDefeated ?? 0,
           nextBoss: this.enemySystem?.getNextBossCountdown(this.timeSurvived) ?? null,
           timeSurvived: Number(this.timeSurvived.toFixed(2)),
+          resistanceShield: this.resistanceShield,
+          sunflowerSeeds: this.sunflowerSeeds,
+          cyberTractorActive: this.enemySystem?.isCyberTractorActive() ?? false,
+          parachuteDropActive: this.parachuteDropT > 0,
+          ghostPhase: this.ghostPhase,
+          ghostMoralePct: this.ghostMoralePct,
+          ghostMoraleT: Number(this.ghostMoraleT.toFixed(2)),
+          ghostTridentsActive: this.fieldGhostTridents.length,
         };
       },
     };
@@ -1270,8 +1857,10 @@ export class GameScene extends Phaser.Scene {
         s.setDepth(p.y);
         s.refreshBody();
         const body = s.body as Phaser.Physics.Arcade.StaticBody;
-        const hitW = p.kind === "bunker" || p.kind === "tractor" ? 0.48 : 0.34;
-        const hitH = p.kind === "bunker" || p.kind === "tractor" ? 0.32 : 0.28;
+        const hitW =
+          p.kind === "bunker" || p.kind === "tractor" || p.kind === "panelak" ? 0.52 : 0.34;
+        const hitH =
+          p.kind === "bunker" || p.kind === "tractor" || p.kind === "panelak" ? 0.34 : 0.28;
         body.setSize(s.displayWidth * hitW, s.displayHeight * hitH, false);
         body.setOffset(s.displayWidth * ((1 - hitW) / 2), s.displayHeight * 0.56);
         s.setData("isSolidBlock", true);
@@ -1427,6 +2016,13 @@ export class GameScene extends Phaser.Scene {
       this.lootSystem.spawnGem(cx + 14, cy, 7, false);
       this.lootSystem.triggerVacuum(3.5);
     }
+
+    if (
+      this.ghostPhase === "idle" &&
+      shouldDropGhostTrident("crate", this.ghostTridentDropCd, this.fieldGhostTridents.length)
+    ) {
+      this.spawnGhostTrident(cx - this.player.x, cy - this.player.y);
+    }
   }
 
   private trySproutSunflower(x: number, y: number, deadKind: Kind, force = false): boolean {
@@ -1502,6 +2098,762 @@ export class GameScene extends Phaser.Scene {
       }
     } else {
       this.petalRustleAcc = 0;
+    }
+  }
+
+  private spawnSunflowerSeed(dx?: number, dy?: number) {
+    let sx: number;
+    let sy: number;
+    if (dx !== undefined && dy !== undefined) {
+      sx = clamp(this.player.x + dx, 140, WORLD - 140);
+      sy = clamp(this.player.y + dy, 140, WORLD - 140);
+    } else {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 230 + Math.random() * 290;
+      sx = clamp(this.player.x + Math.cos(ang) * dist, 150, WORLD - 150);
+      sy = clamp(this.player.y + Math.sin(ang) * dist, 150, WORLD - 150);
+    }
+    let sprite = this.seedPool.pop() ?? null;
+    if (!sprite) {
+      sprite = this.add.image(sx, sy, "sunflower_seed");
+    } else {
+      sprite.setTexture("sunflower_seed").setPosition(sx, sy).setActive(true).setVisible(true);
+    }
+    const baseScale = 30 / Math.max(1, sprite.height);
+    sprite.setScale(baseScale).setDepth(sy - 16);
+    this.fieldSeeds.push({
+      id: this.seedId++,
+      x: sx,
+      y: sy,
+      life: 28,
+      bobPhase: Math.random() * Math.PI * 2,
+      sprite,
+    });
+  }
+
+  private tickSunflowerSeeds(dt: number) {
+    const catherineActive = this.enemySystem.getCatherineState().active;
+    const isCatherineMission = getMissionDef(this.missionId).objectiveKind === "catherine";
+    const allowSeeds = isCatherineMission || catherineActive;
+    if (allowSeeds) {
+      this.seedSpawnAcc -= dt;
+      if (this.seedSpawnAcc <= 0) {
+        this.seedSpawnAcc = catherineActive ? 4.2 : 5.4;
+        if (this.fieldSeeds.length < 6) {
+          this.spawnSunflowerSeed();
+        }
+      }
+    }
+
+    const px = this.player.x;
+    const py = this.player.y;
+    for (let i = this.fieldSeeds.length - 1; i >= 0; i--) {
+      const seed = this.fieldSeeds[i]!;
+      seed.life -= dt;
+      const dx = px - seed.x;
+      const dy = py - seed.y;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq < 140 * 140 && distSq > 1) {
+        const d = Math.sqrt(distSq);
+        const pull = 360 * dt;
+        seed.x += (dx / d) * pull;
+        seed.y += (dy / d) * pull;
+      }
+
+      if (distSq < 38 * 38) {
+        const res = applySunflowerSeedPickup(this.sunflowerSeeds, this.resistanceShield);
+        this.sunflowerSeeds = res.seeds;
+        this.resistanceShield = res.charges;
+        this.lootSystem.addXp(res.xpBonus);
+        synth.seedPickup();
+        this.fxSystem.sparks(seed.x, seed.y, 10, [0xffd60a, 0x0057b7, 0x38bdf8], 60, 175);
+        if (res.gainedCharge) {
+          this.fxSystem.shockwave(px, py, 1.85, "ring_flannel");
+          this.fxSystem.floater(
+            px,
+            py - 38,
+            `ODPOROVÝ ŠTÍT! (${res.charges}/${RESISTANCE_SHIELD_MAX_CHARGES})`,
+            "#38bdf8",
+            1.15,
+          );
+        } else {
+          this.fxSystem.floater(
+            seed.x,
+            seed.y - 22,
+            `+SLUNEČNICE (${res.seeds}/${SUNFLOWER_SEEDS_PER_SHIELD})`,
+            "#ffd60a",
+            0.95,
+          );
+        }
+        if (seed.sprite) {
+          seed.sprite.setActive(false).setVisible(false);
+          this.seedPool.push(seed.sprite);
+          seed.sprite = null;
+        }
+        this.fieldSeeds.splice(i, 1);
+        this.pushStats();
+        continue;
+      }
+
+      if (seed.life <= 0) {
+        if (seed.sprite) {
+          seed.sprite.setActive(false).setVisible(false);
+          this.seedPool.push(seed.sprite);
+          seed.sprite = null;
+        }
+        this.fieldSeeds.splice(i, 1);
+        continue;
+      }
+
+      if (seed.sprite) {
+        const bob = Math.sin(this.timeSurvived * 6.5 + seed.id) * 4;
+        const baseScale = 30 / Math.max(1, seed.sprite.height);
+        const pulse = 1 + 0.1 * Math.sin(this.timeSurvived * 8 + seed.id);
+        seed.sprite.setPosition(seed.x, seed.y + bob);
+        seed.sprite.setScale(baseScale * pulse);
+        seed.sprite.setDepth(seed.y - 16);
+        seed.sprite.setAlpha(seed.life < 4 ? 0.35 + 0.55 * Math.abs(Math.sin(seed.life * 10)) : 1);
+      }
+    }
+  }
+
+  private onGhostPassiveUpgraded(rank: number) {
+    const profile = getGhostRankProfile(rank);
+    if (rank === 1) {
+      this.ghostCooldown = this.ghostCooldown > 0 ? Math.min(this.ghostCooldown, 12) : 12;
+      this.ghostEmergencyCd = 0;
+    } else {
+      this.ghostCooldown = Math.min(this.ghostCooldown, profile.cooldownSec * 0.45);
+    }
+  }
+
+  private spawnGhostTrident(dx?: number, dy?: number) {
+    let sx: number;
+    let sy: number;
+    if (dx !== undefined || dy !== undefined) {
+      sx = clamp(this.player.x + (dx ?? 0), 150, WORLD - 150);
+      sy = clamp(this.player.y + (dy ?? 0), 150, WORLD - 150);
+    } else {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 140 + Math.random() * 140;
+      sx = clamp(this.player.x + Math.cos(ang) * dist, 150, WORLD - 150);
+      sy = clamp(this.player.y + Math.sin(ang) * dist, 150, WORLD - 150);
+    }
+    let sprite = this.ghostTridentPool.pop() ?? null;
+    if (!sprite) {
+      sprite = this.add.image(sx, sy, "ghost_trident");
+    } else {
+      sprite.setTexture("ghost_trident").setPosition(sx, sy).setActive(true).setVisible(true);
+    }
+    const baseScale = 44 / Math.max(1, sprite.height);
+    sprite.setScale(baseScale).setDepth(sy - 12);
+    this.fieldGhostTridents.push({
+      id: this.ghostTridentId++,
+      x: sx,
+      y: sy,
+      life: 32,
+      sprite,
+    });
+    this.ghostTridentDropCd = GHOST_TRIDENT_DROP_COOLDOWN_SEC;
+    this.fxSystem.sparks(sx, sy, 14, [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff], 65, 190);
+    this.fxSystem.floater(sx, sy - 28, "WINGED TRIDENT!", "#38bdf8", 1.1);
+  }
+
+  private tickGhostTridents(dt: number) {
+    if (this.ghostTridentDropCd > 0) {
+      this.ghostTridentDropCd = Math.max(0, this.ghostTridentDropCd - dt);
+    }
+    const px = this.player.x;
+    const py = this.player.y;
+    for (let i = this.fieldGhostTridents.length - 1; i >= 0; i--) {
+      const item = this.fieldGhostTridents[i]!;
+      item.life -= dt;
+      const dx = px - item.x;
+      const dy = py - item.y;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq < 130 * 130 && distSq > 1) {
+        const d = Math.sqrt(distSq);
+        const pull = 310 * dt;
+        item.x += (dx / d) * pull;
+        item.y += (dy / d) * pull;
+      }
+
+      if (distSq < 44 * 44) {
+        synth.ghostTridentPickup();
+        const healAmt = Math.max(1, Math.round(this.maxHp * GHOST_TRIDENT_HEAL_RATIO));
+        this.hp = Math.min(this.maxHp, this.hp + healAmt);
+        this.fxSystem.sparks(item.x, item.y, 18, [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff], 85, 240);
+        this.fxSystem.floater(px, py - 46, `+${healAmt} HP · SCRAMBLE!`, "#ffd60a", 1.15);
+        if (item.sprite) {
+          item.sprite.setActive(false).setVisible(false);
+          this.ghostTridentPool.push(item.sprite);
+          item.sprite = null;
+        }
+        this.fieldGhostTridents.splice(i, 1);
+        this.triggerGhostStrike("pickup");
+        this.pushStats();
+        continue;
+      }
+
+      if (item.life <= 0) {
+        if (item.sprite) {
+          item.sprite.setActive(false).setVisible(false);
+          this.ghostTridentPool.push(item.sprite);
+          item.sprite = null;
+        }
+        this.fieldGhostTridents.splice(i, 1);
+        continue;
+      }
+
+      if (item.sprite) {
+        const bob = Math.sin(this.timeSurvived * 6 + item.id) * 5;
+        const baseScale = 44 / Math.max(1, item.sprite.height);
+        const pulse = 1 + 0.1 * Math.sin(this.timeSurvived * 7.5 + item.id);
+        item.sprite.setPosition(item.x, item.y + bob);
+        item.sprite.setScale(baseScale * pulse);
+        item.sprite.setDepth(item.y - 12);
+        item.sprite.setAlpha(item.life < 5 ? 0.35 + 0.55 * Math.abs(Math.sin(item.life * 9)) : 1);
+      }
+    }
+  }
+
+  private getGhostContrailSlowMul(x: number, y: number): number {
+    for (let i = 0; i < this.ghostContrails.length; i++) {
+      const c = this.ghostContrails[i]!;
+      if (isPointInContrailCorridor(x, y, c)) {
+        return GHOST_CONTRAIL_SLOW_MUL;
+      }
+    }
+    return 1;
+  }
+
+  private triggerGhostStrike(
+    source: GhostStrikeSource,
+    emergencyReason?: "low_hp" | "swarm" | null,
+  ): boolean {
+    if (!this.alive || this.victoryPending) return false;
+    // Allow pickup/emergency to override idle; avoid overlapping simultaneous flybys
+    if (this.ghostPhase !== "idle") return false;
+
+    const passiveRank = this.lootSystem.ranks.ghost;
+    const effectiveRank = source === "pickup" ? Math.max(passiveRank, 1) : Math.max(1, passiveRank);
+    const profile = getGhostRankProfile(effectiveRank);
+    const cam = this.cameras.main;
+    const viewW = cam.width / cam.zoom;
+    const viewH = cam.height / cam.zoom;
+    const cx = cam.scrollX + viewW * 0.5;
+    const cy = cam.scrollY + viewH * 0.5;
+    const span = Math.max(1160, Math.hypot(viewW, viewH) + 360);
+
+    this.ghostPhase = "telegraph";
+    this.ghostPhaseT = GHOST_TELEGRAPH_SEC;
+    this.ghostSource = source;
+    this.ghostStrikeRank = effectiveRank;
+    this.ghostBoomDone = false;
+    this.ghostCorridor = computeGhostFlightCorridor(cx, cy, span, this.ghostStrikeCount);
+    this.ghostStrikeCount += 1;
+
+    if (source === "passive") {
+      this.ghostCooldown = profile.cooldownSec;
+    } else if (source === "emergency") {
+      this.ghostEmergencyCd = GHOST_EMERGENCY_COOLDOWN_SEC;
+      this.ghostCooldown = Math.max(this.ghostCooldown, profile.cooldownSec * 0.5);
+    }
+
+    synth.ghostRadarLock();
+    const quote = getGhostFlavorQuote(this.ghostStrikeCount - 1);
+    const bannerPrefix =
+      source === "emergency"
+        ? emergencyReason === "swarm"
+          ? "LAST STAND SCRAMBLE · GHOST OF KYIV!"
+          : "MAYDAY SCRAMBLE · GHOST OF KYIV!"
+        : source === "pickup"
+          ? "WINGED TRIDENT · GHOST OF KYIV INBOUND!"
+          : "GHOST OF KYIV SORTIE INBOUND!";
+    this.fxSystem.banner(this.player.x, this.player.y, `${bannerPrefix}`, "#38bdf8");
+    this.fxSystem.floater(this.player.x, this.player.y - 96, quote, "#ffd60a", 0.9);
+    this.pushStats();
+    return true;
+  }
+
+  private clearHostileProjectilesForGhost(): number {
+    let cleared = 0;
+    const children = this.hostile.getChildren();
+    for (let i = 0; i < children.length; i++) {
+      const b = children[i] as Phaser.Physics.Arcade.Sprite;
+      if (!b.active) continue;
+      if (cleared < 14) {
+        this.fxSystem.sparks(b.x, b.y, 4, [0x0057b7, 0x38bdf8, 0xffd60a], 45, 135);
+      }
+      this.recycle(b);
+      cleared++;
+    }
+    return cleared;
+  }
+
+  private executeGhostBoardClear() {
+    this.ghostBoomDone = true;
+    const corridor = this.ghostCorridor;
+    const profile = getGhostRankProfile(this.ghostStrikeRank);
+    const cam = this.cameras.main;
+    const cx = cam.scrollX + cam.width / (2 * cam.zoom);
+    const cy = cam.scrollY + cam.height / (2 * cam.zoom);
+
+    synth.ghostSonicBoom();
+    this.requestHitstop(0.045);
+    this.shakeCam(320, 0.018);
+    this.fxSystem.shockwave(cx, cy, 4.4, "ring_flannel");
+    this.fxSystem.shockwave(this.player.x, this.player.y, 2.8, "ring_flannel");
+    this.clearHostileProjectilesForGhost();
+
+    // Snapshot active enemies inside screen-clear radius into scratch buffer before swap-and-pop kills
+    const living = this.enemySystem.living();
+    const scratch = this.ghostClearScratch;
+    scratch.length = 0;
+    const clearR2 = GHOST_SCREEN_CLEAR_RADIUS * GHOST_SCREEN_CLEAR_RADIUS;
+    for (let i = 0; i < living.length; i++) {
+      const s = living[i]!;
+      if (!s.active) continue;
+      const dx = s.x - cx;
+      const dy = s.y - cy;
+      if (dx * dx + dy * dy <= clearR2) {
+        scratch.push(s);
+      }
+    }
+
+    let clearedCount = 0;
+    for (let i = 0; i < scratch.length; i++) {
+      const s = scratch[i]!;
+      if (!s.active) continue;
+      const e = this.enemySystem.ed(s);
+      if (isGhostProtectedBossKind(e.kind, e.missionTarget)) {
+        const bossDmg = computeGhostBossStrikeDamage(e.kind, e.max, this.ghostStrikeRank);
+        this.enemySystem.damageEnemy(s, bossDmg, 0, 0, true);
+        this.fxSystem.sparks(s.x, s.y, 16, [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff], 85, 240);
+        this.fxSystem.floater(s.x, s.y - 44, `GHOST STRIKE -${bossDmg}!`, "#ffd60a", 1.25, true);
+      } else {
+        const ex = s.x;
+        const ey = s.y;
+        this.enemySystem.killEnemy(s, false);
+        clearedCount += 1;
+        if (clearedCount <= 28) {
+          this.fxSystem.sparks(ex, ey, 6, [0x0057b7, 0x38bdf8, 0xffd60a], 60, 200);
+        }
+        if (this.ghostSource === "pickup" && clearedCount % 3 === 0) {
+          this.lootSystem.spawnGem(ex, ey, 5, false);
+        }
+      }
+    }
+    scratch.length = 0;
+    this.ghostLastCleared = clearedCount;
+
+    // Supersonic slipstream vacuums all loose XP dog tags directly toward Pavel
+    this.lootSystem.triggerVacuum(3.2);
+
+    // Grant brief post-strike safety grace
+    this.iFrame = Math.max(this.iFrame, profile.safetyGraceSec);
+
+    // Folklore Scaling: Kyiv Morale buff (+5% base + 1% per 2 foes cleared)
+    const morale = computeGhostMoraleBuff(clearedCount, this.ghostStrikeRank);
+    this.ghostMoraleT = morale.durationSec;
+    this.ghostMoraleBonus = morale.moveSpeedBonus;
+    this.ghostMoralePct = morale.pctLabel;
+    this.fxSystem.comic(
+      this.player.x,
+      this.player.y - 54,
+      `KYIV MORALE +${morale.pctLabel}% SPD/ROF!`,
+      "#38bdf8",
+    );
+
+    // Leave glowing blue-gold contrails along the diagonal flight corridor
+    if (corridor) {
+      if (this.ghostContrails.length >= 2) {
+        this.ghostContrails.shift();
+      }
+      this.ghostContrails.push({
+        x1: corridor.startX,
+        y1: corridor.startY,
+        x2: corridor.endX,
+        y2: corridor.endY,
+        nx: corridor.nx,
+        ny: corridor.ny,
+        halfWidth: GHOST_CONTRAIL_HALF_WIDTH,
+        life: GHOST_CONTRAIL_DURATION_SEC,
+        maxLife: GHOST_CONTRAIL_DURATION_SEC,
+        dps: profile.contrailDpsBase * this.dmgMul(),
+        tickCd: 0.12,
+      });
+    }
+    this.pushStats();
+  }
+
+  private tickGhostOfKyiv(dt: number) {
+    if (this.ghostMoraleT > 0) {
+      this.ghostMoraleT = Math.max(0, this.ghostMoraleT - dt);
+      if (this.ghostMoraleT <= 0) {
+        this.ghostMoraleBonus = 0;
+        this.ghostMoralePct = 0;
+      }
+    }
+    if (this.ghostEmergencyCd > 0) {
+      this.ghostEmergencyCd = Math.max(0, this.ghostEmergencyCd - dt);
+    }
+
+    // Tick lingering supersonic contrails (slows via EnemySystem + periodic spectral burn)
+    for (let i = this.ghostContrails.length - 1; i >= 0; i--) {
+      const c = this.ghostContrails[i]!;
+      c.life -= dt;
+      if (c.life <= 0) {
+        this.ghostContrails.splice(i, 1);
+        continue;
+      }
+      c.tickCd -= dt;
+      if (c.tickCd <= 0) {
+        c.tickCd = GHOST_CONTRAIL_TICK_SEC;
+        const tickDmg = Math.max(2, Math.round(c.dps * GHOST_CONTRAIL_TICK_SEC));
+        const living = this.enemySystem.living();
+        const scratch = this.ghostClearScratch;
+        scratch.length = 0;
+        for (let j = 0; j < living.length; j++) {
+          const s = living[j]!;
+          if (!s.active) continue;
+          if (isPointInContrailCorridor(s.x, s.y, c)) {
+            scratch.push(s);
+          }
+        }
+        for (let j = 0; j < scratch.length; j++) {
+          const s = scratch[j]!;
+          if (!s.active) continue;
+          this.enemySystem.damageEnemy(s, tickDmg, 0, 0, false);
+          if (j < 8) {
+            this.fxSystem.sparks(s.x, s.y, 2, [0x38bdf8, 0xffd60a], 30, 85);
+          }
+        }
+        scratch.length = 0;
+      }
+    }
+
+    const passiveRank = this.lootSystem.ranks.ghost;
+
+    if (this.ghostPhase === "idle") {
+      if (passiveRank > 0) {
+        // Count on-screen hostiles for Last Stand emergency trigger
+        const cam = this.cameras.main;
+        const cx = cam.scrollX + cam.width / (2 * cam.zoom);
+        const cy = cam.scrollY + cam.height / (2 * cam.zoom);
+        const r2 = GHOST_SCREEN_CLEAR_RADIUS * GHOST_SCREEN_CLEAR_RADIUS;
+        let onScreen = 0;
+        const living = this.enemySystem.living();
+        for (let i = 0; i < living.length; i++) {
+          const s = living[i]!;
+          if (!s.active) continue;
+          const dx = s.x - cx;
+          const dy = s.y - cy;
+          if (dx * dx + dy * dy <= r2) onScreen++;
+        }
+
+        const emergency = shouldTriggerGhostEmergency({
+          passiveRank,
+          hp: this.hp,
+          maxHp: this.maxHp,
+          onScreenEnemies: onScreen,
+          emergencyCd: this.ghostEmergencyCd,
+          activeStrike: false,
+        });
+        if (emergency.trigger) {
+          this.triggerGhostStrike("emergency", emergency.reason);
+          return;
+        }
+
+        this.ghostCooldown -= dt;
+        if (this.ghostCooldown <= 0) {
+          this.triggerGhostStrike("passive");
+        }
+      }
+      return;
+    }
+
+    if (this.ghostPhase === "telegraph") {
+      this.ghostPhaseT -= dt;
+      if (this.ghostPhaseT <= 0) {
+        this.ghostPhase = "flyby";
+        this.ghostPhaseT = GHOST_FLYBY_SEC;
+        synth.ghostFlyby();
+        const profile = getGhostRankProfile(this.ghostStrikeRank);
+        for (let i = 0; i < this.ghostJetSprites.length; i++) {
+          this.ghostJetSprites[i]!.setVisible(i < profile.jetCount);
+        }
+        this.pushStats();
+      }
+      return;
+    }
+
+    if (this.ghostPhase === "flyby") {
+      this.ghostPhaseT -= dt;
+      const p = clamp(1 - this.ghostPhaseT / GHOST_FLYBY_SEC, 0, 1);
+      const corridor = this.ghostCorridor;
+      if (corridor) {
+        const profile = getGhostRankProfile(this.ghostStrikeRank);
+        const offsets = getGhostFormationOffsets(profile.jetCount);
+        const dx = corridor.endX - corridor.startX;
+        const dy = corridor.endY - corridor.startY;
+        const dirX = Math.cos(corridor.angle);
+        const dirY = Math.sin(corridor.angle);
+        const baseX = corridor.startX + dx * p;
+        const baseY = corridor.startY + dy * p;
+
+        for (let i = 0; i < this.ghostJetSprites.length; i++) {
+          const jet = this.ghostJetSprites[i]!;
+          if (i >= offsets.length) {
+            jet.setVisible(false);
+            continue;
+          }
+          const off = offsets[i]!;
+          const jx = baseX + dirX * off.along + corridor.nx * off.perp;
+          const jy = baseY + dirY * off.along + corridor.ny * off.perp;
+          jet
+            .setVisible(true)
+            .setPosition(jx, jy)
+            .setRotation(corridor.angle)
+            .setScale(off.scale * 0.92)
+            .setAlpha(0.92);
+          if (Math.random() < 0.75) {
+            this.fxSystem.sparks(
+              jx - dirX * 52,
+              jy - dirY * 52,
+              2,
+              [0x0057b7, 0x38bdf8, 0xffd60a, 0xffffff],
+              40,
+              140,
+            );
+          }
+        }
+      }
+
+      // Sweep enemy projectiles continuously during supersonic pass
+      this.clearHostileProjectilesForGhost();
+
+      if (p >= 0.48 && !this.ghostBoomDone) {
+        this.executeGhostBoardClear();
+      }
+
+      if (this.ghostPhaseT <= 0) {
+        for (let i = 0; i < this.ghostJetSprites.length; i++) {
+          this.ghostJetSprites[i]!.setVisible(false);
+        }
+        this.ghostPhase = "idle";
+        this.ghostCorridor = null;
+        this.pushStats();
+      }
+    }
+  }
+
+  private renderGhostOverlays() {
+    const px = this.player.x;
+    const py = this.player.y;
+
+    // Pulsing blue-gold ground halo beneath Winged Trident floor pickups
+    for (let i = 0; i < this.fieldGhostTridents.length; i++) {
+      const item = this.fieldGhostTridents[i]!;
+      const p = 0.5 + 0.5 * Math.sin(this.timeSurvived * 6.5 + item.id);
+      this.shadowGfx.fillStyle(0x0057b7, 0.2 + p * 0.14);
+      this.shadowGfx.fillCircle(item.x, item.y + 8, 26 + p * 5);
+      this.shadowGfx.lineStyle(2, 0xffd60a, 0.65 + p * 0.3);
+      this.shadowGfx.strokeCircle(item.x, item.y + 8, 22 + p * 4);
+      this.shadowGfx.lineStyle(1.5, 0x38bdf8, 0.55 + p * 0.35);
+      this.shadowGfx.strokeCircle(item.x, item.y + 8, 30 + p * 5);
+    }
+
+    // Lingering Ukrainian blue-and-gold contrails along flight path
+    for (let i = 0; i < this.ghostContrails.length; i++) {
+      const c = this.ghostContrails[i]!;
+      const fade = clamp(c.life / Math.max(0.1, c.maxLife), 0, 1);
+      const shimmer = 0.8 + 0.2 * Math.sin(this.timeSurvived * 12 + i * 2);
+      const off = 22;
+
+      // Wide spectral wake wash
+      this.shadowGfx.lineStyle(c.halfWidth * 1.45, 0x0057b7, 0.12 * fade);
+      this.shadowGfx.beginPath();
+      this.shadowGfx.moveTo(c.x1, c.y1);
+      this.shadowGfx.lineTo(c.x2, c.y2);
+      this.shadowGfx.strokePath();
+
+      // Twin wingtip Ukrainian blue & gold contrail ribbons
+      this.shadowGfx.lineStyle(14, 0x38bdf8, 0.42 * fade * shimmer);
+      this.shadowGfx.beginPath();
+      this.shadowGfx.moveTo(c.x1 + c.nx * off, c.y1 + c.ny * off);
+      this.shadowGfx.lineTo(c.x2 + c.nx * off, c.y2 + c.ny * off);
+      this.shadowGfx.strokePath();
+
+      this.shadowGfx.lineStyle(14, 0xffd60a, 0.4 * fade * shimmer);
+      this.shadowGfx.beginPath();
+      this.shadowGfx.moveTo(c.x1 - c.nx * off, c.y1 - c.ny * off);
+      this.shadowGfx.lineTo(c.x2 - c.nx * off, c.y2 - c.ny * off);
+      this.shadowGfx.strokePath();
+
+      // Crisp bright white-cyan core filaments
+      this.shadowGfx.lineStyle(3.5, 0xe0f2fe, 0.62 * fade);
+      this.shadowGfx.beginPath();
+      this.shadowGfx.moveTo(c.x1 + c.nx * off, c.y1 + c.ny * off);
+      this.shadowGfx.lineTo(c.x2 + c.nx * off, c.y2 + c.ny * off);
+      this.shadowGfx.strokePath();
+
+      this.shadowGfx.lineStyle(3.5, 0xfff8dc, 0.6 * fade);
+      this.shadowGfx.beginPath();
+      this.shadowGfx.moveTo(c.x1 - c.nx * off, c.y1 - c.ny * off);
+      this.shadowGfx.lineTo(c.x2 - c.nx * off, c.y2 - c.ny * off);
+      this.shadowGfx.strokePath();
+    }
+
+    // Subtle Kyiv Morale blue-gold speed aura around Pavel while buff is active
+    if (this.ghostMoraleT > 0) {
+      const mPulse = 0.5 + 0.5 * Math.sin(this.timeSurvived * 14);
+      this.shadowGfx.lineStyle(2.2, 0x38bdf8, 0.45 + mPulse * 0.35);
+      this.shadowGfx.strokeCircle(px, py + 24, 34 + mPulse * 5);
+      this.shadowGfx.lineStyle(1.6, 0xffd60a, 0.4 + mPulse * 0.3);
+      this.shadowGfx.strokeCircle(px, py + 24, 41 + mPulse * 4);
+    }
+
+    // Stage 1 Telegraph: Diagonal AWACS corridor vector + radar lock reticles on bosses & elites
+    if (this.ghostPhase === "telegraph" && this.ghostCorridor) {
+      const c = this.ghostCorridor;
+      const prog = clamp(1 - this.ghostPhaseT / GHOST_TELEGRAPH_SEC, 0, 1);
+      const pulse = 0.55 + 0.45 * Math.sin(this.timeSurvived * 28);
+      const off = 32;
+
+      // Corridor warning bounds
+      this.hudOverlayGfx.lineStyle(2.5, 0x38bdf8, 0.35 + pulse * 0.4);
+      this.hudOverlayGfx.beginPath();
+      this.hudOverlayGfx.moveTo(c.startX + c.nx * off, c.startY + c.ny * off);
+      this.hudOverlayGfx.lineTo(c.endX + c.nx * off, c.endY + c.ny * off);
+      this.hudOverlayGfx.strokePath();
+
+      this.hudOverlayGfx.lineStyle(2.5, 0xffd60a, 0.35 + pulse * 0.4);
+      this.hudOverlayGfx.beginPath();
+      this.hudOverlayGfx.moveTo(c.startX - c.nx * off, c.startY - c.ny * off);
+      this.hudOverlayGfx.lineTo(c.endX - c.nx * off, c.endY - c.ny * off);
+      this.hudOverlayGfx.strokePath();
+
+      // Sweeping AWACS radar chevron advancing down corridor
+      const sweepX = c.startX + (c.endX - c.startX) * prog;
+      const sweepY = c.startY + (c.endY - c.startY) * prog;
+      const dirX = Math.cos(c.angle);
+      const dirY = Math.sin(c.angle);
+      this.hudOverlayGfx.lineStyle(3.5, 0xe0f2fe, 0.85);
+      this.hudOverlayGfx.beginPath();
+      this.hudOverlayGfx.moveTo(sweepX - dirX * 26 + c.nx * 36, sweepY - dirY * 26 + c.ny * 36);
+      this.hudOverlayGfx.lineTo(sweepX + dirX * 18, sweepY + dirY * 18);
+      this.hudOverlayGfx.lineTo(sweepX - dirX * 26 - c.nx * 36, sweepY - dirY * 26 - c.ny * 36);
+      this.hudOverlayGfx.strokePath();
+
+      // Golden-cyan radar lock-on reticles snapping onto bosses & high-priority elites
+      const living = this.enemySystem.living();
+      let lockCount = 0;
+      const rot = this.timeSurvived * 6.5;
+      for (let i = 0; i < living.length && lockCount < 14; i++) {
+        const s = living[i]!;
+        if (!s.active) continue;
+        const e = this.enemySystem.ed(s);
+        if (!isGhostEliteLockKind(e.kind, e.missionTarget)) continue;
+        lockCount++;
+        const isBoss = isGhostProtectedBossKind(e.kind, e.missionTarget);
+        const r = (isBoss ? 44 : 26) * (1.35 - prog * 0.35);
+        this.hudOverlayGfx.lineStyle(isBoss ? 3 : 2, isBoss ? 0xffd60a : 0x38bdf8, 0.92);
+        this.hudOverlayGfx.strokeCircle(s.x, s.y, r);
+        for (let k = 0; k < 4; k++) {
+          const a = rot + (k * Math.PI) / 2;
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+          this.hudOverlayGfx.beginPath();
+          this.hudOverlayGfx.moveTo(s.x + ca * (r - 8), s.y + sa * (r - 8));
+          this.hudOverlayGfx.lineTo(s.x + ca * (r + 7), s.y + sa * (r + 7));
+          this.hudOverlayGfx.strokePath();
+        }
+      }
+    }
+
+    // Stage 2 Flyby: Luminous afterburner trails & Mach vapor cones behind spectral MiG-29s
+    if (this.ghostPhase === "flyby" && this.ghostCorridor) {
+      const c = this.ghostCorridor;
+      const dirX = Math.cos(c.angle);
+      const dirY = Math.sin(c.angle);
+      for (let i = 0; i < this.ghostJetSprites.length; i++) {
+        const jet = this.ghostJetSprites[i]!;
+        if (!jet.visible) continue;
+        const jx = jet.x;
+        const jy = jet.y;
+        const tailLen = 290;
+        const tx = jx - dirX * tailLen;
+        const ty = jy - dirY * tailLen;
+
+        // Twin Ukrainian blue & gold supersonic ribbons trailing from wingtips
+        this.hudOverlayGfx.lineStyle(12, 0x0057b7, 0.55);
+        this.hudOverlayGfx.beginPath();
+        this.hudOverlayGfx.moveTo(jx - dirX * 22 + c.nx * 24, jy - dirY * 22 + c.ny * 24);
+        this.hudOverlayGfx.lineTo(tx + c.nx * 24, ty + c.ny * 24);
+        this.hudOverlayGfx.strokePath();
+
+        this.hudOverlayGfx.lineStyle(12, 0xffd60a, 0.55);
+        this.hudOverlayGfx.beginPath();
+        this.hudOverlayGfx.moveTo(jx - dirX * 22 - c.nx * 24, jy - dirY * 22 - c.ny * 24);
+        this.hudOverlayGfx.lineTo(tx - c.nx * 24, ty - c.ny * 24);
+        this.hudOverlayGfx.strokePath();
+
+        // Twin bright white-cyan afterburner plumes
+        this.hudOverlayGfx.lineStyle(6, 0xe0f2fe, 0.9);
+        this.hudOverlayGfx.beginPath();
+        this.hudOverlayGfx.moveTo(jx - dirX * 48, jy - dirY * 48);
+        this.hudOverlayGfx.lineTo(jx - dirX * 155, jy - dirY * 155);
+        this.hudOverlayGfx.strokePath();
+
+        // Transonic Mach vapor cone chevron around jet wings
+        this.hudOverlayGfx.lineStyle(2.5, 0xe0f2fe, 0.72);
+        this.hudOverlayGfx.beginPath();
+        this.hudOverlayGfx.moveTo(jx - dirX * 26 + c.nx * 46, jy - dirY * 26 + c.ny * 46);
+        this.hudOverlayGfx.lineTo(jx + dirX * 32, jy + dirY * 32);
+        this.hudOverlayGfx.lineTo(jx - dirX * 26 - c.nx * 46, jy - dirY * 26 - c.ny * 46);
+        this.hudOverlayGfx.strokePath();
+      }
+    }
+  }
+
+  private tickCompanionDrone(dt: number) {
+    if (!this.companionDroneSprite) return;
+    const droneLv = this.weaponSystem.wlevel("drone");
+    const isCatherineMission = getMissionDef(this.missionId).objectiveKind === "catherine";
+    const active = isCatherineMission || droneLv > 0;
+    this.companionDroneSprite.setVisible(active);
+    if (!active) return;
+
+    this.companionDroneAngle += dt * 2.85;
+    const orbitR = 52;
+    const ox = this.player.x + Math.cos(this.companionDroneAngle) * orbitR;
+    const oy =
+      this.player.y -
+      12 +
+      Math.sin(this.companionDroneAngle) * (orbitR * 0.72) +
+      Math.sin(this.timeSurvived * 7.5) * 4;
+    this.companionDroneSprite.setPosition(ox, oy);
+    this.companionDroneSprite.setFlipX(Math.cos(this.companionDroneAngle) < 0);
+    this.companionDroneSprite.setDepth(oy + 22);
+
+    this.companionDroneFireCd -= dt * this.rateMul();
+    if (this.companionDroneFireCd <= 0) {
+      const target = this.enemySystem.nearest(ox, oy, true);
+      if (target && Phaser.Math.Distance.Between(ox, oy, target.x, target.y) <= 460) {
+        const ang = Math.atan2(target.y - oy, target.x - ox);
+        const dmg = (11 + Math.max(1, droneLv) * 3.5) * this.dmgMul();
+        const bolt = this.shoot(ox, oy, ang, 640, dmg, 1, false, "bullet", 0.85, 0, true);
+        if (bolt) {
+          bolt.setTint(0x38bdf8);
+        }
+        this.fxSystem.sparks(ox, oy, 3, [0x38bdf8, 0xffd60a], 45, 110);
+        this.companionDroneFireCd = Math.max(0.32, 0.82 - Math.max(1, droneLv) * 0.09);
+      } else {
+        this.companionDroneFireCd = 0.22;
+      }
     }
   }
 
@@ -1713,6 +3065,9 @@ export class GameScene extends Phaser.Scene {
       mx /= mlen;
       my /= mlen;
     }
+    const brainAdj = applyBrainRotMovementVector(mx, my, this.brainRotT);
+    mx = brainAdj.mx;
+    my = brainAdj.my;
     if (mlen > 0.05) {
       this.faceX = mx < 0 ? -1 : 1;
       this.dashX = mx;
@@ -1730,6 +3085,7 @@ export class GameScene extends Phaser.Scene {
       196 *
       (this.stealth ? 1.38 : 1) *
       (this.beerRage > 0 ? 1.32 : 1) *
+      (this.ghostMoraleT > 0 ? 1 + this.ghostMoraleBonus : 1) *
       (1 + Math.min(0.32, this.combo * 0.0038));
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
@@ -1754,7 +3110,8 @@ export class GameScene extends Phaser.Scene {
       }
       if (this.dashT <= 0) body.setVelocity(0, 0);
     } else {
-      body.setVelocity(mx * speed, my * speed);
+      const vPull = this.enemySystem.getVladimirPlayerPull();
+      body.setVelocity(mx * speed + vPull.vx, my * speed + vPull.vy);
     }
     if (this.iFrame > 0) {
       this.iFrame = Math.max(0, this.iFrame - dt);
@@ -1909,13 +3266,20 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Crisp 140ms scale pop on stance swap + athletic stride squash/stretch without changing hitbox
+    const arrival = computeParachuteArrivalState(this.parachuteDropT, this.parachuteDropDur);
     const baseScale = HERO_DISPLAY_H / Math.max(1, this.player.frame.height);
     const popMul = this.swapPopT > 0 ? 1 + (this.swapPopT / 0.14) * 0.16 : 1;
     this.player.setScale(baseScale * anim.scaleXMul * popMul, baseScale * anim.scaleYMul * popMul);
 
+    if (arrival.active) {
+      this.player.setOrigin(0.5, 0.5 + arrival.liftPx / Math.max(1, HERO_DISPLAY_H));
+    } else if (this.player.originY !== 0.5) {
+      this.player.setOrigin(0.5, 0.5);
+    }
+
     this.player.setFlipX(visualFaceX < 0);
-    this.player.setRotation(anim.bodyLeanRad);
-    this.player.setDepth(this.player.y);
+    this.player.setRotation(anim.bodyLeanRad + (arrival.swayDeg * Math.PI) / 180);
+    this.player.setDepth(this.player.y + (arrival.active ? 80 : 0));
 
     // Update detached articulated CZ Bren 2 rifle & barrel-tip muzzle flash
     const gunKey = this.stealth ? "pavel-gun-stealth" : "pavel-gun-loud";
@@ -1932,22 +3296,22 @@ export class GameScene extends Phaser.Scene {
       baseScale,
     });
     this.heroGun
-      .setPosition(rig.gunX, rig.gunY)
+      .setPosition(rig.gunX, rig.gunY - arrival.liftPx)
       .setRotation(rig.rotation)
       .setFlipY(rig.flipY)
       .setScale(baseScale * 1.05 * popMul)
       .setAlpha(this.player.alpha)
-      .setDepth(this.player.y + 4)
+      .setDepth(this.player.y + (arrival.active ? 84 : 4))
       .setVisible(this.alive);
 
     if (this.muzzleFlashT > 0 && !this.stealth && this.alive) {
       const mScale = baseScale * (1.15 + (this.muzzleFlashT / 0.085) * 0.42);
       this.heroMuzzle
-        .setPosition(rig.muzzleX, rig.muzzleY)
+        .setPosition(rig.muzzleX, rig.muzzleY - arrival.liftPx)
         .setRotation(this.aimAngle)
         .setScale(mScale)
         .setAlpha(Math.min(1, this.muzzleFlashT / 0.04))
-        .setDepth(this.player.y + 8)
+        .setDepth(this.player.y + (arrival.active ? 88 : 8))
         .setVisible(true);
     } else if (this.heroMuzzle.visible) {
       this.heroMuzzle.setVisible(false);
@@ -2097,8 +3461,70 @@ export class GameScene extends Phaser.Scene {
       this.shadowGfx.lineStyle(2.5, 0xffffff, 0.55 + 0.35 * Math.sin(this.timeSurvived * 28));
       this.shadowGfx.strokeEllipse(px, footY, 52, 20);
     }
-    this.shadowGfx.fillStyle(0x090c07, 0.44);
-    this.shadowGfx.fillEllipse(px, footY, 44, 16);
+    if (this.resistanceShield > 0) {
+      const shieldPulse = 0.5 + 0.5 * Math.sin(this.timeSurvived * 7.5);
+      const rOuter = 38 + shieldPulse * 3;
+      this.hudOverlayGfx.fillStyle(0x0057b7, 0.1 + shieldPulse * 0.06);
+      this.hudOverlayGfx.fillCircle(px, py - 4, rOuter);
+      this.hudOverlayGfx.lineStyle(2.4, 0x38bdf8, 0.75 + shieldPulse * 0.2);
+      this.hudOverlayGfx.strokeCircle(px, py - 4, rOuter);
+      const shieldAng = this.timeSurvived * 2.6;
+      const orbCount = this.resistanceShield >= 2 ? 4 : 2;
+      for (let i = 0; i < orbCount; i++) {
+        const a = shieldAng + (i / orbCount) * Math.PI * 2;
+        this.hudOverlayGfx.fillStyle(i % 2 === 0 ? 0xffd60a : 0x38bdf8, 0.95);
+        this.hudOverlayGfx.fillCircle(
+          px + Math.cos(a) * rOuter,
+          py - 4 + Math.sin(a) * rOuter,
+          3.6,
+        );
+      }
+      if (this.resistanceShield >= 2) {
+        this.hudOverlayGfx.lineStyle(1.8, 0xffd60a, 0.65 + shieldPulse * 0.25);
+        this.hudOverlayGfx.strokeCircle(px, py - 4, rOuter + 5);
+      }
+    }
+    for (let i = 0; i < this.fieldSeeds.length; i++) {
+      const seed = this.fieldSeeds[i]!;
+      const p = 0.5 + 0.5 * Math.sin(this.timeSurvived * 7 + seed.id);
+      this.shadowGfx.fillStyle(0xffd60a, 0.14 + p * 0.12);
+      this.shadowGfx.fillCircle(seed.x, seed.y + 4, 18 + p * 4);
+      this.shadowGfx.lineStyle(1.5, 0x38bdf8, 0.55 + p * 0.35);
+      this.shadowGfx.strokeCircle(seed.x, seed.y + 4, 15 + p * 3);
+    }
+    const arrival = computeParachuteArrivalState(this.parachuteDropT, this.parachuteDropDur);
+    if (this.parachuteSprite) {
+      if (arrival.active) {
+        const swayRad = (arrival.swayDeg * Math.PI) / 180;
+        const canopyX = px + Math.sin(swayRad) * 18;
+        const canopyY = py - arrival.liftPx - 78;
+        this.parachuteSprite
+          .setPosition(canopyX, canopyY)
+          .setRotation(swayRad)
+          .setScale(0.95)
+          .setAlpha(1)
+          .setVisible(true);
+        this.hudOverlayGfx.lineStyle(1.5, 0xf8fafc, 0.9);
+        for (const ox of [-44, -22, 0, 22, 44]) {
+          this.hudOverlayGfx.beginPath();
+          this.hudOverlayGfx.moveTo(px, py - arrival.liftPx - 14);
+          this.hudOverlayGfx.lineTo(canopyX + ox, canopyY - 8);
+          this.hudOverlayGfx.strokePath();
+        }
+      } else if (this.parachuteDetachT > 0) {
+        const detachProg = 1 - this.parachuteDetachT / 0.72;
+        this.parachuteSprite
+          .setPosition(px - detachProg * 110, py - 78 - detachProg * 68)
+          .setRotation(-detachProg * 0.35)
+          .setScale(0.95 - detachProg * 0.25)
+          .setAlpha(Math.max(0, 1 - detachProg))
+          .setVisible(true);
+      } else if (this.parachuteSprite.visible) {
+        this.parachuteSprite.setVisible(false);
+      }
+    }
+    this.shadowGfx.fillStyle(0x090c07, arrival.active ? 0.34 : 0.44);
+    this.shadowGfx.fillEllipse(px, footY, 44 * arrival.shadowScale, 16 * arrival.shadowScale);
 
     // Overhead world-space Flannel Stealth Stack Counter + Battery Micro-Bar (zero GC)
     if (this.stealth) {
@@ -2303,7 +3729,7 @@ export class GameScene extends Phaser.Scene {
         const tY = Math.abs(sin) > 0.001 ? halfH / Math.abs(sin) : 99999;
         const edgeDist = Math.min(tX, tY);
         const cx = midX + cos * edgeDist;
-        const cy = Math.max(viewTop + 92, Math.min(viewTop + viewH - 46, midY + sin * edgeDist));
+        const cy = Math.max(viewTop + 56, Math.min(viewTop + viewH - 76, midY + sin * edgeDist));
         compassScreenX = cx;
         compassScreenY = cy;
 
@@ -2374,7 +3800,7 @@ export class GameScene extends Phaser.Scene {
         const tY = Math.abs(sin) > 0.001 ? halfH / Math.abs(sin) : 99999;
         const edgeDist = Math.min(tX, tY);
         let txPos = midX + cos * edgeDist;
-        let tyPos = Math.max(viewTop + 94, Math.min(viewTop + viewH - 48, midY + sin * edgeDist));
+        let tyPos = Math.max(viewTop + 58, Math.min(viewTop + viewH - 78, midY + sin * edgeDist));
 
         if (showCompassLabel) {
           const sep = separateEdgeIndicator(
@@ -2384,8 +3810,8 @@ export class GameScene extends Phaser.Scene {
             compassScreenY,
             viewLeft + 44,
             viewLeft + viewW - 44,
-            viewTop + 94,
-            viewTop + viewH - 48,
+            viewTop + 58,
+            viewTop + viewH - 78,
             66,
           );
           txPos = sep.x;
@@ -2418,7 +3844,8 @@ export class GameScene extends Phaser.Scene {
           20,
           Math.round(Math.hypot(targetSprite.x - px, targetSprite.y - py) / 10) * 10,
         );
-        const tk = this.enemySystem.ed(targetSprite).kind;
+        const td = this.enemySystem.ed(targetSprite);
+        const tk = td.kind;
         const prefix =
           tk === "general"
             ? "GEN"
@@ -2428,7 +3855,21 @@ export class GameScene extends Phaser.Scene {
                 ? "MECH"
                 : tk === "volokov"
                   ? "VOLOKOV"
-                  : "S400";
+                  : tk === "babayaga"
+                    ? "YAGA"
+                    : tk === "catherine"
+                      ? "CARS-BOT"
+                      : tk === "kadyrov"
+                        ? td.kadyrovHologramActive && !td.kadyrovHologramRevealed
+                          ? "ROSNĚFŤ"
+                          : "DON"
+                        : tk === "balloon_tank"
+                          ? td.balloonTankSurrendering
+                            ? "WHITE FLAG"
+                            : "TSAR-TANK"
+                          : tk === "vladimir"
+                            ? "VLADIMÍR"
+                            : "S400";
         const label = `${prefix} ${targetDistM}m`;
         if (this.lastTargetLabel !== label) {
           this.lastTargetLabel = label;
@@ -2441,6 +3882,8 @@ export class GameScene extends Phaser.Scene {
     if (!showTargetLabel && this.targetLabelText.visible) {
       this.targetLabelText.setVisible(false);
     }
+
+    this.renderGhostOverlays();
   }
 
   toggleStealth() {
@@ -2573,6 +4016,10 @@ export class GameScene extends Phaser.Scene {
       );
       this.fxSystem.shockwave(this.player.x, this.player.y, 2.5, "ring_flannel");
     }
+    if (this.lootSystem.ranks.ghost > 0 && this.ghostCooldown > 0) {
+      this.ghostCooldown = Math.max(0, this.ghostCooldown - GHOST_AMBUSH_COOLDOWN_TRIM_SEC);
+      this.fxSystem.floater(this.player.x, this.player.y - 72, "-4s GHOST SORTIE", "#38bdf8", 0.92);
+    }
     this.weaponSystem.resetTimers();
     if (this.weaponSystem.has("artillery")) this.weaponSystem.barrage(x, y, area, mul);
     if (this.weaponSystem.has("drone")) this.weaponSystem.swarm(x, y, mul);
@@ -2647,7 +4094,11 @@ export class GameScene extends Phaser.Scene {
       this.combo,
       this.beerRage,
     ).rateMul;
-    return base * computeRallyBuffMultipliers(this.inRallyAura, this.liberatedFlagCount).rateMul;
+    return (
+      base *
+      computeRallyBuffMultipliers(this.inRallyAura, this.liberatedFlagCount).rateMul *
+      (this.ghostMoraleT > 0 ? 1 + this.ghostMoraleBonus : 1)
+    );
   }
   areaMul() {
     return computeDamageMultipliers(this.ambushT > 0, this.ambushStacks, this.combo, this.beerRage)
@@ -2685,7 +4136,11 @@ export class GameScene extends Phaser.Scene {
               ? 32
               : key === "shuriken"
                 ? 22
-                : 18;
+                : key === "faberge_egg"
+                  ? 26
+                  : key === "imperial_orb"
+                    ? 24
+                    : 18;
     this.dress(s, key, h, key === "moto" ? 0.7 : key === "ammocrate" ? 0.75 : 0.55);
     s.setDepth(2500);
     s.setFlipX(false);
@@ -2776,6 +4231,12 @@ export class GameScene extends Phaser.Scene {
       } else {
         s.rotation = Math.atan2(b.vy, b.vx);
       }
+      if (b.friendly && this.enemySystem.checkBulletHitsMazeTree(s)) {
+        continue;
+      }
+      if (b.friendly && this.enemySystem.checkBulletHitsPotemkin(s)) {
+        continue;
+      }
       if (s.x < -80 || s.y < -80 || s.x > WORLD + 80 || s.y > WORLD + 80) this.recycle(s);
     }
   }
@@ -2810,6 +4271,11 @@ export class GameScene extends Phaser.Scene {
         this.enemySystem.damageEnemy(s, damage, nx * knock, ny * knock);
       }
 
+      // Efekt reálného nebezpečí: real explosions near Kadyrov trigger Strategic Retreat!
+      if (radius >= 75) {
+        this.enemySystem?.notifyRealExplosionNearKadyrov(x, y);
+      }
+
       // Also detonate or damage nearby interactive supply caches & destructible cover props!
       if (this.supplyCrates) {
         const crates = this.supplyCrates.getChildren() as Phaser.Physics.Arcade.Image[];
@@ -2833,6 +4299,10 @@ export class GameScene extends Phaser.Scene {
           this.damageCoverBlock(blk, damage);
         }
       }
+
+      // Splinter Baba Yaga's Living Maze Trees & Catherine's Potemkin Barricades inside weapon AoE blasts!
+      this.enemySystem?.damageMazeTreesInRadius(x, y, radius, damage, false);
+      this.enemySystem?.damagePotemkinInRadius(x, y, radius, damage);
     } finally {
       buf.length = 0;
       this.aoeDepth--;
@@ -2843,6 +4313,30 @@ export class GameScene extends Phaser.Scene {
     if (!this.alive || this.dashT > 0) return;
     if (this.stealth && !throughStealth) return;
     if (honorIFrame && this.iFrame > 0) return;
+    const shieldRes = consumeResistanceShield(this.resistanceShield);
+    if (shieldRes.absorbed) {
+      this.resistanceShield = shieldRes.remainingCharges;
+      this.iFrame = Math.max(this.iFrame, 0.72);
+      synth.shieldBlock();
+      this.fxSystem.shockwave(this.player.x, this.player.y, 1.9, "ring_flannel");
+      this.fxSystem.sparks(
+        this.player.x,
+        this.player.y,
+        14,
+        [0x0057b7, 0xffd60a, 0x38bdf8],
+        75,
+        195,
+      );
+      this.fxSystem.floater(
+        this.player.x,
+        this.player.y - 34,
+        "ODPOROVÝ ŠTÍT! BLOCKED!",
+        "#38bdf8",
+        1.15,
+      );
+      this.pushStats();
+      return;
+    }
     const finalAmt = Math.max(1, Math.round(computeIncomingPlayerDamage(amount, this.beerRage)));
     this.hp -= finalAmt;
     this.iFrame = POST_HIT_INVULN_SEC;
@@ -2876,8 +4370,11 @@ export class GameScene extends Phaser.Scene {
     const rankTitle = computeRankTitle(this.kills, false);
     const mission = getMissionDef(this.missionId);
     const killsDelta = Math.max(0, this.kills - this.reportedKills);
+    const dogTags = this.lootSystem.dogTags;
+    const dogTagsDelta = Math.max(0, dogTags - this.reportedDogTags);
     const endlessContinuation = this.runRecorded;
     this.reportedKills = this.kills;
+    this.reportedDogTags = dogTags;
     this.runRecorded = true;
 
     this.pushStats();
@@ -2885,6 +4382,8 @@ export class GameScene extends Phaser.Scene {
       time: this.timeSurvived,
       kills: this.kills,
       killsDelta,
+      dogTags,
+      dogTagsDelta,
       endlessContinuation,
       level: this.lootSystem.level,
       wave,
@@ -2904,6 +4403,8 @@ export class GameScene extends Phaser.Scene {
     if (!this.alive || this.victoryPending) return;
     this.alive = false;
     this.victoryPending = true;
+    this.victoryElapsed = 0;
+    this.victoryNextFirework = 1;
     this.held.clear();
     this.spaceWas = false;
     this.spaceQueued = false;
@@ -2913,6 +4414,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.scene.isPaused()) this.scene.resume();
     this.physics.pause();
+    this.lootSystem.triggerVacuum(2.2);
     const mission = getMissionDef(this.missionId);
     this.pushStats();
     this.fxSystem.banner(
@@ -2923,52 +4425,65 @@ export class GameScene extends Phaser.Scene {
     );
     synth.victory();
     this.shakeCam(420, 0.025);
+    this.spawnVictoryFirework();
+  }
 
-    // Glorious multi-color victory fireworks & confetti!
-    for (let i = 0; i < 9; i++) {
-      this.time.delayedCall(i * 170, () => {
-        if (!this.victoryPending) return;
-        const ox = (Math.random() - 0.5) * 320;
-        const oy = (Math.random() - 0.5) * 320;
-        this.fxSystem.explode(this.player.x + ox, this.player.y + oy, 1.9, "firework");
-        synth.explodeSound("firework", 1.5);
-        this.fxSystem.comic(
-          this.player.x + ox,
-          this.player.y + oy - 45,
-          "* SECTOR CLEARED! *",
-          "#00f5d4",
-        );
-      });
-    }
+  private spawnVictoryFirework() {
+    const ox = (Math.random() - 0.5) * 320;
+    const oy = (Math.random() - 0.5) * 320;
+    this.fxSystem.explode(this.player.x + ox, this.player.y + oy, 1.9, "firework");
+    synth.explodeSound("firework", 1.5);
+    this.fxSystem.comic(
+      this.player.x + ox,
+      this.player.y + oy - 45,
+      "* SECTOR CLEARED! *",
+      "#00f5d4",
+    );
+  }
 
-    this.time.delayedCall(1600, () => {
-      if (!this.victoryPending) return;
-      this.victoryPending = false;
-      const wave = computeWave(this.timeSurvived);
-      const killsDelta = Math.max(0, this.kills - this.reportedKills);
-      const endlessContinuation = this.runRecorded;
-      this.reportedKills = this.kills;
-      this.runRecorded = true;
-      this.pushStats();
-      bus.emit("game-over", {
-        time: this.timeSurvived,
-        kills: this.kills,
-        killsDelta,
-        endlessContinuation,
-        level: this.lootSystem.level,
-        wave,
-        maxCombo: this.maxCombo,
-        rankTitle: computeRankTitle(this.kills, true),
-        victory: true,
-        missionId: this.missionId,
-        missionTitle: mission.title,
-        missionObjectiveLabel: mission.objectiveLabel,
-        missionProgress: mission.targetCount,
-        missionTarget: mission.targetCount,
-      });
-      this.physics.pause();
-      this.scene.pause();
+  private finishVictory() {
+    if (!this.victoryPending) return;
+    this.victoryPending = false;
+    this.victoryElapsed = 0;
+    this.victoryNextFirework = 0;
+    this.lootSystem.sweepFieldDogTags();
+    const mission = getMissionDef(this.missionId);
+    const wave = computeWave(this.timeSurvived);
+    const killsDelta = Math.max(0, this.kills - this.reportedKills);
+    const dogTags = this.lootSystem.dogTags;
+    const dogTagsDelta = Math.max(0, dogTags - this.reportedDogTags);
+    const endlessContinuation = this.runRecorded;
+    this.reportedKills = this.kills;
+    this.reportedDogTags = dogTags;
+    this.runRecorded = true;
+    this.pushStats();
+    bus.emit("game-over", {
+      time: this.timeSurvived,
+      kills: this.kills,
+      killsDelta,
+      dogTags,
+      dogTagsDelta,
+      endlessContinuation,
+      level: this.lootSystem.level,
+      wave,
+      maxCombo: this.maxCombo,
+      rankTitle: computeRankTitle(this.kills, true),
+      victory: true,
+      missionId: this.missionId,
+      missionTitle: mission.title,
+      missionObjectiveLabel: mission.objectiveLabel,
+      missionProgress: mission.targetCount,
+      missionTarget: mission.targetCount,
+      goldenChestItem:
+        this.missionId === 10 || this.enemySystem.vladimirChestCollected
+          ? {
+              name: VLADIMIR_CHEST_ITEM_NAME,
+              effect: VLADIMIR_CHEST_ITEM_EFFECT,
+            }
+          : undefined,
     });
+    this.physics.pause();
+    this.scene.pause();
   }
 
   pushStats() {
@@ -2986,6 +4501,7 @@ export class GameScene extends Phaser.Scene {
       xpNeed: this.lootSystem.xpNeed,
       level: this.lootSystem.level,
       kills: this.kills,
+      dogTags: this.lootSystem.dogTags,
       time: this.timeSurvived,
       battery: Math.max(0, this.battery),
       maxBattery: this.maxBattery,
@@ -3025,7 +4541,27 @@ export class GameScene extends Phaser.Scene {
       inRallyAura: this.inRallyAura,
       capturingFlagName: this.capturingFlagName,
       capturingFlagPct: this.capturingFlagPct,
-      smokeBlind: this.enemySystem.getSmokeBlindIntensity(),
+      smokeBlind: Math.min(
+        1,
+        Math.max(this.enemySystem.getSmokeBlindIntensity(), this.selfieFlashT > 0 ? 0.42 : 0),
+      ),
+      brainRotT: Math.max(0, this.brainRotT),
+      activeMazeTrees: this.enemySystem.getActiveMazeTreeCount(),
+      resistanceShield: this.resistanceShield,
+      resistanceShieldMax: RESISTANCE_SHIELD_MAX_CHARGES,
+      sunflowerSeeds: this.sunflowerSeeds,
+      sunflowerSeedsNeed: SUNFLOWER_SEEDS_PER_SHIELD,
+      cyberTractorActive: this.enemySystem.isCyberTractorActive(),
+      vladimirOpenWindows: this.enemySystem.getActiveVladimirWindowCount(),
+      ghostPhase: this.ghostPhase,
+      ghostCooldown: Math.max(0, this.ghostCooldown),
+      ghostMaxCooldown:
+        this.lootSystem.ranks.ghost > 0
+          ? getGhostRankProfile(this.lootSystem.ranks.ghost).cooldownSec
+          : 0,
+      ghostEmergencyReady: this.lootSystem.ranks.ghost > 0 && this.ghostEmergencyCd <= 0,
+      ghostMoraleT: Math.max(0, this.ghostMoraleT),
+      ghostMoralePct: this.ghostMoralePct,
     };
     bus.emit("stats-update", stats);
   }
@@ -3043,11 +4579,28 @@ declare global {
     };
     __flannel?: {
       grantXp: (n: number) => void;
+      grantDogTags: (n: number) => void;
       triggerExplosion: (style: ExplosionStyle, dx?: number, dy?: number, scale?: number) => void;
       spawnEnemy: (kind: Kind, dx?: number, dy?: number) => void;
+      spawnMissionGeneral: (targetIdx?: TargetGeneralIndex) => void;
+      triggerGeneralAttack: () => boolean;
+      triggerGeneralStagger: (fromDecoyKo?: boolean) => boolean;
+      getGeneralState: () => ReturnType<EnemySystem["getGeneralState"]>;
+      spawnS400: (variantIdx?: S400VariantIndex) => void;
+      triggerS400Attack: (
+        kind?: "sam_fan" | "pop_mines" | "radar_salvo" | "pop_mine_drop",
+      ) => boolean;
+      triggerS400Stagger: (severHoses?: boolean) => boolean;
+      getS400State: () => ReturnType<EnemySystem["getS400State"]>;
       spawnPrigozhin: () => void;
+      triggerPrigozhinAttack: (kind: PrigozhinAttackKind) => boolean;
+      triggerPrigozhinStagger: () => boolean;
+      getPrigozhinState: () => ReturnType<EnemySystem["getPrigozhinState"]>;
       spawnMech: () => void;
       triggerMechAttack: (kind: MechAttackKind) => boolean;
+      triggerMechStagger: (kind?: MechStaggerKind) => boolean;
+      getMechState: () => ReturnType<EnemySystem["getMechState"]>;
+      getTokenPoolState: () => ReturnType<EnemySystem["getTokenPoolState"]>;
       spawnVolokov: () => void;
       triggerVolokovAttack: (kind: VolokovAttackKind) => boolean;
       triggerVolokovStagger: (fromDecoyCrash?: boolean) => boolean;
@@ -3060,6 +4613,62 @@ declare global {
         activeAttack: VolokovAttackKind | null;
       };
       spawnSmokeCloudAt: (x: number, y: number, radius?: number) => void;
+      spawnBabaYaga: () => void;
+      triggerBabaAttack: (kind: BabaYagaAttackKind) => boolean;
+      triggerBabaStagger: (fromDecoySpinOut?: boolean) => boolean;
+      getBabaYagaState: () => {
+        active: boolean;
+        stage: BabaYagaStage | null;
+        phase: BabaYagaPhase | null;
+        staggered: boolean;
+        staggerLeft: number;
+        activeAttack: BabaYagaAttackKind | null;
+        activeMazeTrees: number;
+      };
+      spawnLivingMazeAt: (x: number, y: number, stage?: BabaYagaStage) => number;
+      spawnCatherine: () => void;
+      triggerCatherineAttack: (kind: CatherineAttackKind) => boolean;
+      exposeCatherineGears: (force?: boolean) => boolean;
+      triggerCatherineStun: (fromDecoyJam?: boolean) => boolean;
+      spawnCyberTractor: () => boolean;
+      spawnSunflowerSeed: (dx?: number, dy?: number) => number;
+      getCatherineState: () => {
+        active: boolean;
+        phase: CatherinePhase | null;
+        gearsExposed: boolean;
+        stunned: boolean;
+        stunLeft: number;
+        tractorSlowed: boolean;
+        tractorActive: boolean;
+        activeAttack: CatherineAttackKind | null;
+        barricades: number;
+        monuments: number;
+        treadFires: number;
+      };
+      spawnKadyrov: () => void;
+      triggerKadyrovAttack: (kind: KadyrovAttackKind) => boolean;
+      brickKadyrovCybertruck: (fromDecoy?: boolean) => boolean;
+      triggerKadyrovSlip: (force?: boolean) => boolean;
+      triggerKadyrovRetreat: (force?: boolean) => boolean;
+      revealKadyrovGasStation: () => boolean;
+      getKadyrovState: () => ReturnType<EnemySystem["getKadyrovState"]>;
+      spawnBalloonTank: () => void;
+      triggerBalloonTankAttack: (kind: BalloonTankAttackKind) => boolean;
+      hitBalloonTank: (isAmbushOrStealth?: boolean) => boolean;
+      getBalloonTankState: () => ReturnType<EnemySystem["getBalloonTankState"]>;
+      spawnVladimir: () => void;
+      setVladimirHpRatio: (ratio: number) => boolean;
+      triggerVladimirTractor: (alignToBoss?: boolean) => boolean;
+      triggerVladimirRedLine: () => boolean;
+      openVladimirWindows: (count?: number) => number;
+      getVladimirState: () => ReturnType<EnemySystem["getVladimirState"]>;
+      setPlayerPos: (x: number, y: number) => void;
+      getResistanceShield: () => {
+        charges: number;
+        maxCharges: number;
+        seeds: number;
+        seedsNeed: number;
+      };
       advanceTime: (seconds: number) => void;
       damageBoss: (amount: number) => void;
       fireHostileAtPlayer: (dmg?: number, key?: string, aoe?: number) => void;
@@ -3068,6 +4677,24 @@ declare global {
       sproutSunflower: (dx?: number, dy?: number) => number;
       teleportToNearestFlag: () => { id: string; name: string; progress: number } | null;
       liberateNearestFlag: () => string | null;
+      spawnGhostTrident: (dx?: number, dy?: number) => number;
+      triggerGhostStrike: (source?: GhostStrikeSource) => boolean;
+      grantGhostPassive: (rank?: number) => number;
+      setPlayerHp: (hp: number) => number;
+      getGhostState: () => {
+        phase: GhostStrikePhase;
+        phaseT: number;
+        source: GhostStrikeSource;
+        cooldown: number;
+        emergencyCd: number;
+        moraleT: number;
+        moralePct: number;
+        passiveRank: number;
+        contrailsActive: number;
+        tridentsActive: number;
+        strikesTotal: number;
+        lastCleared: number;
+      };
       step: (
         frames?: number,
         keys?: string[],
@@ -3096,6 +4723,7 @@ declare global {
         maxHp: number;
         level: number;
         kills: number;
+        dogTags: number;
         stealth: boolean;
         stealthCd: number;
         iFrame: number;
@@ -3136,6 +4764,14 @@ declare global {
         missionDefeated: number;
         nextBoss: number | null;
         timeSurvived: number;
+        resistanceShield: number;
+        sunflowerSeeds: number;
+        cyberTractorActive: boolean;
+        parachuteDropActive?: boolean;
+        ghostPhase: GhostStrikePhase;
+        ghostMoralePct: number;
+        ghostMoraleT: number;
+        ghostTridentsActive: number;
       };
     };
   }

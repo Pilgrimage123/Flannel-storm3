@@ -83,6 +83,13 @@ export const PASSIVES: PassiveDef[] = [
     blurb: "Tracksuit Shiba",
     detail: "Boosts dog-tag magnet always (massive in stealth) and hurls scaling bonk bricks.",
   },
+  {
+    id: "ghost",
+    name: "Ghost of Kyiv",
+    blurb: "Supersonic board-clear & Last Stand",
+    detail:
+      'Scrambles spectral MiG-29 sorties (1→3 jets) that vaporize standard foes, erase enemy fire, chunk bosses (15–22%), pull loose tags, leave slowing contrails, and grant +Move/+Fire Morale. Auto-scrambles at <25% HP or critical swarm! "They say it\'s just a story. Tell that to the empty sky."',
+  },
 ];
 
 const WEAPON_MAX = 5;

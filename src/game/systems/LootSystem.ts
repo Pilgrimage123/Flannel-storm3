@@ -57,6 +57,7 @@ export interface LootContext {
     aoe: number,
     friendly?: boolean,
   ): Phaser.Physics.Arcade.Sprite | null;
+  onGhostPassiveUpgraded?(rank: number): void;
 }
 
 export class LootSystem {
@@ -67,9 +68,10 @@ export class LootSystem {
   level = 1;
   xp = 0;
   xpNeed = nextXpNeed(1);
+  dogTags = 0;
   choosing = false;
   rerolls = 2;
-  ranks: Record<PassiveId, number> = { lumberjack: 0, pilsner: 0, nafo: 0 };
+  ranks: Record<PassiveId, number> = { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 };
   private brickT = 0;
   private vacuumT = 0;
 
@@ -83,9 +85,10 @@ export class LootSystem {
     this.level = 1;
     this.xp = 0;
     this.xpNeed = nextXpNeed(1);
+    this.dogTags = 0;
     this.choosing = false;
     this.rerolls = 2;
-    this.ranks = { lumberjack: 0, pilsner: 0, nafo: 0 };
+    this.ranks = { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 };
     this.brickT = 0;
     this.vacuumT = 0;
     if (this.dog?.scene) {
@@ -97,6 +100,27 @@ export class LootSystem {
     this.vacuumT = Math.max(this.vacuumT, seconds);
   }
 
+  grantDogTags(n: number) {
+    const add = Math.max(0, Math.floor(n));
+    if (add <= 0) return;
+    this.dogTags += add;
+    this.ctx.pushStats();
+  }
+
+  sweepFieldDogTags(): number {
+    const kids = this.gems.getChildren() as Phaser.Physics.Arcade.Sprite[];
+    let swept = 0;
+    for (let i = 0; i < kids.length; i++) {
+      const s = kids[i];
+      if (!s || !s.active || s.getData("keg")) continue;
+      const count = Math.max(1, (s.getData("c") as number) || 1);
+      swept += count;
+      s.disableBody(true, true);
+    }
+    this.dogTags += swept;
+    return swept;
+  }
+
   spawnGem(x: number, y: number, value: number, keg = false) {
     if (keg) {
       const s = this.gems.get(x, y, "keg") as Phaser.Physics.Arcade.Sprite | null;
@@ -104,6 +128,7 @@ export class LootSystem {
       s.enableBody(true, x, y, true, true);
       this.ctx.dress(s, "keg", 40, 0.6);
       s.setData("v", 0);
+      s.setData("c", 0);
       s.setData("keg", true);
       s.setData("idle", 0.25);
       s.setDepth(8);
@@ -120,7 +145,7 @@ export class LootSystem {
     }
 
     if (activeGemCount > 80) {
-      // Find nearby existing dogtag to consolidate XP into
+      // Find nearby existing dogtag to consolidate XP and dog-tag count into
       for (let i = 0; i < kids.length; i++) {
         const existing = kids[i];
         if (existing?.active && !existing.getData("keg")) {
@@ -130,6 +155,7 @@ export class LootSystem {
             const curVal = (existing.getData("v") as number) || 4;
             const nextVal = curVal + value;
             existing.setData("v", nextVal);
+            existing.setData("c", ((existing.getData("c") as number) || 1) + 1);
             if (nextVal >= 20) {
               existing.setTint(0xffd700);
               const fh = Math.max(1, existing.frame?.height ?? 28);
@@ -143,14 +169,18 @@ export class LootSystem {
 
     const s = this.gems.get(x, y, "dogtag") as Phaser.Physics.Arcade.Sprite | null;
     if (!s) {
-      // Direct XP absorption if gem pool is saturated (only while run is active)
-      if (this.ctx.isAlive()) this.addXp(value);
+      // Direct XP & dog-tag absorption if gem pool is saturated (only while run is active)
+      if (this.ctx.isAlive()) {
+        this.dogTags += 1;
+        this.addXp(value);
+      }
       return;
     }
     s.enableBody(true, x, y, true, true);
     s.clearTint();
     this.ctx.dress(s, "dogtag", 28, 0.6);
     s.setData("v", value);
+    s.setData("c", 1);
     s.setData("keg", false);
     s.setData("idle", 0.2);
     s.setDepth(8);
@@ -164,15 +194,20 @@ export class LootSystem {
       128 +
       this.ranks.nafo * 34 +
       (this.ctx.isStealth() && this.ranks.nafo > 0 ? 155 + this.ranks.nafo * 48 : 0);
-    const magnet = this.vacuumT > 0 ? Math.max(baseMagnet, 780) : baseMagnet;
+    const magnet = this.vacuumT > 0 ? Math.max(baseMagnet, 960) : baseMagnet;
     const magnetSq = magnet * magnet;
     const kids = this.gems.getChildren() as Phaser.Physics.Arcade.Sprite[];
     const px = this.ctx.player.x;
     const py = this.ctx.player.y;
+    const alive = this.ctx.isAlive();
 
     for (let i = 0; i < kids.length; i++) {
       const s = kids[i]!;
       if (!s.active) continue;
+
+      const keg = !!s.getData("keg");
+      // During post-victory celebration fireworks, only vacuum dog tags
+      if (!alive && keg) continue;
 
       const idle = (s.getData("idle") as number) - dt;
       s.setData("idle", idle);
@@ -184,13 +219,18 @@ export class LootSystem {
         const dSq = dx * dx + dy * dy;
         if ((idle <= 0 || this.vacuumT > 0) && dSq < magnetSq) {
           const d = Math.sqrt(dSq) || 1;
-          const body = s.body as Phaser.Physics.Arcade.Body;
-          const pull = this.vacuumT > 0 ? 640 : 300 + (magnet - d) * 1.45;
-          body.setVelocity((dx / d) * pull, (dy / d) * pull);
+          const pull = this.vacuumT > 0 ? 680 : 300 + (magnet - d) * 1.45;
+          if (!alive) {
+            // Physics is paused during victoryPending fireworks, so step position manually
+            s.x += (dx / d) * pull * dt;
+            s.y += (dy / d) * pull * dt;
+          } else {
+            const body = s.body as Phaser.Physics.Arcade.Body;
+            body.setVelocity((dx / d) * pull, (dy / d) * pull);
+          }
         }
 
         if (dSq < 34 * 34) {
-          const keg = !!s.getData("keg");
           if (keg) {
             const maxHp = this.ctx.getMaxHp();
             const maxBat = this.ctx.getMaxBattery();
@@ -207,7 +247,11 @@ export class LootSystem {
             );
             synth.beerRage();
           } else {
-            this.addXp((s.getData("v") as number) || 4);
+            const count = Math.max(1, (s.getData("c") as number) || 1);
+            this.dogTags += count;
+            if (alive) {
+              this.addXp((s.getData("v") as number) || 4);
+            }
             synth.pickup();
           }
           s.disableBody(true, true);
@@ -270,7 +314,7 @@ export class LootSystem {
       const weapon = WEAPONS.find((w) => w.id === id);
       if (weapon) {
         this.ctx.upgradeWeapon(weapon.id);
-      } else if (id === "lumberjack" || id === "pilsner" || id === "nafo") {
+      } else if (id === "lumberjack" || id === "pilsner" || id === "nafo" || id === "ghost") {
         const pid = id as PassiveId;
         if (this.ranks[pid] < PASSIVE_MAX_RANK) {
           this.ranks[pid] += 1;
@@ -286,6 +330,7 @@ export class LootSystem {
             this.ctx.setBattery(Math.min(nextMax, this.ctx.getBattery() + nextMax * 0.6));
           }
           if (pid === "nafo") this.dog.setVisible(true);
+          if (pid === "ghost") this.ctx.onGhostPassiveUpgraded?.(this.ranks[pid]);
         }
       }
       this.ctx.banner(id.toUpperCase(), "#38b000");

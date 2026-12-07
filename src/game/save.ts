@@ -1,10 +1,21 @@
-import { computeUnlockedMissionAfterRun, MISSIONS } from "./missions";
+import {
+  ACT_ONE_MISSION_COUNT,
+  areHiddenMissionsUnlocked,
+  computeUnlockedMissionAfterRun,
+  MISSIONS,
+} from "./missions";
 import type { RunResult, SaveData } from "./types";
+import {
+  createDefaultVanityProfile,
+  resolvePostMissionVanity,
+  sanitizeVanityProfile,
+  type PostMissionVanityResult,
+} from "./vanityProgression";
 
 const KEY = "flannel-storm-v1";
 
 const empty = (): SaveData => ({
-  version: 2,
+  version: 3,
   bestTime: 0,
   totalKills: 0,
   bestLevel: 0,
@@ -13,8 +24,9 @@ const empty = (): SaveData => ({
   runs: 0,
   muted: false,
   shake: true,
-  unlockedMission: MISSIONS.length,
+  unlockedMission: ACT_ONE_MISSION_COUNT,
   completedMissions: [],
+  vanity: createDefaultVanityProfile(),
 });
 
 function sanitizeNum(n: unknown, fallback: number): number {
@@ -41,6 +53,18 @@ const V1_TO_V2_MISSION_MAP: Record<number, number> = {
   5: 4,
 };
 
+const V2_TO_V3_MISSION_MAP: Record<number, number> = {
+  1: 1,
+  2: 2,
+  3: 3,
+  4: 5,
+  5: 6,
+  6: 7,
+  7: 8,
+  8: 9,
+  9: 4,
+};
+
 export function migrateV1CompletedMissions(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
   const validIds = new Set<number>(MISSIONS.map((m) => m.id));
@@ -56,20 +80,39 @@ export function migrateV1CompletedMissions(raw: unknown): number[] {
   return Array.from(out).sort((a, b) => a - b);
 }
 
+export function migrateV2CompletedMissions(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const validIds = new Set<number>(MISSIONS.map((m) => m.id));
+  const out = new Set<number>();
+  for (const item of raw) {
+    if (typeof item === "number" && Number.isInteger(item)) {
+      const mapped = V2_TO_V3_MISSION_MAP[item];
+      if (mapped !== undefined && validIds.has(mapped)) {
+        out.add(mapped);
+      }
+    }
+  }
+  return Array.from(out).sort((a, b) => a - b);
+}
+
 export function loadSave(): SaveData {
   if (typeof localStorage === "undefined") return empty();
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return empty();
     const parsed = JSON.parse(raw) as Partial<Omit<SaveData, "version">> & { version?: number };
-    if (parsed.version !== 1 && parsed.version !== 2) return empty();
-    const unlockedMission = MISSIONS.length;
+    if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3) return empty();
     const completedMissions =
       parsed.version === 1
-        ? migrateV1CompletedMissions(parsed.completedMissions)
-        : sanitizeCompletedMissions(parsed.completedMissions);
+        ? migrateV2CompletedMissions(migrateV1CompletedMissions(parsed.completedMissions))
+        : parsed.version === 2
+          ? migrateV2CompletedMissions(parsed.completedMissions)
+          : sanitizeCompletedMissions(parsed.completedMissions);
+    const unlockedMission = areHiddenMissionsUnlocked(completedMissions)
+      ? MISSIONS.length
+      : ACT_ONE_MISSION_COUNT;
     const data: SaveData = {
-      version: 2,
+      version: 3,
       bestTime: sanitizeNum(parsed.bestTime, 0),
       totalKills: sanitizeNum(parsed.totalKills, 0),
       bestLevel: sanitizeNum(parsed.bestLevel, 0),
@@ -80,8 +123,9 @@ export function loadSave(): SaveData {
       shake: typeof parsed.shake === "boolean" ? parsed.shake : true,
       unlockedMission,
       completedMissions,
+      vanity: sanitizeVanityProfile(parsed.vanity),
     };
-    if (parsed.version === 1) {
+    if (parsed.version === 1 || parsed.version === 2) {
       writeSave(data);
     }
     return data;
@@ -99,8 +143,13 @@ export function writeSave(data: SaveData) {
   }
 }
 
-export function recordRun(result: RunResult): SaveData {
+export function recordRunWithVanity(result: RunResult): {
+  save: SaveData;
+  vanityResult: PostMissionVanityResult;
+  unlockedActTwoNow: boolean;
+} {
   const data = loadSave();
+  const wasActTwoUnlocked = areHiddenMissionsUnlocked(data.completedMissions);
   if (!result.endlessContinuation) {
     data.runs += 1;
   }
@@ -111,18 +160,31 @@ export function recordRun(result: RunResult): SaveData {
   data.bestWave = Math.max(data.bestWave, Math.max(0, result.wave || 0));
   data.bestCombo = Math.max(data.bestCombo, Math.max(0, result.maxCombo || 0));
   const missionId = result.missionId ?? 1;
-  data.unlockedMission = computeUnlockedMissionAfterRun(
-    data.unlockedMission ?? MISSIONS.length,
-    missionId,
-    !!result.victory,
-  );
   if (result.victory) {
     const completed = new Set<number>(data.completedMissions ?? []);
     completed.add(missionId);
     data.completedMissions = Array.from(completed).sort((a, b) => a - b);
   }
+  data.unlockedMission = computeUnlockedMissionAfterRun(
+    data.unlockedMission ?? ACT_ONE_MISSION_COUNT,
+    missionId,
+    !!result.victory,
+    data.completedMissions,
+  );
+  const dogTagsEarned = Math.max(0, Math.floor((result.dogTagsDelta ?? result.dogTags) || 0));
+  const prevVanity = sanitizeVanityProfile(data.vanity);
+  const vanityResult = resolvePostMissionVanity(prevVanity, {
+    dogTags: dogTagsEarned,
+    victory: !!result.victory,
+  });
+  data.vanity = vanityResult.next;
   writeSave(data);
-  return data;
+  const unlockedActTwoNow = !wasActTwoUnlocked && areHiddenMissionsUnlocked(data.completedMissions);
+  return { save: data, vanityResult, unlockedActTwoNow };
+}
+
+export function recordRun(result: RunResult): SaveData {
+  return recordRunWithVanity(result).save;
 }
 
 export function patchSettings(partial: Partial<Pick<SaveData, "muted" | "shake">>) {

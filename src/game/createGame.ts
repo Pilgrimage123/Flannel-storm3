@@ -285,7 +285,7 @@ export function createGame(parentId: string) {
     },
     fps: {
       target: 60,
-      min: 30,
+      min: 15,
       forceSetTimeOut: false,
     },
     audio: {

@@ -1,14 +1,20 @@
 import * as Phaser from "phaser";
 import type { MissionTerrainPreset } from "../missions";
+import { ROSNEFT_STATION_CORNERS } from "../kadyrovBoss";
 import { RALLY_FLAG_RADIUS, type RallyFlagState } from "../rules";
 
 const INK = "#10140d";
 
 export type TerrainPropKind =
   | "tree"
+  | "birch_tree"
   | "flowers"
   | "dragon_teeth"
   | "ruin"
+  | "city_ruin"
+  | "panelak"
+  | "traffic_light"
+  | "street_sign"
   | "church"
   | "sunflower_patch"
   | "tractor"
@@ -81,10 +87,23 @@ export interface MudHazardPlacement {
   ry: number;
 }
 
+export interface CurbStripSpec {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface TerrainBlueprint {
   worldSize: number;
   spawnX: number;
   spawnY: number;
+  isBirchForest: boolean;
+  isRussianCity: boolean;
+  isTikTokSuburb: boolean;
+  isParadeGround: boolean;
+  isGoldenHall: boolean;
+  curbs: CurbStripSpec[];
   zones: TerrainZone[];
   ewRoad: RoadNode[];
   nsRoad: RoadNode[];
@@ -161,16 +180,86 @@ export function generateTerrainBlueprint(
   const spawnX = options?.spawnX ?? center;
   const spawnY = options?.spawnY ?? center;
 
+  const isBirchForest = options?.sectorId === "birchwood_hollow";
+  const isRussianCity = options?.sectorId === "imperial_city";
+  const isTikTokSuburb = options?.sectorId === "tiktok_suburb";
+  const isParadeGround = options?.sectorId === "parade_ground";
+  const isGoldenHall = options?.sectorId === "golden_hall";
+  const curbs: CurbStripSpec[] = [];
+
   const zones: TerrainZone[] = [
-    {
-      id: "crossroads",
-      name: "PAVEL'S FLANNEL CROSSROADS",
-      subtitle: "CENTRAL STEPPE MUSTER POINT",
-      color: "#ffd60a",
-      cx: center,
-      cy: center,
-      radius: 560,
-    },
+    ...(isRussianCity
+      ? [
+          {
+            id: "imperial_city",
+            name: "IMPERIAL PETROGRAD RUINS",
+            subtitle: "BOMBED PLAZA · SUNFLOWER OUTSKIRTS · CARS-BOT ZONE",
+            color: "#eab308",
+            cx: spawnX,
+            cy: spawnY,
+            radius: 920,
+          },
+        ]
+      : isTikTokSuburb
+        ? [
+            {
+              id: "tiktok_suburb",
+              name: "OPUŠTĚNÉ PŘEDMĚSTÍ · SEMAFORY",
+              subtitle: "PRÁZDNÉ PANELÁKY · DOPRAVNÍ ZNAČKY · ČERPACÍ STANICE ROSNĚFŤ",
+              color: "#facc15",
+              cx: spawnX,
+              cy: spawnY,
+              radius: 960,
+            },
+          ]
+        : isParadeGround
+          ? [
+              {
+                id: "parade_ground",
+                name: "RED SQUARE PARADE FIELD",
+                subtitle: "PROPAGANDA STAGE · VICTORY CARPET · OMEGA ALERT ZONE",
+                color: "#ef4444",
+                cx: spawnX,
+                cy: spawnY,
+                radius: 940,
+              },
+            ]
+          : isGoldenHall
+            ? [
+                {
+                  id: "golden_hall",
+                  name: "ZLATÝ MRAMOROVÝ SÁL · KREML",
+                  subtitle: "TRŮNNÍ SÍŇ DLOUHÉHO STOLU · FINÁLNÍ ARÉNA",
+                  color: "#ffd60a",
+                  cx: center,
+                  cy: center,
+                  radius: 960,
+                },
+              ]
+            : [
+                {
+                  id: "crossroads",
+                  name: "PAVEL'S FLANNEL CROSSROADS",
+                  subtitle: "CENTRAL STEPPE MUSTER POINT",
+                  color: "#ffd60a",
+                  cx: center,
+                  cy: center,
+                  radius: 560,
+                },
+              ]),
+    ...(isBirchForest
+      ? [
+          {
+            id: "birchwood_hollow",
+            name: "HAUNTED BIRCHWOOD HOLLOW",
+            subtitle: "TWILIGHT WITCH FOREST & LIVING LABYRINTH",
+            color: "#4ade80",
+            cx: spawnX,
+            cy: spawnY,
+            radius: 780,
+          },
+        ]
+      : []),
     {
       id: "sunflower_ridge",
       name: "GOLDEN SUNFLOWER COLLECTIVE",
@@ -339,9 +428,14 @@ export function generateTerrainBlueprint(
     },
   ];
 
+  const isInsideGoldenHall = (x: number, y: number, pad = 40): boolean =>
+    isGoldenHall && Math.abs(x - center) < 840 + pad && Math.abs(y - center) < 640 + pad;
+
   const isClearForProp = (x: number, y: number, minPad = 85): boolean => {
     // Keep spawn meadow around (spawnX, spawnY) clear
     if (Math.hypot(x - spawnX, y - spawnY) < 285) return false;
+    // Keep outdoor steppe clutter out of the Kremlin Golden Marble Hall interior
+    if (isInsideGoldenHall(x, y, 20)) return false;
     // Keep off the main roadways so vehicles & player have clean lanes
     if (distToPolyline(x, y, ewRoad) < 62) return false;
     if (distToPolyline(x, y, nsRoad) < 62) return false;
@@ -607,11 +701,115 @@ export function generateTerrainBlueprint(
       const cx = Math.max(180, Math.min(worldSize - 180, spawnX + Math.cos(ang) * dist));
       const cy = Math.max(180, Math.min(worldSize - 180, spawnY + Math.sin(ang) * dist));
       if (!isClearForProp(cx, cy, 88)) continue;
-      const coverKind: TerrainPropKind = rnd() < 0.6 ? "dragon_teeth" : "checkpoint";
-      const hp = coverKind === "dragon_teeth" ? 80 : 50;
-      const h = coverKind === "dragon_teeth" ? 68 : 90;
-      addProp(coverKind, cx, cy, true, true, hp, h);
+      if (isBirchForest) {
+        addProp("birch_tree", cx, cy, false, false, 0, 144);
+      } else {
+        const coverKind: TerrainPropKind = rnd() < 0.6 ? "dragon_teeth" : "checkpoint";
+        const hp = coverKind === "dragon_teeth" ? 80 : 50;
+        const h = coverKind === "dragon_teeth" ? 68 : 90;
+        addProp(coverKind, cx, cy, true, true, hp, h);
+      }
       break;
+    }
+  }
+
+  // Extra dense pale-barked Russian birch groves encircling the Haunted Birchwood Hollow
+  if (isBirchForest) {
+    for (let i = 0; i < 48; i++) {
+      const bx = 180 + rnd() * (worldSize - 360);
+      const by = 180 + rnd() * (worldSize - 360);
+      if (!isClearForProp(bx, by, 78)) continue;
+      addProp("birch_tree", bx, by, false, false, 0, 138 + Math.round(rnd() * 18));
+    }
+  }
+
+  // Mission 7 Ruined Russian City: shattered neoclassical city ruins & lush sunflower perimeter ring
+  if (isRussianCity) {
+    // 1. Neoclassical shattered palace & city block ruins framing the central square
+    const ruinAngles = [0.32, 1.08, 1.88, 2.62, 3.45, 4.24, 5.05, 5.82];
+    for (let i = 0; i < ruinAngles.length; i++) {
+      const a = ruinAngles[i]!;
+      const dist = 420 + (i % 2) * 145;
+      const rx = spawnX + Math.cos(a) * dist;
+      const ry = spawnY + Math.sin(a) * dist;
+      if (isClearForProp(rx, ry, 74)) {
+        addProp("city_ruin", rx, ry, true, false, 999, 142);
+      }
+    }
+    // 2. Vibrant golden sunflower ring encircling the bombed city outskirts!
+    const ringCount = 24;
+    for (let i = 0; i < ringCount; i++) {
+      const a = (i / ringCount) * Math.PI * 2;
+      const dist = 690 + (i % 3) * 58;
+      const sx = spawnX + Math.cos(a) * dist;
+      const sy = spawnY + Math.sin(a) * dist;
+      if (sx < 160 || sx > worldSize - 160 || sy < 160 || sy > worldSize - 160) continue;
+      if (isClearForProp(sx, sy, 62)) {
+        addProp("sunflower_patch", sx, sy, false, false, 0, 90);
+      }
+    }
+  }
+
+  // Mission 8 TikTok Suburb: Abandoned paneláks, decorative traffic lights, harmless street signs & raised curbs!
+  if (isTikTokSuburb) {
+    // Raised suburban concrete street curbs flanking the intersecting avenues (trigger Kadyrov's Prada Boot Slip!)
+    curbs.push(
+      { x: spawnX - 840, y: spawnY - 94, w: 1680, h: 24 },
+      { x: spawnX - 840, y: spawnY + 70, w: 1680, h: 24 },
+      { x: spawnX - 94, y: spawnY - 840, w: 24, h: 1680 },
+      { x: spawnX + 70, y: spawnY - 840, w: 24, h: 1680 },
+      { x: spawnX - 540, y: spawnY - 430, w: 1080, h: 22 },
+      { x: spawnX - 540, y: spawnY + 408, w: 1080, h: 22 },
+    );
+
+    // Ring of empty Soviet paneláks framing the abandoned suburb
+    const panelakAngles = [0.34, 1.12, 1.9, 2.68, 3.48, 4.26, 5.04, 5.82];
+    for (let i = 0; i < panelakAngles.length; i++) {
+      const a = panelakAngles[i]!;
+      const dist = 540 + (i % 2) * 145;
+      const px = spawnX + Math.cos(a) * dist;
+      const py = spawnY + Math.sin(a) * dist;
+      if (isClearForProp(px, py, 78)) {
+        addProp("panelak", px, py, true, false, 999, 152);
+      }
+    }
+
+    // Decorative traffic lights & harmless street signs lining the intersection (Kadyrov's favorite targets!)
+    const lightSpots: Array<[number, number, "traffic_light" | "street_sign"]> = [
+      [spawnX - 310, spawnY - 220, "traffic_light"],
+      [spawnX + 310, spawnY - 220, "traffic_light"],
+      [spawnX - 310, spawnY + 230, "traffic_light"],
+      [spawnX + 310, spawnY + 230, "traffic_light"],
+      [spawnX - 560, spawnY - 140, "traffic_light"],
+      [spawnX + 560, spawnY + 140, "traffic_light"],
+      [spawnX - 180, spawnY - 440, "street_sign"],
+      [spawnX + 180, spawnY + 440, "street_sign"],
+      [spawnX - 440, spawnY + 340, "street_sign"],
+      [spawnX + 440, spawnY - 340, "street_sign"],
+      [spawnX - 680, spawnY + 220, "traffic_light"],
+      [spawnX + 680, spawnY - 220, "street_sign"],
+    ];
+    for (const [lx, ly, lkind] of lightSpots) {
+      if (isClearForProp(lx, ly, 58)) {
+        addProp(lkind, lx, ly, false, true, 30, lkind === "traffic_light" ? 114 : 96);
+      }
+    }
+  }
+
+  if (isGoldenHall) {
+    // Symmetrical gilded palace sunflower planters inside the Golden Marble Hall (stealth cover for Pavel)
+    const hallPlanters: Array<[number, number]> = [
+      [spawnX - 520, spawnY - 380],
+      [spawnX + 520, spawnY - 380],
+      [spawnX - 520, spawnY + 380],
+      [spawnX + 520, spawnY + 380],
+      [spawnX - 660, spawnY],
+      [spawnX + 660, spawnY],
+    ];
+    for (const [hx, hy] of hallPlanters) {
+      if (isClearForProp(hx, hy, 70)) {
+        addProp("sunflower_patch", hx, hy, false, false, 0, 86);
+      }
     }
   }
 
@@ -683,6 +881,12 @@ export function generateTerrainBlueprint(
     worldSize,
     spawnX,
     spawnY,
+    isBirchForest,
+    isRussianCity,
+    isTikTokSuburb,
+    isParadeGround,
+    isGoldenHall,
+    curbs,
     zones,
     ewRoad,
     nsRoad,
@@ -729,6 +933,21 @@ export function isInsideMudBog(
     const dx = (x - m.x) / m.rx;
     const dy = (y - m.y) / m.ry;
     if (dx * dx + dy * dy <= 1.0) return true;
+  }
+  return false;
+}
+
+/**
+ * Pure helper checking if a coordinate (x, y) is inside a mud bog OR stepping across
+ * a raised suburban concrete curb (used by Kadyrov's Prada Boot Slip weakness!).
+ */
+export function isOnSuburbCurbOrMud(x: number, y: number, bp: TerrainBlueprint): boolean {
+  if (isInsideMudBog(x, y, bp.mudHazards)) return true;
+  for (let i = 0; i < bp.curbs.length; i++) {
+    const c = bp.curbs[i]!;
+    if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) {
+      return true;
+    }
   }
   return false;
 }
@@ -1165,6 +1384,49 @@ export function installTerrainTextures(textures: Phaser.Textures.TextureManager)
   }
 }
 
+export type TerrainSpriteKey =
+  | "tractor"
+  | "sunflower_patch"
+  | "bunker"
+  | "checkpoint"
+  | "hay_bales"
+  | "supply_crate_munitions"
+  | "supply_crate_pilsner_cache"
+  | "supply_crate_washer_cache"
+  | "flag_ua_0"
+  | "flag_ua_1"
+  | "flag_enemy_0"
+  | "flag_enemy_1";
+
+export function buildTerrainSpriteCanvas(key: TerrainSpriteKey): HTMLCanvasElement {
+  switch (key) {
+    case "tractor":
+      return buildTractorPropTexture();
+    case "sunflower_patch":
+      return buildSunflowerPatchTexture();
+    case "bunker":
+      return buildBunkerPropTexture();
+    case "checkpoint":
+      return buildCheckpointPropTexture();
+    case "hay_bales":
+      return buildHayBalesPropTexture();
+    case "supply_crate_munitions":
+      return buildInteractiveCrateTexture("munitions");
+    case "supply_crate_pilsner_cache":
+      return buildInteractiveCrateTexture("pilsner_cache");
+    case "supply_crate_washer_cache":
+      return buildInteractiveCrateTexture("washer_cache");
+    case "flag_ua_0":
+      return buildRallyFlagTexture(true, 0);
+    case "flag_ua_1":
+      return buildRallyFlagTexture(true, 1);
+    case "flag_enemy_0":
+      return buildRallyFlagTexture(false, 0);
+    case "flag_enemy_1":
+      return buildRallyFlagTexture(false, 1);
+  }
+}
+
 /**
  * Renders the rich static battlefield terrain layer (winding convoy dirt roads,
  * tank tracks, wooden crossroad signposts, Siverskyi creek channel & bridges,
@@ -1196,13 +1458,401 @@ export function renderStaticTerrainArt(
   gfx.fillStyle(0x333c38, 0.2);
   gfx.fillCircle(2740, 2720, 700);
 
-  // Central Crossroads cobbled muster circle & pixel directional signpost
+  // Haunted Birchwood Hollow twilight mossy forest floor, witch sigil ring & Amanita fairy rings (Mission 6)
+  if (bp.isBirchForest) {
+    gfx.fillStyle(0x0b2422, 0.34);
+    gfx.fillRect(0, 0, bp.worldSize, bp.worldSize);
+    gfx.fillStyle(0x14532d, 0.24);
+    gfx.fillCircle(bp.spawnX, bp.spawnY, 820);
+    gfx.fillStyle(0x0f3d2e, 0.22);
+    gfx.fillCircle(bp.spawnX, bp.spawnY, 440);
+    // Double folklore rune circle & 8 radial compass spokes around the Haunted Hollow clearing
+    gfx.lineStyle(3, 0x4ade80, 0.22);
+    gfx.strokeCircle(bp.spawnX, bp.spawnY, 270);
+    gfx.lineStyle(2, 0x2dd4bf, 0.16);
+    gfx.strokeCircle(bp.spawnX, bp.spawnY, 248);
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const rx1 = bp.spawnX + Math.cos(a) * 246;
+      const ry1 = bp.spawnY + Math.sin(a) * 246;
+      const rx2 = bp.spawnX + Math.cos(a) * 272;
+      const ry2 = bp.spawnY + Math.sin(a) * 272;
+      gfx.lineStyle(2.5, 0x4ade80, 0.28);
+      gfx.lineBetween(rx1, ry1, rx2, ry2);
+      // Red-and-white Amanita toadstool fairy-ring clusters outside the clearing perimeter
+      const mx = bp.spawnX + Math.cos(a + 0.2) * 340;
+      const my = bp.spawnY + Math.sin(a + 0.2) * 340;
+      gfx.fillStyle(0x14532d, 0.45);
+      gfx.fillEllipse(mx, my + 2, 26, 12);
+      gfx.fillStyle(0xdc2626, 0.85);
+      gfx.fillCircle(mx - 5, my, 5);
+      gfx.fillCircle(mx + 6, my + 2, 4);
+      gfx.fillStyle(0xffffff, 0.9);
+      gfx.fillRect(mx - 6, my - 1, 2, 2);
+      gfx.fillRect(mx + 5, my + 1, 2, 2);
+    }
+  }
+
+  // Ruined Russian City Imperial Plaza, Cracked Boulevards & Bombed Shell Craters (Mission 7)
+  if (bp.isRussianCity) {
+    // Charcoal-slate war-torn urban ground overlay across the city arena
+    gfx.fillStyle(0x1e242b, 0.52);
+    gfx.fillCircle(bp.spawnX, bp.spawnY, 820);
+    gfx.fillStyle(0x2d333b, 0.72);
+    gfx.fillCircle(bp.spawnX, bp.spawnY, 640);
+
+    // Grand intersecting ruined asphalt avenues with faded imperial boulevard lines
+    gfx.fillStyle(0x22272e, 0.86);
+    gfx.fillRect(bp.spawnX - 780, bp.spawnY - 76, 1560, 152);
+    gfx.fillRect(bp.spawnX - 76, bp.spawnY - 780, 152, 1560);
+    // Dashed faded boulevard lane markings & cracked concrete curbs
+    gfx.fillStyle(0xcbd5e1, 0.28);
+    for (let d = -700; d <= 700; d += 58) {
+      if (Math.abs(d) < 160) continue;
+      gfx.fillRect(bp.spawnX + d - 14, bp.spawnY - 3, 28, 6);
+      gfx.fillRect(bp.spawnX - 3, bp.spawnY + d - 14, 6, 28);
+    }
+    // Ornate cracked golden-red imperial plaza mosaic ring at city center
+    gfx.fillStyle(0x3a3f47, 0.85);
+    gfx.fillCircle(bp.spawnX, bp.spawnY, 220);
+    gfx.lineStyle(5, 0xeab308, 0.36);
+    gfx.strokeCircle(bp.spawnX, bp.spawnY, 214);
+    gfx.lineStyle(3, 0xb91c1c, 0.32);
+    gfx.strokeCircle(bp.spawnX, bp.spawnY, 186);
+    // Cobblestone tile grid accents on the imperial plaza
+    gfx.lineStyle(1, 0x0f172a, 0.25);
+    for (let gx = -180; gx <= 180; gx += 36) {
+      gfx.lineBetween(bp.spawnX + gx, bp.spawnY - 170, bp.spawnX + gx, bp.spawnY + 170);
+      gfx.lineBetween(bp.spawnX - 170, bp.spawnY + gx, bp.spawnX + 170, bp.spawnY + gx);
+    }
+    // Bombed artillery shell craters & rubble rings scattered across the city plaza
+    const craters: Array<[number, number, number]> = [
+      [-260, -190, 44],
+      [290, -210, 52],
+      [-310, 230, 48],
+      [250, 240, 42],
+      [-480, 40, 56],
+      [470, -60, 50],
+      [40, -410, 46],
+      [-70, 420, 54],
+      [-150, -340, 34],
+      [380, 310, 38],
+    ];
+    for (const [ox, oy, cr] of craters) {
+      const cxp = bp.spawnX + ox;
+      const cyp = bp.spawnY + oy;
+      gfx.fillStyle(0x111827, 0.58);
+      gfx.fillCircle(cxp, cyp, cr + 10);
+      gfx.fillStyle(0x1f2937, 0.85);
+      gfx.fillCircle(cxp, cyp, cr);
+      gfx.fillStyle(0x090d08, 0.92);
+      gfx.fillCircle(cxp, cyp, cr * 0.62);
+      // Cracked radial asphalt fractures & rubble bits around crater rim
+      gfx.lineStyle(2, 0x0f172a, 0.65);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + ox * 0.01;
+        gfx.lineBetween(
+          cxp + Math.cos(a) * cr * 0.7,
+          cyp + Math.sin(a) * cr * 0.7,
+          cxp + Math.cos(a) * (cr + 16),
+          cyp + Math.sin(a) * (cr + 16),
+        );
+      }
+      gfx.fillStyle(0x64748b, 0.85);
+      gfx.fillRect(cxp + cr * 0.75, cyp - 4, 7, 6);
+      gfx.fillRect(cxp - cr * 0.82, cyp + 5, 6, 5);
+    }
+    // Outer golden-green sunflower outskirts meadow border glow
+    gfx.lineStyle(18, 0xca8a04, 0.16);
+    gfx.strokeCircle(bp.spawnX, bp.spawnY, 710);
+  }
+
+  // Abandoned Suburban Asphalt Streets, Raised Curbs & 4 Corner Čerpací stanice Rosněfť (Mission 8)
+  if (bp.isTikTokSuburb) {
+    gfx.fillStyle(0x1f2937, 0.56);
+    gfx.fillCircle(bp.spawnX, bp.spawnY, 920);
+    // Cracked suburban concrete avenues & crosswalks
+    gfx.fillStyle(0x27303f, 0.9);
+    gfx.fillRect(bp.spawnX - 860, bp.spawnY - 76, 1720, 152);
+    gfx.fillRect(bp.spawnX - 76, bp.spawnY - 860, 152, 1720);
+    // Faded zebra crosswalk stripes at the abandoned intersection
+    gfx.fillStyle(0xe2e8f0, 0.42);
+    for (let z = -54; z <= 54; z += 18) {
+      gfx.fillRect(bp.spawnX - 118, bp.spawnY + z - 5, 34, 9);
+      gfx.fillRect(bp.spawnX + 84, bp.spawnY + z - 5, 34, 9);
+      gfx.fillRect(bp.spawnX + z - 5, bp.spawnY - 118, 9, 34);
+      gfx.fillRect(bp.spawnX + z - 5, bp.spawnY + 84, 9, 34);
+    }
+    // Raised concrete street curbs (visual Prada boot slip hazards!)
+    for (const curb of bp.curbs) {
+      gfx.fillStyle(0x94a3b8, 0.85);
+      gfx.fillRect(curb.x, curb.y, curb.w, curb.h);
+      gfx.lineStyle(2, 0x334155, 0.85);
+      gfx.strokeRect(curb.x, curb.y, curb.w, curb.h);
+      // Hazard yellow/black curb stripes every 72px
+      gfx.fillStyle(0xfacc15, 0.65);
+      if (curb.w > curb.h) {
+        for (let sx = curb.x + 12; sx < curb.x + curb.w - 28; sx += 72) {
+          gfx.fillRect(sx, curb.y + 4, 24, curb.h - 8);
+        }
+      } else {
+        for (let sy = curb.y + 12; sy < curb.y + curb.h - 28; sy += 72) {
+          gfx.fillRect(curb.x + 4, sy, curb.w - 8, 24);
+        }
+      }
+    }
+
+    // 4 Corner Čerpací stanice Rosněfť Gas Station Forecourts (Phase 3 hiding spots!)
+    for (const st of ROSNEFT_STATION_CORNERS) {
+      // Concrete forecourt pad
+      gfx.fillStyle(0x334155, 0.92);
+      gfx.fillRect(st.x - 130, st.y - 95, 260, 190);
+      gfx.lineStyle(4, 0xfacc15, 0.85);
+      gfx.strokeRect(st.x - 130, st.y - 95, 260, 190);
+      // Rosněfť bright yellow & black canopy roof bar
+      gfx.fillStyle(0xfacc15, 0.92);
+      gfx.fillRect(st.x - 110, st.y - 82, 220, 34);
+      gfx.fillStyle(0x09090b, 0.9);
+      gfx.fillRect(st.x - 102, st.y - 74, 204, 18);
+      // Fuel pump islands (yellow/red nozzles)
+      for (const px of [-54, 0, 54]) {
+        gfx.fillStyle(0x1e293b, 1);
+        gfx.fillRect(st.x + px - 12, st.y - 12, 24, 34);
+        gfx.fillStyle(0xfacc15, 1);
+        gfx.fillRect(st.x + px - 9, st.y - 8, 18, 12);
+        gfx.fillStyle(0xef4444, 1);
+        gfx.fillRect(st.x + px - 6, st.y + 8, 12, 8);
+      }
+      // Subtle green-screen tripod prop waiting in the corner!
+      gfx.fillStyle(0x22c55e, 0.85);
+      gfx.fillRect(st.x + 74, st.y + 38, 42, 22);
+      gfx.lineStyle(2, 0x052e16, 0.9);
+      gfx.strokeRect(st.x + 74, st.y + 38, 42, 22);
+    }
+  }
+
+  // Red Square Parade Field Cobblestones, Crimson Parade Carpet & Painted White Marching Stripes (Mission 4)
+  if (bp.isParadeGround) {
+    // Broad dark slate cobblestone square
+    gfx.fillStyle(0x23262d, 0.72);
+    gfx.fillRect(bp.spawnX - 880, bp.spawnY - 620, 1760, 1240);
+    // Subtle cobblestone masonry grid rows
+    gfx.lineStyle(2, 0x15181e, 0.55);
+    for (let y = bp.spawnY - 600; y <= bp.spawnY + 600; y += 44) {
+      gfx.lineBetween(bp.spawnX - 860, y, bp.spawnX + 860, y);
+    }
+    for (let x = bp.spawnX - 840; x <= bp.spawnX + 840; x += 68) {
+      gfx.lineBetween(x, bp.spawnY - 600, x, bp.spawnY + 600);
+    }
+    // Grand crimson propaganda parade carpet running east-west through the center
+    gfx.fillStyle(0x7f1d1d, 0.84);
+    gfx.fillRect(bp.spawnX - 820, bp.spawnY - 96, 1640, 192);
+    // Gold parade trim borders
+    gfx.fillStyle(0xfacc15, 0.78);
+    gfx.fillRect(bp.spawnX - 820, bp.spawnY - 96, 1640, 8);
+    gfx.fillRect(bp.spawnX - 820, bp.spawnY + 88, 1640, 8);
+    // Painted white ceremonial marching lane ticks
+    gfx.fillStyle(0xf8fafc, 0.45);
+    for (let x = bp.spawnX - 760; x <= bp.spawnX + 760; x += 88) {
+      gfx.fillRect(x - 20, bp.spawnY - 148, 40, 6);
+      gfx.fillRect(x - 20, bp.spawnY + 142, 40, 6);
+    }
+    // Central gold star propaganda medallion right at spawn
+    gfx.lineStyle(5, 0xfacc15, 0.65);
+    gfx.strokeCircle(bp.spawnX, bp.spawnY, 156);
+    gfx.lineStyle(2, 0xef4444, 0.65);
+    gfx.strokeCircle(bp.spawnX, bp.spawnY, 134);
+    // Grand Kremlin VIP Review Stand (cardboard facade) on the north edge
+    gfx.fillStyle(0x991b1b, 0.92);
+    gfx.fillRect(bp.spawnX - 260, bp.spawnY - 430, 520, 64);
+    gfx.lineStyle(3, 0xfacc15, 0.85);
+    gfx.strokeRect(bp.spawnX - 260, bp.spawnY - 430, 520, 64);
+    gfx.fillStyle(0x450a0a, 0.9);
+    gfx.fillRect(bp.spawnX - 230, bp.spawnY - 418, 460, 26);
+  }
+
+  // Golden Marble Hall (Zlatý mramorový sál — Mission 10 Final Boss Arena)
   const cx = bp.worldSize / 2;
   const cy = bp.worldSize / 2;
-  gfx.fillStyle(0x6e5d3e, 0.26);
-  gfx.fillCircle(cx, cy, 170);
-  gfx.lineStyle(3, 0x8c7853, 0.32);
-  gfx.strokeCircle(cx, cy, 166);
+  if (bp.isGoldenHall) {
+    const hallHalfW = 840;
+    const hallHalfH = 640;
+    const left = cx - hallHalfW;
+    const top = cy - hallHalfH;
+
+    // Outer palace masonry foundation & royal dark-gold plinth
+    gfx.fillStyle(0x1f160a, 0.96);
+    gfx.fillRect(left - 36, top - 36, hallHalfW * 2 + 72, hallHalfH * 2 + 72);
+    gfx.lineStyle(5, 0x92400e, 0.9);
+    gfx.strokeRect(left - 28, top - 28, hallHalfW * 2 + 56, hallHalfH * 2 + 56);
+
+    // Burnished royal champagne-gold marble checkerboard slabs (luminous & opulent, while keeping pure white table & bullets crisp!)
+    const tile = 80;
+    for (let gx = left; gx < cx + hallHalfW; gx += tile) {
+      const col = Math.floor((gx - left) / tile);
+      for (let gy = top; gy < cy + hallHalfH; gy += tile) {
+        const row = Math.floor((gy - top) / tile);
+        const alt = (col + row) % 2 === 0;
+        gfx.fillStyle(alt ? 0x6f5b38 : 0x5b492b, 0.98);
+        gfx.fillRect(gx, gy, tile, tile);
+        // Inner recessed polish sheen
+        gfx.fillStyle(alt ? 0x7e6841 : 0x675332, 0.45);
+        gfx.fillRect(gx + 5, gy + 5, tile - 10, tile - 10);
+        // Diagonal cream-gold marble veins
+        gfx.lineStyle(1, alt ? 0xc8a45c : 0x9c7c41, 0.42);
+        gfx.lineBetween(gx + 10, gy + tile - 12, gx + tile - 14, gy + 12);
+        gfx.lineStyle(1, alt ? 0xfef3c7 : 0xd4af37, 0.16);
+        gfx.lineBetween(gx + 22, gy + tile - 8, gx + tile - 8, gy + 26);
+      }
+    }
+
+    // Gilded brass grout grid & inlaid baroque double floor frame
+    gfx.lineStyle(1, 0xeab308, 0.28);
+    for (let gx = left; gx <= cx + hallHalfW; gx += tile) {
+      gfx.lineBetween(gx, top, gx, cy + hallHalfH);
+    }
+    for (let gy = top; gy <= cy + hallHalfH; gy += tile) {
+      gfx.lineBetween(left, gy, cx + hallHalfW, gy);
+    }
+    gfx.lineStyle(8, 0xfacc15, 0.88);
+    gfx.strokeRect(left, top, hallHalfW * 2, hallHalfH * 2);
+    gfx.lineStyle(2, 0xfef08a, 0.68);
+    gfx.strokeRect(left + 16, top + 16, hallHalfW * 2 - 32, hallHalfH * 2 - 32);
+
+    // Grand crimson-velvet royal carpets radiating in a cross with ornate gold braided runners
+    gfx.fillStyle(0x7f1d1d, 0.9);
+    gfx.fillRect(cx - 76, top + 24, 152, hallHalfH * 2 - 48);
+    gfx.fillRect(left + 24, cy - 76, hallHalfW * 2 - 48, 152);
+    gfx.fillStyle(0x991b1b, 0.85);
+    gfx.fillRect(cx - 58, top + 30, 116, hallHalfH * 2 - 60);
+    gfx.fillRect(left + 30, cy - 58, hallHalfW * 2 - 60, 116);
+    gfx.lineStyle(4, 0xfacc15, 0.88);
+    gfx.strokeRect(cx - 68, top + 28, 136, hallHalfH * 2 - 56);
+    gfx.strokeRect(left + 28, cy - 68, hallHalfW * 2 - 56, 136);
+    gfx.lineStyle(1, 0xfef08a, 0.55);
+    gfx.strokeRect(cx - 60, top + 36, 120, hallHalfH * 2 - 72);
+    gfx.strokeRect(left + 36, cy - 60, hallHalfW * 2 - 72, 120);
+
+    // Warm golden chandelier light pools cast onto the palace floor
+    const chandelierPools: Array<[number, number]> = [
+      [cx - 380, cy - 260],
+      [cx + 380, cy - 260],
+      [cx - 380, cy + 260],
+      [cx + 380, cy + 260],
+      [cx, cy],
+    ];
+    for (const [lx, ly] of chandelierPools) {
+      gfx.fillStyle(0xfef08a, 0.08);
+      gfx.fillCircle(lx, ly, 165);
+      gfx.fillStyle(0xfacc15, 0.07);
+      gfx.fillCircle(lx, ly, 96);
+    }
+
+    // Central golden marble throne dais & baroque parquet clock-dial rings for the rotating Long Table
+    gfx.fillStyle(0x5c4417, 0.92);
+    gfx.fillCircle(cx, cy, 206);
+    gfx.fillStyle(0x7c5d22, 0.92);
+    gfx.fillCircle(cx, cy, 174);
+    gfx.fillStyle(0x7f1d1d, 0.85);
+    gfx.fillCircle(cx, cy, 124);
+    gfx.lineStyle(6, 0xfacc15, 0.92);
+    gfx.strokeCircle(cx, cy, 206);
+    gfx.lineStyle(2, 0xfef08a, 0.72);
+    gfx.strokeCircle(cx, cy, 174);
+    gfx.lineStyle(3, 0xfacc15, 0.78);
+    gfx.strokeCircle(cx, cy, 124);
+    // 12 golden clock-hour inlaid rays on the central dais
+    gfx.lineStyle(2, 0xfacc15, 0.42);
+    for (let h = 0; h < 12; h++) {
+      const a = (h / 12) * Math.PI * 2;
+      gfx.lineBetween(
+        cx + Math.cos(a) * 126,
+        cy + Math.sin(a) * 126,
+        cx + Math.cos(a) * 204,
+        cy + Math.sin(a) * 204,
+      );
+    }
+    gfx.lineStyle(2, 0xeab308, 0.36);
+    gfx.strokeCircle(cx, cy, 430); // Long table outer sweep hint ring
+
+    // 12 ornate gilded palace marble columns framing the north & south colonnades
+    for (let px = left + 120; px <= cx + hallHalfW - 120; px += 220) {
+      for (const py of [top + 42, cy + hallHalfH - 42]) {
+        gfx.fillStyle(0x1f160a, 0.72);
+        gfx.fillCircle(px + 5, py + 6, 30);
+        gfx.fillStyle(0xfef3c7, 0.96);
+        gfx.fillCircle(px, py, 25);
+        gfx.lineStyle(4, 0xd97706, 0.98);
+        gfx.strokeCircle(px, py, 25);
+        gfx.fillStyle(0xfacc15, 0.95);
+        gfx.fillCircle(px, py, 10);
+        gfx.fillStyle(0xffffff, 0.65);
+        gfx.fillCircle(px - 6, py - 6, 5);
+      }
+    }
+
+    // 4 Grand Arched Kremlin Windows on North/South/West/East walls (exact visual anchors for Phase 3 Open Windows!)
+    const windowFrames = [
+      { x: cx - 70, y: top + 6, w: 140, h: 24, lightX: cx - 58, lightY: top + 30, lw: 116, lh: 84 },
+      {
+        x: cx - 70,
+        y: cy + hallHalfH - 30,
+        w: 140,
+        h: 24,
+        lightX: cx - 58,
+        lightY: cy + hallHalfH - 114,
+        lw: 116,
+        lh: 84,
+      },
+      {
+        x: left + 6,
+        y: cy - 70,
+        w: 24,
+        h: 140,
+        lightX: left + 30,
+        lightY: cy - 58,
+        lw: 84,
+        lh: 116,
+      },
+      {
+        x: cx + hallHalfW - 30,
+        y: cy - 70,
+        w: 24,
+        h: 140,
+        lightX: cx + hallHalfW - 114,
+        lightY: cy - 58,
+        lw: 84,
+        lh: 116,
+      },
+    ];
+    for (const wf of windowFrames) {
+      // Soft cool daylight shaft spilled onto the golden marble floor
+      gfx.fillStyle(0x7dd3fc, 0.14);
+      gfx.fillRect(wf.lightX, wf.lightY, wf.lw, wf.lh);
+      // Window frame & sky glass
+      gfx.fillStyle(0x0ea5e9, 0.82);
+      gfx.fillRect(wf.x, wf.y, wf.w, wf.h);
+      gfx.lineStyle(3, 0xfacc15, 0.95);
+      gfx.strokeRect(wf.x, wf.y, wf.w, wf.h);
+      // Mullion crossbars
+      gfx.lineStyle(2, 0xfef08a, 0.8);
+      if (wf.w > wf.h) {
+        gfx.lineBetween(wf.x + wf.w * 0.33, wf.y, wf.x + wf.w * 0.33, wf.y + wf.h);
+        gfx.lineBetween(wf.x + wf.w * 0.66, wf.y, wf.x + wf.w * 0.66, wf.y + wf.h);
+      } else {
+        gfx.lineBetween(wf.x, wf.y + wf.h * 0.33, wf.x + wf.w, wf.y + wf.h * 0.33);
+        gfx.lineBetween(wf.x, wf.y + wf.h * 0.66, wf.x + wf.w, wf.y + wf.h * 0.66);
+      }
+    }
+  }
+
+  // Central Crossroads cobbled muster circle & pixel directional signpost
+  if (!bp.isRussianCity && !bp.isTikTokSuburb && !bp.isParadeGround && !bp.isGoldenHall) {
+    gfx.fillStyle(0x6e5d3e, 0.26);
+    gfx.fillCircle(cx, cy, 170);
+    gfx.lineStyle(3, 0x8c7853, 0.32);
+    gfx.strokeCircle(cx, cy, 166);
+  }
 
   // Subtle tactical earthwork circles under each Rally Flag Stronghold
   for (const rf of bp.rallyFlags) {
@@ -1214,6 +1864,9 @@ export function renderStaticTerrainArt(
 
   // 2. Organic Multi-Lobed Rasputitsa Mud Bogs (dark glossy bog clusters with water sheen & reed tufts)
   for (const mud of bp.mudHazards) {
+    if (bp.isGoldenHall && Math.abs(mud.x - cx) < 900 && Math.abs(mud.y - cy) < 700) {
+      continue;
+    }
     // Outer damp earth halo (3 overlapping lobes so it looks natural, never a single bullseye oval!)
     gfx.fillStyle(0x2e2315, 0.48);
     gfx.fillEllipse(mud.x - mud.rx * 0.22, mud.y + mud.ry * 0.1, mud.rx * 1.45, mud.ry * 1.35);
@@ -1302,23 +1955,25 @@ export function renderStaticTerrainArt(
     }
   };
 
-  drawRoadPolyline(bp.ewRoad, 64);
-  drawRoadPolyline(bp.nsRoad, 56);
+  if (!bp.isTikTokSuburb && !bp.isGoldenHall) {
+    drawRoadPolyline(bp.ewRoad, 64);
+    drawRoadPolyline(bp.nsRoad, 56);
 
-  // Wooden Crossroads Fingerpost Sign right near the central junction (non-blocking ground landmark)
-  const signX = cx + 66;
-  const signY = cy - 58;
-  gfx.fillStyle(0x0a0e08, 0.42);
-  gfx.fillEllipse(signX + 2, signY + 2, 22, 8);
-  gfx.fillStyle(0x451a03, 1);
-  gfx.fillRect(signX - 3, signY - 30, 6, 32);
-  // Top sign plank pointing NW ("SUNFLOWERS") & bottom plank pointing NE ("RIVER FORD")
-  gfx.fillStyle(0xd97706, 1);
-  gfx.fillRect(signX - 24, signY - 28, 24, 7);
-  gfx.fillStyle(0x0284c7, 1);
-  gfx.fillRect(signX + 1, signY - 20, 24, 7);
-  gfx.fillStyle(0xfacc15, 1);
-  gfx.fillRect(signX - 22, signY - 26, 18, 3);
+    // Wooden Crossroads Fingerpost Sign right near the central junction (non-blocking ground landmark)
+    const signX = cx + 66;
+    const signY = cy - 58;
+    gfx.fillStyle(0x0a0e08, 0.42);
+    gfx.fillEllipse(signX + 2, signY + 2, 22, 8);
+    gfx.fillStyle(0x451a03, 1);
+    gfx.fillRect(signX - 3, signY - 30, 6, 32);
+    // Top sign plank pointing NW ("SUNFLOWERS") & bottom plank pointing NE ("RIVER FORD")
+    gfx.fillStyle(0xd97706, 1);
+    gfx.fillRect(signX - 24, signY - 28, 24, 7);
+    gfx.fillStyle(0x0284c7, 1);
+    gfx.fillRect(signX + 1, signY - 20, 24, 7);
+    gfx.fillStyle(0xfacc15, 1);
+    gfx.fillRect(signX - 22, signY - 26, 18, 3);
+  }
 
   // 4. Siverskyi River Creek Channel (Northeast Quadrant)
   // Muddy/reedy riverbanks
@@ -1507,6 +2162,38 @@ export function renderAnimatedTerrainOverlays(
         const by = m.y + Math.sin(b * 1.9 + m.id) * (m.ry * 0.32);
         waterGfx.fillCircle(bx, by, 2 + bPhase * 3);
       }
+    }
+  }
+
+  // 3. Eerie Drifting Twilight Mist Wisps & Firefly Motes across Haunted Birchwood Hollow (Mission 6)
+  if (bp.isBirchForest) {
+    const viewW = maxX - minX;
+    const viewH = maxY - minY;
+    for (let i = 0; i < 14; i++) {
+      const mx = minX + ((i * 277 + timeSurvived * (16 + (i % 4) * 5)) % Math.max(1, viewW));
+      const my =
+        minY +
+        ((i * 193 + Math.sin(timeSurvived * 0.65 + i * 1.3) * 34 + viewH) % Math.max(1, viewH));
+      const pulse = 0.08 + Math.sin(timeSurvived * 1.4 + i) * 0.035;
+      waterGfx.fillStyle(i % 3 === 0 ? 0x5eead4 : 0x4ade80, pulse);
+      waterGfx.fillEllipse(mx, my, 128 + (i % 3) * 38, 30 + (i % 2) * 14);
+      // Tiny glowing twilight forest firefly mote
+      waterGfx.fillStyle(0xbbf7d0, 0.45 + Math.sin(timeSurvived * 4 + i * 2.1) * 0.3);
+      waterGfx.fillCircle(mx + Math.cos(timeSurvived + i) * 26, my - 12, 2.2);
+    }
+  }
+
+  // 4. Drifting Ruined City Ash & Glowing Imperial Embers (Mission 7)
+  if (bp.isRussianCity) {
+    const viewW = maxX - minX;
+    const viewH = maxY - minY;
+    for (let i = 0; i < 16; i++) {
+      const ex = minX + ((i * 233 + timeSurvived * (24 + (i % 5) * 7)) % Math.max(1, viewW));
+      const ey =
+        minY + ((i * 181 - timeSurvived * (14 + (i % 3) * 6) + viewH * 10) % Math.max(1, viewH));
+      const glow = 0.35 + Math.sin(timeSurvived * 5 + i * 1.7) * 0.25;
+      waterGfx.fillStyle(i % 3 === 0 ? 0xfacc15 : 0xff5400, glow);
+      waterGfx.fillCircle(ex, ey, i % 4 === 0 ? 2.6 : 1.8);
     }
   }
 }

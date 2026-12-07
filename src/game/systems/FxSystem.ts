@@ -1013,6 +1013,16 @@ export class FxSystem {
     const t = this.floaters.find((f) => !f.visible);
     if (!t) return;
 
+    const charW = (isCrit ? 15 : 12) * scale * 0.85;
+    const halfW = Math.ceil((text.length * charW) / 2) + 18;
+    const view = this.scene.cameras.main.worldView;
+    let spawnX = x;
+    if (view && view.width > halfW * 2 + 24) {
+      const minX = view.x + halfW;
+      const maxX = view.right - halfW;
+      spawnX = Math.max(minX, Math.min(maxX, x));
+    }
+
     const minDx = isCrit || text.length > 12 ? 175 : 84;
     const stepY = isCrit || text.length > 12 ? 26 : 22;
     let spawnY = y;
@@ -1022,7 +1032,7 @@ export class FxSystem {
         if (!other.visible || other === t) continue;
         const otherMinDx = other.text.length > 12 ? 175 : 84;
         if (
-          Math.abs(other.x - x) < Math.max(minDx, otherMinDx) &&
+          Math.abs(other.x - spawnX) < Math.max(minDx, otherMinDx) &&
           Math.abs(other.y - spawnY) < stepY
         ) {
           crowded = true;
@@ -1035,7 +1045,7 @@ export class FxSystem {
 
     t.setText(text)
       .setColor(color)
-      .setPosition(Math.round(x), Math.round(spawnY))
+      .setPosition(Math.round(spawnX), Math.round(spawnY))
       .setVisible(true)
       .setActive(true)
       .setAlpha(1)

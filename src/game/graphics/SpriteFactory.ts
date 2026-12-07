@@ -626,6 +626,513 @@ function buildRuinPropTexture(): HTMLCanvasElement {
   return c;
 }
 
+/**
+ * Animated Haunted Birch Maze Tree (`maze_tree` / `maze_tree_dmg`, 108x136)
+ * Conjured by Baba Yaga to form a solid destructible labyrinth around Pavel!
+ */
+function buildLivingMazeTreeTexture(damaged: boolean): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(108, 136);
+  const pen = new PixelPen(ctx, 2);
+  // Ground root shadow & eerie emerald summoning sigil glow
+  pen.ellipse(27, 62, 23, 6, "rgba(10, 14, 8, 0.62)", null);
+  pen.ellipse(27, 61, 18, 4, "rgba(74, 222, 128, 0.36)", null);
+
+  // Gnarled grasping roots & red-spotted Amanita toadstools at base
+  pen.rect(10, 56, 9, 5, INK);
+  pen.rect(11, 57, 7, 3, "#5c3a21");
+  pen.rect(35, 56, 9, 5, INK);
+  pen.rect(36, 57, 7, 3, "#5c3a21");
+  pen.rect(20, 58, 14, 5, INK);
+  pen.rect(21, 59, 12, 3, "#78350f");
+  // Red Amanita toadstool cluster on left root
+  pen.ellipse(13, 55, 4, 2, "#dc2626", INK);
+  pen.px(12, 55, "#ffffff");
+  pen.px(14, 55, "#ffffff");
+
+  // Thick pale-barked Russian birch trunk with cylindrical shading & dark lenticel fissures
+  pen.rect(16, 27, 22, 32, INK);
+  pen.rect(17, 28, 20, 30, "#cbd5e1");
+  pen.rect(17, 28, 7, 30, "#f8fafc");
+  pen.rect(24, 28, 6, 30, "#e2e8f0");
+  pen.rect(32, 28, 5, 30, "#64748b");
+  // Birch charcoal bark stripes
+  pen.rect(18, 32, 6, 2, "#1e293b");
+  pen.rect(29, 34, 6, 2, "#1e293b");
+  pen.rect(18, 50, 7, 2, "#1e293b");
+  pen.rect(28, 53, 6, 2, "#1e293b");
+
+  // Menacing gnarled grasping birch limbs with clawed twigs on both flanks
+  pen.rect(6, 34, 11, 5, INK);
+  pen.rect(7, 35, 9, 3, "#e2e8f0");
+  pen.rect(4, 29, 5, 6, INK);
+  pen.rect(5, 30, 3, 4, "#f8fafc");
+  pen.rect(37, 33, 11, 5, INK);
+  pen.rect(38, 34, 9, 3, "#94a3b8");
+  pen.rect(45, 28, 5, 6, INK);
+  pen.rect(46, 29, 3, 4, "#cbd5e1");
+
+  // Glowing crimson "Z" witch-rune carved into the birch forehead above the eyes!
+  pen.rect(25, 31, 5, 1, "#dc2626");
+  pen.px(28, 32, "#ef4444");
+  pen.px(27, 33, "#ef4444");
+  pen.px(26, 34, "#ef4444");
+  pen.rect(25, 35, 5, 1, "#dc2626");
+
+  // Sinister carved witch-eyes & snarling hollow trunk mouth
+  pen.rect(19, 38, 7, 5, INK);
+  pen.rect(20, 39, 5, 3, "#052e16");
+  pen.rect(22, 40, 2, 2, damaged ? "#facc15" : "#4ade80");
+  pen.px(23, 40, "#ffffff");
+  pen.rect(28, 38, 7, 5, INK);
+  pen.rect(29, 39, 5, 3, "#052e16");
+  pen.rect(30, 40, 2, 2, damaged ? "#facc15" : "#4ade80");
+  pen.px(31, 40, "#ffffff");
+  // Jagged bark mouth with wooden fangs
+  pen.rect(20, 45, 14, 6, INK);
+  pen.rect(21, 46, 12, 4, "#090d08");
+  pen.rect(22, 46, 2, 2, "#f8fafc");
+  pen.rect(26, 48, 2, 2, "#f8fafc");
+  pen.rect(30, 46, 2, 2, "#f8fafc");
+
+  // Haunted twilight evergreen/teal birch canopy with hanging golden catkins
+  pen.ellipse(27, 21, 23, 14, "#052e16", INK);
+  pen.ellipse(15, 24, 12, 9, "#14532d", INK);
+  pen.ellipse(39, 24, 12, 9, "#14532d", INK);
+  pen.ellipse(27, 16, 18, 10, "#15803d", INK);
+  pen.ellipse(25, 13, 12, 6, "#22c55e", null);
+  pen.ellipse(24, 11, 7, 3, "#4ade80", null);
+  // Hanging golden birch catkins & glowing firefly motes
+  pen.rect(10, 27, 2, 4, "#eab308");
+  pen.rect(42, 27, 2, 4, "#eab308");
+  pen.px(18, 14, "#86efac");
+  pen.px(34, 16, "#4ade80");
+  pen.px(27, 9, "#dcfce7");
+
+  if (damaged) {
+    // Lumberjack axe-chop gashes & glowing orange-emerald witch-sap splinters (<50% HP)
+    pen.rect(17, 43, 19, 3, INK);
+    pen.rect(18, 44, 17, 1, "#ff5400");
+    pen.rect(22, 52, 12, 3, INK);
+    pen.rect(23, 53, 10, 1, "#facc15");
+    pen.ellipse(36, 21, 4, 4, "#ff5400", INK);
+    pen.rect(35, 20, 3, 2, "#fef08a");
+  }
+  return c;
+}
+
+/**
+ * Tall Haunted Russian Birch Tree Prop (`birch_tree`, 112x148)
+ * Scenic pale-barked birch trees populating Mission 6's Haunted Birchwood Hollow.
+ */
+function buildBirchPropTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(112, 148);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(28, 68, 22, 6, "rgba(10, 14, 8, 0.52)", null);
+  pen.ellipse(28, 67, 15, 3, "rgba(45, 212, 191, 0.18)", null);
+
+  // Mossy root base & twin Amanita mushrooms
+  pen.rect(19, 64, 18, 5, INK);
+  pen.rect(20, 65, 16, 3, "#14532d");
+  pen.ellipse(19, 65, 3, 2, "#dc2626", INK);
+  pen.px(19, 65, "#ffffff");
+
+  // Slender white-and-charcoal Russian birch trunk + graceful side boughs
+  pen.rect(22, 30, 12, 36, INK);
+  pen.rect(23, 31, 10, 34, "#e2e8f0");
+  pen.rect(23, 31, 4, 34, "#ffffff");
+  pen.rect(30, 31, 3, 34, "#94a3b8");
+  // Side birch branches reaching into canopy
+  pen.rect(14, 37, 9, 4, INK);
+  pen.rect(15, 38, 7, 2, "#f1f5f9");
+  pen.rect(33, 35, 9, 4, INK);
+  pen.rect(34, 36, 7, 2, "#cbd5e1");
+  // Iconic horizontal birch bark lenticels
+  pen.rect(24, 36, 5, 2, "#1e293b");
+  pen.rect(27, 43, 5, 2, "#1e293b");
+  pen.rect(23, 50, 5, 2, "#1e293b");
+  pen.rect(26, 58, 6, 2, "#1e293b");
+
+  // Layered twilight sage/emerald birch foliage crown with drooping catkins
+  pen.ellipse(28, 23, 22, 14, "#0f3d2e", INK);
+  pen.ellipse(16, 26, 12, 9, "#115e59", INK);
+  pen.ellipse(40, 26, 12, 9, "#115e59", INK);
+  pen.ellipse(28, 17, 17, 10, "#15803d", INK);
+  pen.ellipse(25, 13, 11, 6, "#22c55e", null);
+  pen.ellipse(24, 11, 6, 3, "#4ade80", null);
+  // Drooping golden-green birch catkins
+  pen.rect(11, 31, 2, 4, "#84cc16");
+  pen.rect(43, 31, 2, 4, "#84cc16");
+  pen.px(19, 16, "#bbf7d0");
+  pen.px(35, 15, "#86efac");
+  return c;
+}
+
+/**
+ * Cursed Emerald-Violet Pestle Hex Bolt (`hex_bolt`, 36x20)
+ * Fired in fast rotating spreads by Stage 1 Baba Yaga.
+ */
+function buildHexBoltTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(36, 20);
+  const pen = new PixelPen(ctx, 2);
+  // Crackling violet-magenta hex comet tail
+  pen.ellipse(4, 5, 4, 2, "#581c87", null);
+  pen.ellipse(7, 5, 5, 3, "#7e22ce", null);
+  pen.ellipse(10, 5, 5, 3, "#c084fc", null);
+  // Glowing emerald rune-skull orb core
+  pen.ellipse(13, 5, 4, 4, "#14532d", INK);
+  pen.ellipse(14, 5, 3, 3, "#4ade80", null);
+  pen.rect(14, 4, 2, 2, "#ffffff");
+  return c;
+}
+
+/**
+ * Ornate Imperial Bullet-Hell Orb (`imperial_orb`, 28x28) — Royal Fan & Absolute Autocracy shots
+ */
+function buildImperialOrbTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(28, 28);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(7, 7, 6, 6, "#eab308", INK);
+  pen.ellipse(7, 7, 4, 4, "#fef08a", null);
+  pen.rect(6, 5, 2, 2, "#ffffff");
+  return c;
+}
+
+/**
+ * Gilded Fabergé Cluster Bomb Egg (`faberge_egg`, 36x42)
+ */
+function buildFabergeEggTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(36, 42);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(9, 11, 7, 9, "#b91c1c", INK);
+  pen.ellipse(8, 10, 5, 7, "#ef4444", null);
+  // Gold filigree bands & sparkling gem studs
+  pen.rect(3, 10, 12, 2, "#facc15");
+  pen.rect(8, 3, 2, 16, "#facc15");
+  pen.rect(8, 10, 2, 2, "#fef08a");
+  pen.px(5, 7, "#38bdf8");
+  pen.px(12, 7, "#38bdf8");
+  pen.px(5, 14, "#fef08a");
+  pen.px(12, 14, "#fef08a");
+  // Mini golden imperial crown topper
+  pen.rect(6, 1, 6, 2, "#eab308");
+  return c;
+}
+
+/**
+ * Glowing Sunflower Seed Counterplay Pickup (`sunflower_seed`, 36x36)
+ * Charges General Pavel's Odporový štít (Resistance Shield) & grants bonus XP!
+ */
+function buildSunflowerSeedTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(36, 36);
+  const pen = new PixelPen(ctx, 2);
+  // Radiant golden-blue shield aura behind seed
+  pen.ellipse(9, 9, 8, 8, "rgba(250, 204, 21, 0.34)", null);
+  // Small glowing sunflower blossom + striped black-and-white seed hull
+  pen.ellipse(9, 9, 6, 6, "#facc15", INK);
+  pen.ellipse(9, 9, 4, 5, "#18181b", INK);
+  pen.rect(8, 5, 1, 8, "#f8fafc");
+  pen.rect(10, 6, 1, 6, "#cbd5e1");
+  pen.px(9, 4, "#fef08a");
+  pen.px(4, 9, "#38bdf8");
+  pen.px(14, 9, "#38bdf8");
+  return c;
+}
+
+/**
+ * Destructible Potemkin Village Facade Barricade (`potemkin_barricade` / `potemkin_barricade_dmg`, 112x104)
+ * Fake painted pastel Russian palace facade propped up by wooden timbers!
+ */
+function buildPotemkinBarricadeTexture(damaged: boolean): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(112, 104);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(28, 46, 24, 5, "rgba(10, 14, 8, 0.55)", null);
+
+  // Wooden support struts peeking out behind the fake cardboard/plywood palace wall
+  pen.rect(6, 32, 6, 14, INK);
+  pen.rect(7, 33, 4, 12, "#92400e");
+  pen.rect(44, 32, 6, 14, INK);
+  pen.rect(45, 33, 4, 12, "#92400e");
+
+  // Painted turquoise-and-white Winter Palace facade (Potemkin Village!)
+  pen.rect(9, 15, 38, 31, INK);
+  pen.rect(10, 16, 36, 29, "#0d9488");
+  pen.rect(10, 16, 36, 5, "#f8fafc"); // cornice
+  pen.rect(10, 40, 36, 5, "#cbd5e1"); // plinth
+  // Classical white columns
+  for (const cx of [13, 22, 31, 40]) {
+    pen.rect(cx, 21, 3, 19, "#f8fafc");
+    pen.rect(cx + 2, 21, 1, 19, "#94a3b8");
+  }
+  // Painted fake golden windows & pediment triangle
+  pen.rect(17, 24, 4, 7, "#0f172a");
+  pen.rect(18, 25, 2, 5, "#facc15");
+  pen.rect(26, 24, 4, 7, "#0f172a");
+  pen.rect(27, 25, 2, 5, "#facc15");
+  pen.rect(35, 24, 4, 7, "#0f172a");
+  pen.rect(36, 25, 2, 5, "#facc15");
+  // Pediment roof + tiny fake gold spire
+  pen.rect(14, 11, 28, 5, INK);
+  pen.rect(15, 12, 26, 3, "#eab308");
+  pen.rect(22, 8, 12, 4, "#facc15");
+  pen.rect(27, 4, 2, 5, "#fef08a");
+
+  if (damaged) {
+    // Cracked plywood planks revealing hollow wooden frame & sparks
+    pen.rect(15, 22, 24, 4, INK);
+    pen.rect(16, 23, 22, 2, "#78350f");
+    pen.rect(24, 30, 16, 5, INK);
+    pen.rect(25, 31, 14, 3, "#ff5400");
+    pen.px(29, 32, "#fef08a");
+  }
+  return c;
+}
+
+/**
+ * Giant Mechanical Imperial Monument Obstacle (`mech_monument`, 104x136)
+ * Dropped from the sky during Phase 3 "Absolutní samoděržaví"!
+ */
+function buildMechMonumentTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(104, 136);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(26, 61, 22, 6, "rgba(10, 14, 8, 0.62)", null);
+
+  // Heavy cracked granite imperial pedestal with glowing crimson warning bands
+  pen.rect(8, 44, 36, 17, INK);
+  pen.rect(9, 45, 34, 15, "#475569");
+  pen.rect(9, 45, 12, 15, "#64748b");
+  pen.rect(10, 48, 32, 3, "#eab308");
+  pen.rect(12, 53, 28, 4, "#1e293b");
+  pen.rect(15, 54, 22, 2, "#ef4444"); // glowing danger strip
+
+  // Towering mechanical bronze imperial obelisk / robotic statue bust
+  pen.rect(14, 15, 24, 30, INK);
+  pen.rect(15, 16, 22, 28, "#78350f");
+  pen.rect(15, 16, 8, 28, "#b45309");
+  pen.rect(29, 16, 8, 28, "#451a03");
+  // Gilded double-eagle breastplate & glowing red mechanical eyes
+  pen.rect(19, 24, 14, 11, "#eab308");
+  pen.rect(21, 26, 10, 7, "#92400e");
+  pen.rect(20, 19, 4, 3, "#ef4444");
+  pen.rect(28, 19, 4, 3, "#ef4444");
+  pen.px(21, 20, "#fef08a");
+  pen.px(29, 20, "#fef08a");
+  // Imperial crown finial atop the monument
+  pen.rect(18, 7, 16, 9, INK);
+  pen.rect(19, 8, 14, 7, "#facc15");
+  pen.rect(24, 3, 4, 6, "#fef08a");
+  return c;
+}
+
+/**
+ * Shattered Neoclassical Russian City Ruin Prop (`city_ruin`, 148x148)
+ */
+function buildCityRuinPropTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(148, 148);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(37, 65, 31, 7, "rgba(10, 14, 8, 0.52)", null);
+
+  // Shattered neoclassical ochre-and-brick Russian palace wall with broken columns
+  pen.rect(9, 22, 56, 42, INK);
+  pen.rect(10, 23, 54, 40, "#a16207");
+  pen.rect(10, 23, 22, 40, "#ca8a04");
+  pen.rect(10, 56, 54, 7, "#475569"); // stone foundation
+  // Crumbled corner cutout exposing charred red brick
+  pen.rect(42, 18, 22, 14, "#0f172a");
+  pen.rect(44, 24, 18, 12, "#9a3412");
+  pen.rect(46, 26, 5, 3, "#c2410c");
+  pen.rect(54, 29, 5, 3, "#c2410c");
+  // Broken white classical portico columns
+  for (const cx of [14, 26, 38]) {
+    pen.rect(cx, 25, 5, 31, "#e2e8f0");
+    pen.rect(cx + 3, 25, 2, 31, "#94a3b8");
+  }
+  // Blown-out dark arched windows & fallen stone rubble at base
+  pen.rect(19, 34, 6, 13, INK);
+  pen.rect(20, 35, 4, 11, "#090d08");
+  pen.rect(31, 34, 6, 13, INK);
+  pen.rect(32, 35, 4, 11, "#090d08");
+  pen.rect(46, 38, 12, 16, INK);
+  pen.rect(47, 39, 10, 14, "#090d08");
+  // Rubble chunks
+  pen.ellipse(16, 64, 6, 3, "#64748b", INK);
+  pen.ellipse(54, 64, 7, 3, "#475569", INK);
+  pen.ellipse(36, 65, 5, 2, "#94a3b8", INK);
+  return c;
+}
+
+/**
+ * Allied Ukrainian Cyber-Tractor (`cyber_tractor`, 144x108)
+ * Drives along the arena edge every 25-30s and fires a tow-cable hook to slow Catherine!
+ */
+function buildCyberTractorTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(144, 108);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(36, 48, 30, 6, "rgba(10, 14, 8, 0.5)", null);
+
+  // Oversized glowing cyan-rimmed heavy cyber tires
+  pen.ellipse(21, 38, 12, 12, "#0f172a", INK);
+  pen.ellipse(21, 38, 7, 7, "#facc15", INK);
+  pen.ellipse(21, 38, 3, 3, "#00f5d4", null);
+  pen.ellipse(52, 42, 8, 8, "#0f172a", INK);
+  pen.ellipse(52, 42, 4, 4, "#facc15", INK);
+  pen.ellipse(52, 42, 2, 2, "#00f5d4", null);
+
+  // Armored Ukrainian blue-and-yellow cyber chassis + neon cyan trim
+  pen.rect(14, 21, 44, 15, INK);
+  pen.rect(15, 22, 42, 6, "#0284c7");
+  pen.rect(15, 22, 42, 2, "#38bdf8");
+  pen.rect(15, 28, 42, 4, "#facc15");
+  pen.rect(15, 32, 42, 3, "#1e293b");
+  pen.rect(17, 33, 36, 1, "#00f5d4");
+
+  // Armored cyber cab with glowing blue-cyan visor & gold roof bar
+  pen.rect(14, 7, 22, 15, INK);
+  pen.rect(15, 8, 20, 13, "#0369a1");
+  pen.rect(17, 10, 16, 8, "#00f5d4");
+  pen.rect(18, 11, 6, 3, "#e0f2fe");
+  pen.rect(12, 5, 26, 4, INK);
+  pen.rect(13, 6, 24, 2, "#facc15");
+
+  // Rear electromagnetic tow-winch launcher + bright LED headlights
+  pen.rect(5, 24, 10, 11, INK);
+  pen.rect(6, 25, 8, 9, "#334155");
+  pen.rect(4, 27, 4, 5, "#00f5d4");
+  pen.rect(56, 24, 4, 4, "#fef08a");
+  pen.rect(40, 10, 4, 12, "#475569");
+  pen.rect(40, 8, 4, 3, "#00f5d4");
+  return c;
+}
+
+/**
+ * Abandoned Suburban Concrete Panelák Apartment Block (`panelak`, 160x156)
+ */
+function buildPanelakPropTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(160, 156);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(40, 71, 34, 7, "rgba(10, 14, 8, 0.55)", null);
+
+  // Grimy grey prefabricated Soviet concrete slab facade
+  pen.rect(8, 12, 64, 58, INK);
+  pen.rect(9, 13, 62, 56, "#64748b");
+  pen.rect(9, 13, 24, 56, "#94a3b8");
+  pen.rect(9, 13, 62, 5, "#475569"); // roof parapet
+  // Panel joint seams
+  for (let y = 26; y <= 62; y += 12) {
+    pen.rect(9, y, 62, 1, "#334155");
+  }
+  for (let x = 24; x <= 56; x += 16) {
+    pen.rect(x, 18, 1, 51, "#475569");
+  }
+  // Empty dark & broken apartment windows + rusty balconies
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      const wx = 12 + col * 15;
+      const wy = 19 + row * 12;
+      pen.rect(wx, wy, 9, 8, INK);
+      pen.rect(wx + 1, wy + 1, 7, 6, row === 1 && col === 2 ? "#1e293b" : "#090d08");
+      if ((row + col) % 3 === 0) {
+        // Broken glass shard glint
+        pen.px(wx + 2, wy + 2, "#38bdf8");
+        pen.px(wx + 6, wy + 5, "#94a3b8");
+      }
+      if (row === 2 && (col === 1 || col === 3)) {
+        pen.rect(wx - 1, wy + 6, 11, 3, "#475569");
+      }
+    }
+  }
+  // Roof rusted TV antenna & abandoned doorway
+  pen.rect(52, 4, 2, 9, "#334155");
+  pen.rect(48, 6, 10, 1, "#94a3b8");
+  pen.rect(34, 56, 12, 13, INK);
+  pen.rect(35, 57, 10, 11, "#1e293b");
+  return c;
+}
+
+/**
+ * Decorative Suburban Traffic Light (`traffic_light`, 68x124) — Kadyrov's Arch-Nemesis!
+ */
+function buildTrafficLightPropTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(68, 124);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(17, 56, 12, 4, "rgba(10, 14, 8, 0.5)", null);
+  // Concrete base & tall steel mast
+  pen.rect(12, 50, 10, 6, INK);
+  pen.rect(13, 51, 8, 4, "#94a3b8");
+  pen.rect(15, 16, 4, 35, INK);
+  pen.rect(16, 17, 2, 33, "#cbd5e1");
+  // Traffic light housing box with glowing Red, Yellow, Green lamps!
+  pen.rect(11, 6, 12, 26, INK);
+  pen.rect(12, 7, 10, 24, "#1e293b");
+  pen.ellipse(17, 11, 3, 3, "#ef4444", INK);
+  pen.px(16, 10, "#fca5a5");
+  pen.ellipse(17, 19, 3, 3, "#facc15", INK);
+  pen.px(16, 18, "#fef08a");
+  pen.ellipse(17, 27, 3, 3, "#22c55e", INK);
+  pen.px(16, 26, "#bbf7d0");
+  // Visor hoods
+  pen.rect(12, 8, 10, 1, "#09090b");
+  pen.rect(12, 16, 10, 1, "#09090b");
+  pen.rect(12, 24, 10, 1, "#09090b");
+  return c;
+}
+
+/**
+ * Harmless Suburban Street Sign & Broken Street Lamp (`street_sign`, 76x112)
+ */
+function buildStreetSignPropTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(76, 112);
+  const pen = new PixelPen(ctx, 2);
+  pen.ellipse(19, 50, 12, 4, "rgba(10, 14, 8, 0.45)", null);
+  // Bent steel post
+  pen.rect(17, 20, 4, 30, INK);
+  pen.rect(18, 21, 2, 28, "#cbd5e1");
+  // Harmless blue-and-white pedestrian crossing sign
+  pen.rect(10, 7, 18, 16, INK);
+  pen.rect(11, 8, 16, 14, "#1d4ed8");
+  pen.rect(12, 9, 14, 12, "#f8fafc");
+  pen.rect(13, 10, 12, 10, "#2563eb");
+  // Tiny pedestrian stick-figure triangle
+  pen.rect(17, 12, 4, 6, "#ffffff");
+  pen.rect(15, 17, 8, 2, "#ffffff");
+  // Small red warning sign bolted underneath
+  pen.rect(13, 25, 12, 8, INK);
+  pen.rect(14, 26, 10, 6, "#dc2626");
+  pen.rect(16, 28, 6, 2, "#ffffff");
+  return c;
+}
+
+/**
+ * Phase 3 Zlatá Panika Luxury Bribe Projectiles: Rolex Watch, Golden Pistol, iPhone Pro Max
+ */
+function buildLuxuryBribeTexture(kind: "rolex" | "gold_pistol" | "iphone"): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(32, 32);
+  const pen = new PixelPen(ctx, 2);
+  if (kind === "rolex") {
+    pen.rect(6, 2, 4, 12, "#eab308");
+    pen.ellipse(8, 8, 5, 5, "#facc15", INK);
+    pen.ellipse(8, 8, 3, 3, "#15803d", null); // iconic emerald Rolex dial
+    pen.rect(8, 6, 1, 3, "#fef08a");
+    pen.rect(8, 8, 2, 1, "#ffffff");
+  } else if (kind === "gold_pistol") {
+    pen.rect(2, 5, 12, 4, INK);
+    pen.rect(3, 6, 10, 2, "#facc15");
+    pen.rect(4, 6, 6, 1, "#fef9c3");
+    pen.rect(3, 8, 4, 6, INK);
+    pen.rect(4, 9, 2, 4, "#b45309");
+    pen.px(13, 6, "#fef08a");
+  } else {
+    // Titanium-gold iPhone Pro Max with glowing screen & 3 camera lenses
+    pen.rect(4, 2, 8, 12, INK);
+    pen.rect(5, 3, 6, 10, "#facc15");
+    pen.rect(6, 4, 4, 8, "#38bdf8");
+    pen.px(6, 4, "#0f172a");
+    pen.px(8, 4, "#0f172a");
+    pen.px(7, 5, "#0f172a");
+    pen.rect(6, 7, 4, 4, "#e0f2fe");
+  }
+  return c;
+}
+
 export function installUpgradedGraphics(scene: Phaser.Scene) {
   const tex = scene.textures;
   // Scene restarts reuse Phaser's global TextureManager — never re-bake over already-upgraded textures!
@@ -669,6 +1176,20 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerEnemy("mech", true);
   registerEnemy("volokov", true);
   registerEnemy("volokov_foot", false);
+  registerEnemy("sapling", false);
+  registerEnemy("babayaga", true);
+  registerEnemy("babayaga_hut", true);
+  registerEnemy("cossack", false);
+  registerEnemy("matryoshka", false);
+  registerEnemy("matryoshka_mini", false);
+  registerEnemy("catherine", true);
+  registerEnemy("kadyrov", true);
+  registerEnemy("kadyrov_cybertruck", true);
+  registerEnemy("balloon_tank", true);
+  registerEnemy("balloon_tank_surrender", false);
+  registerEnemy("vladimir", true);
+  registerEnemy("vladimir_bear", true);
+  registerEnemy("vladimir_bunker", true);
 
   // Conscript K9 Recon Hound (Caricature Big-Head Shepherd builder)
   const k9f0 = buildK9DirectionalPair(0);
@@ -690,6 +1211,21 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerCanvas(tex, "keg", buildPilsnerKegTexture());
   registerCanvas(tex, "bullet", buildBulletTracerTexture());
   registerCanvas(tex, "shuriken", buildShurikenTexture());
+  registerCanvas(tex, "hex_bolt", buildHexBoltTexture());
+  registerCanvas(tex, "imperial_orb", buildImperialOrbTexture());
+  registerCanvas(tex, "faberge_egg", buildFabergeEggTexture());
+  registerCanvas(tex, "sunflower_seed", buildSunflowerSeedTexture());
+  registerCanvas(tex, "potemkin_barricade", buildPotemkinBarricadeTexture(false));
+  registerCanvas(tex, "potemkin_barricade_dmg", buildPotemkinBarricadeTexture(true));
+  registerCanvas(tex, "mech_monument", buildMechMonumentTexture());
+  registerCanvas(tex, "city_ruin", buildCityRuinPropTexture());
+  registerCanvas(tex, "panelak", buildPanelakPropTexture());
+  registerCanvas(tex, "traffic_light", buildTrafficLightPropTexture());
+  registerCanvas(tex, "street_sign", buildStreetSignPropTexture());
+  registerCanvas(tex, "luxury_rolex", buildLuxuryBribeTexture("rolex"));
+  registerCanvas(tex, "luxury_pistol", buildLuxuryBribeTexture("gold_pistol"));
+  registerCanvas(tex, "luxury_iphone", buildLuxuryBribeTexture("iphone"));
+  registerCanvas(tex, "cyber_tractor", buildCyberTractorTexture());
   registerCanvas(tex, "shell", buildArtilleryShellTexture());
   registerCanvas(tex, "rocket", buildMlrsRocketTexture());
   registerCanvas(tex, "drone", buildFpvDroneTexture());
@@ -697,7 +1233,399 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerCanvas(tex, "moto", buildMotoProjectileTexture());
   registerCanvas(tex, "shiba", buildNafoShibaTexture());
   registerCanvas(tex, "tree", buildTreePropTexture());
+  registerCanvas(tex, "birch_tree", buildBirchPropTexture());
+  registerCanvas(tex, "maze_tree", buildLivingMazeTreeTexture(false));
+  registerCanvas(tex, "maze_tree_dmg", buildLivingMazeTreeTexture(true));
   registerCanvas(tex, "flowers", buildFlowersPropTexture());
   registerCanvas(tex, "church", buildChurchPropTexture());
   registerCanvas(tex, "ruin", buildRuinPropTexture());
+  registerCanvas(tex, "fake_bubble", buildFakeBubbleTexture());
+  registerCanvas(tex, "golden_chest", buildGoldenChestTexture(false));
+  registerCanvas(tex, "golden_chest_open", buildGoldenChestTexture(true));
+  registerCanvas(tex, "ghost_jet", buildGhostJetTexture());
+  registerCanvas(tex, "ghost_trident", buildGhostTridentTexture());
+}
+
+/**
+ * Translucent Spectral Blue-and-Gold MiG-29 Fighter Jet ("Ghost of Kyiv", 160x132, nose pointing +X)
+ */
+function buildGhostJetTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(160, 132);
+  const pen = new PixelPen(ctx, 2);
+  const cy = 33;
+
+  // Ethereal outer blue-gold spectral glow halo
+  pen.ellipse(42, cy, 34, 24, "rgba(56, 189, 248, 0.14)", null);
+  pen.ellipse(48, cy, 24, 15, "rgba(255, 214, 10, 0.12)", null);
+
+  // Twin supersonic afterburner plumes (left/rear side at x < 16)
+  for (const ey of [cy - 5, cy + 5]) {
+    pen.rect(1, ey - 2, 13, 4, "rgba(56, 189, 248, 0.45)");
+    pen.rect(4, ey - 1, 11, 2, "#38bdf8");
+    pen.rect(8, ey - 2, 8, 4, "rgba(255, 214, 10, 0.72)");
+    pen.rect(11, ey - 1, 6, 2, "#ffffff");
+  }
+
+  // Swept delta main wings (MiG-29 Fulcrum planform)
+  for (let i = 0; i < 24; i++) {
+    const span = Math.round((i / 23) * 26);
+    const x = 52 - i;
+    // Outer spectral cyan-blue wing outline + interior
+    pen.rect(x, cy - 5 - span, 2, span + 1, "rgba(14, 165, 233, 0.92)");
+    pen.rect(x, cy + 5, 2, span + 1, "rgba(14, 165, 233, 0.92)");
+    if (span > 2) {
+      // Glowing bright sky-blue upper wing surface
+      pen.rect(x, cy - 4 - span + 2, 2, span - 2, "rgba(56, 189, 248, 0.86)");
+      pen.rect(x, cy + 5, 2, span - 2, "rgba(56, 189, 248, 0.86)");
+    }
+    // Luminous Ukrainian golden leading edge trim
+    pen.rect(x, cy - 5 - span, 2, 2, "#ffd60a");
+    pen.rect(x, cy + 4 + span, 2, 2, "#ffd60a");
+  }
+
+  // Wingtip Mach vapor needles
+  pen.rect(18, cy - 30, 12, 1, "rgba(224, 242, 254, 0.85)");
+  pen.rect(18, cy + 30, 12, 1, "rgba(224, 242, 254, 0.85)");
+
+  // Ukrainian blue-and-gold spectral wing roundels
+  for (const ry of [cy - 17, cy + 17]) {
+    pen.ellipse(36, ry, 4, 4, "#0057b7", "#e0f2fe");
+    pen.ellipse(36, ry, 2, 2, "#ffd60a", null);
+  }
+
+  // Swept horizontal tailplanes (rear stabilizers)
+  for (let i = 0; i < 11; i++) {
+    const tSpan = Math.round((i / 10) * 11);
+    const x = 26 - i;
+    pen.rect(x, cy - 6 - tSpan, 2, tSpan + 1, "rgba(2, 132, 199, 0.95)");
+    pen.rect(x, cy + 6, 2, tSpan + 1, "rgba(2, 132, 199, 0.95)");
+    pen.px(x, cy - 6 - tSpan, "#ffd60a");
+    pen.px(x, cy + 6 + tSpan, "#ffd60a");
+  }
+
+  // Twin engine nacelles & LERX central fuselage spine
+  pen.rect(16, cy - 8, 34, 16, "#0369a1");
+  pen.rect(17, cy - 7, 32, 14, "#0284c7");
+  pen.rect(18, cy - 6, 28, 4, "#38bdf8");
+  pen.rect(18, cy + 2, 28, 4, "#38bdf8");
+  // Twin dark-cyan exhaust nozzles
+  pen.rect(15, cy - 7, 3, 4, "#0f172a");
+  pen.rect(15, cy + 3, 3, 4, "#0f172a");
+  pen.rect(16, cy - 6, 2, 2, "#ffd60a");
+  pen.rect(16, cy + 4, 2, 2, "#ffd60a");
+
+  // Twin vertical tail fins with glowing golden trident stripe
+  pen.rect(18, cy - 9, 11, 2, "#e0f2fe");
+  pen.rect(19, cy - 9, 6, 1, "#ffd60a");
+  pen.rect(18, cy + 7, 11, 2, "#e0f2fe");
+  pen.rect(19, cy + 8, 6, 1, "#ffd60a");
+
+  // Forward fuselage & sleek supersonic nose cone (+X)
+  for (let i = 0; i < 24; i++) {
+    const halfH = Math.max(1, Math.round(6 * (1 - i / 25)));
+    const x = 48 + i;
+    pen.rect(x, cy - halfH, 1, halfH * 2, i < 16 ? "#38bdf8" : "#e0f2fe");
+    if (halfH >= 2) {
+      pen.px(x, cy - halfH, "#7dd3fc");
+      pen.px(x, cy + halfH - 1, "#0284c7");
+    }
+  }
+  // Golden nose stripe & supersonic pitot needle
+  pen.rect(64, cy - 2, 3, 4, "#ffd60a");
+  pen.rect(72, cy, 6, 1, "#ffffff");
+
+  // Glowing golden-cyan bubble cockpit canopy (pilot unseen!)
+  pen.ellipse(53, cy, 7, 3, "#0c4a6e", "#e0f2fe");
+  pen.ellipse(54, cy, 5, 2, "#ffd60a", null);
+  pen.rect(52, cy - 1, 5, 1, "#ffffff");
+
+  // Dorsal spine specular highlight
+  pen.rect(24, cy - 1, 22, 2, "#bae6fd");
+  pen.rect(30, cy, 12, 1, "#ffffff");
+
+  return c;
+}
+
+/**
+ * Glowing Winged Ukrainian Trident ("Ghost of Kyiv" Rare Floor Pickup, 64x64)
+ */
+function buildGhostTridentTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(64, 64);
+  const pen = new PixelPen(ctx, 2);
+
+  // Soft pulsing spectral ground halo
+  pen.ellipse(16, 17, 14, 12, "rgba(56, 189, 248, 0.22)", null);
+  pen.ellipse(16, 17, 10, 9, "rgba(255, 214, 10, 0.18)", null);
+
+  // Swept spectral blue-cyan wings flanking the Trident
+  // Left wing
+  pen.rect(2, 10, 8, 2, INK);
+  pen.rect(3, 12, 7, 2, INK);
+  pen.rect(5, 14, 6, 2, INK);
+  pen.rect(7, 16, 5, 2, INK);
+  pen.rect(3, 11, 7, 1, "#7dd3fc");
+  pen.rect(4, 13, 6, 1, "#38bdf8");
+  pen.rect(6, 15, 5, 1, "#0284c7");
+  pen.rect(8, 17, 4, 1, "#0057b7");
+  // Right wing
+  pen.rect(22, 10, 8, 2, INK);
+  pen.rect(22, 12, 7, 2, INK);
+  pen.rect(21, 14, 6, 2, INK);
+  pen.rect(20, 16, 5, 2, INK);
+  pen.rect(22, 11, 7, 1, "#7dd3fc");
+  pen.rect(22, 13, 6, 1, "#38bdf8");
+  pen.rect(21, 15, 5, 1, "#0284c7");
+  pen.rect(20, 17, 4, 1, "#0057b7");
+
+  // Central Ukrainian Tryzub (Trident) outline in crisp dark ink
+  pen.rect(10, 6, 3, 16, INK); // left prong
+  pen.rect(19, 6, 3, 16, INK); // right prong
+  pen.rect(14, 4, 4, 23, INK); // center spear
+  pen.rect(10, 19, 12, 4, INK); // lower crossbar
+  pen.rect(12, 13, 8, 3, INK); // inner loop bar
+
+  // Gleaming 24k Gold Tryzub fill + bright specular glints
+  pen.rect(11, 7, 1, 14, "#ffd60a");
+  pen.rect(20, 7, 1, 14, "#ffd60a");
+  pen.rect(15, 5, 2, 21, "#facc15");
+  pen.rect(11, 20, 10, 2, "#eab308");
+  pen.rect(13, 14, 6, 1, "#ffd60a");
+  // White-gold crest highlights
+  pen.px(15, 5, "#ffffff");
+  pen.px(16, 6, "#fef08a");
+  pen.px(11, 7, "#fef08a");
+  pen.px(20, 7, "#fef08a");
+  pen.rect(15, 11, 2, 3, "#fef08a");
+  pen.px(15, 25, "#38bdf8");
+  pen.px(16, 25, "#38bdf8");
+
+  return c;
+}
+
+const ghostPreviewCache: Partial<Record<"ghost_jet" | "ghost_trident", string>> = {};
+
+export function buildGhostPreviewDataUrl(key: "ghost_jet" | "ghost_trident"): string {
+  if (typeof document === "undefined") return "";
+  if (ghostPreviewCache[key]) return ghostPreviewCache[key]!;
+  const canvas = key === "ghost_jet" ? buildGhostJetTexture() : buildGhostTridentTexture();
+  const url = canvas.toDataURL();
+  ghostPreviewCache[key] = url;
+  return url;
+}
+
+function buildFakeBubbleTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(44, 44);
+  ctx.fillStyle = "rgba(14, 165, 233, 0.26)";
+  ctx.beginPath();
+  ctx.arc(22, 22, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#e0f2fe";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(22, 22, 18, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(10, 9, 6, 4);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(5, 16, 34, 12);
+  ctx.fillStyle = "#fef08a";
+  ctx.font = "bold 10px monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("FAKE", 22, 22);
+  return c;
+}
+
+function buildGoldenChestTexture(open: boolean): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(64, 56);
+  // Drop shadow
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.fillRect(6, 46, 52, 8);
+  // Chest lower body (rich mahogany & gilded iron straps)
+  ctx.fillStyle = "#10140d";
+  ctx.fillRect(8, 22, 48, 28);
+  ctx.fillStyle = "#92400e";
+  ctx.fillRect(10, 24, 44, 24);
+  ctx.fillStyle = "#d97706";
+  ctx.fillRect(10, 24, 44, 6);
+  // Gold straps
+  ctx.fillStyle = "#facc15";
+  ctx.fillRect(14, 24, 6, 24);
+  ctx.fillRect(44, 24, 6, 24);
+  ctx.fillRect(10, 42, 44, 5);
+  if (open) {
+    // Open lid folded back + glowing Red Button (No Batteries) shining out!
+    ctx.fillStyle = "#10140d";
+    ctx.fillRect(8, 4, 48, 18);
+    ctx.fillStyle = "#ca8a04";
+    ctx.fillRect(10, 6, 44, 14);
+    ctx.fillStyle = "#fef08a";
+    ctx.fillRect(14, 16, 36, 10);
+    // Glowing RED BUTTON hovering inside open chest
+    ctx.fillStyle = "#10140d";
+    ctx.fillRect(23, 12, 18, 14);
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(25, 14, 14, 10);
+    ctx.fillStyle = "#fca5a5";
+    ctx.fillRect(27, 15, 6, 3);
+  } else {
+    // Closed ornate curved golden lid + lock clasp
+    ctx.fillStyle = "#10140d";
+    ctx.fillRect(8, 10, 48, 16);
+    ctx.fillStyle = "#eab308";
+    ctx.fillRect(10, 12, 44, 12);
+    ctx.fillStyle = "#fef08a";
+    ctx.fillRect(14, 14, 36, 4);
+    ctx.fillStyle = "#10140d";
+    ctx.fillRect(26, 20, 12, 12);
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(28, 22, 8, 8);
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(30, 24, 4, 4);
+  }
+  return c;
+}
+
+function buildBrickTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(18, 12);
+  ctx.fillStyle = "#1a0d0a";
+  ctx.fillRect(0, 0, 18, 12);
+  ctx.fillStyle = "#c44536";
+  ctx.fillRect(2, 2, 14, 8);
+  ctx.fillStyle = "#e06a56";
+  ctx.fillRect(2, 2, 14, 2);
+  return c;
+}
+
+export type FactoryItemSpriteKey =
+  | "shield"
+  | "dragon_teeth"
+  | "washer"
+  | "toilet"
+  | "dogtag"
+  | "keg"
+  | "bullet"
+  | "shuriken"
+  | "brick"
+  | "hex_bolt"
+  | "imperial_orb"
+  | "faberge_egg"
+  | "sunflower_seed"
+  | "potemkin_barricade"
+  | "potemkin_barricade_dmg"
+  | "mech_monument"
+  | "city_ruin"
+  | "panelak"
+  | "traffic_light"
+  | "street_sign"
+  | "luxury_rolex"
+  | "luxury_pistol"
+  | "luxury_iphone"
+  | "cyber_tractor"
+  | "shell"
+  | "rocket"
+  | "drone"
+  | "ammocrate"
+  | "moto"
+  | "shiba"
+  | "tree"
+  | "birch_tree"
+  | "maze_tree"
+  | "maze_tree_dmg"
+  | "flowers"
+  | "church"
+  | "ruin"
+  | "fake_bubble"
+  | "golden_chest"
+  | "golden_chest_open"
+  | "ghost_jet"
+  | "ghost_trident";
+
+export function buildFactoryItemSpriteCanvas(key: FactoryItemSpriteKey): HTMLCanvasElement {
+  switch (key) {
+    case "shield":
+      return buildDirectionalShieldArcTexture();
+    case "dragon_teeth":
+      return buildDragonTeethProp();
+    case "washer":
+      return buildWasherDecoyTexture(false);
+    case "toilet":
+      return buildWasherDecoyTexture(true);
+    case "dogtag":
+      return buildDogtagTexture();
+    case "keg":
+      return buildPilsnerKegTexture();
+    case "bullet":
+      return buildBulletTracerTexture();
+    case "shuriken":
+      return buildShurikenTexture();
+    case "brick":
+      return buildBrickTexture();
+    case "hex_bolt":
+      return buildHexBoltTexture();
+    case "imperial_orb":
+      return buildImperialOrbTexture();
+    case "faberge_egg":
+      return buildFabergeEggTexture();
+    case "sunflower_seed":
+      return buildSunflowerSeedTexture();
+    case "potemkin_barricade":
+      return buildPotemkinBarricadeTexture(false);
+    case "potemkin_barricade_dmg":
+      return buildPotemkinBarricadeTexture(true);
+    case "mech_monument":
+      return buildMechMonumentTexture();
+    case "city_ruin":
+      return buildCityRuinPropTexture();
+    case "panelak":
+      return buildPanelakPropTexture();
+    case "traffic_light":
+      return buildTrafficLightPropTexture();
+    case "street_sign":
+      return buildStreetSignPropTexture();
+    case "luxury_rolex":
+      return buildLuxuryBribeTexture("rolex");
+    case "luxury_pistol":
+      return buildLuxuryBribeTexture("gold_pistol");
+    case "luxury_iphone":
+      return buildLuxuryBribeTexture("iphone");
+    case "cyber_tractor":
+      return buildCyberTractorTexture();
+    case "shell":
+      return buildArtilleryShellTexture();
+    case "rocket":
+      return buildMlrsRocketTexture();
+    case "drone":
+      return buildFpvDroneTexture();
+    case "ammocrate":
+      return buildAmmoCrateProjectileTexture();
+    case "moto":
+      return buildMotoProjectileTexture();
+    case "shiba":
+      return buildNafoShibaTexture();
+    case "tree":
+      return buildTreePropTexture();
+    case "birch_tree":
+      return buildBirchPropTexture();
+    case "maze_tree":
+      return buildLivingMazeTreeTexture(false);
+    case "maze_tree_dmg":
+      return buildLivingMazeTreeTexture(true);
+    case "flowers":
+      return buildFlowersPropTexture();
+    case "church":
+      return buildChurchPropTexture();
+    case "ruin":
+      return buildRuinPropTexture();
+    case "fake_bubble":
+      return buildFakeBubbleTexture();
+    case "golden_chest":
+      return buildGoldenChestTexture(false);
+    case "golden_chest_open":
+      return buildGoldenChestTexture(true);
+    case "ghost_jet":
+      return buildGhostJetTexture();
+    case "ghost_trident":
+      return buildGhostTridentTexture();
+  }
 }

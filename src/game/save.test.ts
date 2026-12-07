@@ -1,5 +1,12 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { formatTime, loadSave, patchSettings, recordRun, writeSave } from "./save";
+import {
+  formatTime,
+  loadSave,
+  patchSettings,
+  recordRun,
+  recordRunWithVanity,
+  writeSave,
+} from "./save";
 import type { RunResult, SaveData } from "./types";
 
 describe("save system", () => {
@@ -23,9 +30,10 @@ describe("save system", () => {
     }
   });
 
-  it("returns default save data when localStorage is empty", () => {
+  it("returns default v3 save data with M1-M4 unlocked when localStorage is empty", () => {
     const save = loadSave();
-    expect(save.version).toBe(2);
+    expect(save.version).toBe(3);
+    expect(save.unlockedMission).toBe(4);
     expect(save.bestTime).toBe(0);
     expect(save.totalKills).toBe(0);
     expect(save.bestLevel).toBe(0);
@@ -36,7 +44,7 @@ describe("save system", () => {
 
   it("persists and reloads save data accurately", () => {
     const customSave: SaveData = {
-      version: 2,
+      version: 3,
       bestTime: 245.5,
       totalKills: 890,
       bestLevel: 14,
@@ -63,7 +71,7 @@ describe("save system", () => {
     localStorage.setItem(
       "flannel-storm-v1",
       JSON.stringify({
-        version: 2,
+        version: 3,
         bestTime: -50,
         totalKills: "NaN",
         bestLevel: Infinity,
@@ -136,12 +144,12 @@ describe("save system", () => {
     expect(formatTime(-10)).toBe("00:00");
   });
 
-  it("unlocks all 5 missions from the start and tracks completed missions on victory", () => {
+  it("keeps M5-M9 hidden until M4 is beaten, then unlocks all 9 missions with Act II reveal flag", () => {
     const initial = loadSave();
-    expect(initial.unlockedMission).toBe(5);
+    expect(initial.unlockedMission).toBe(4);
     expect(initial.completedMissions).toEqual([]);
 
-    const lossM1 = recordRun({
+    const lossM1 = recordRunWithVanity({
       time: 90,
       kills: 40,
       level: 4,
@@ -151,10 +159,11 @@ describe("save system", () => {
       victory: false,
       missionId: 1,
     });
-    expect(lossM1.unlockedMission).toBe(5);
-    expect(lossM1.completedMissions).toEqual([]);
+    expect(lossM1.save.unlockedMission).toBe(4);
+    expect(lossM1.save.completedMissions).toEqual([]);
+    expect(lossM1.unlockedActTwoNow).toBe(false);
 
-    const winM1 = recordRun({
+    const winM1 = recordRunWithVanity({
       time: 225,
       kills: 150,
       level: 10,
@@ -164,23 +173,11 @@ describe("save system", () => {
       victory: true,
       missionId: 1,
     });
-    expect(winM1.unlockedMission).toBe(5);
-    expect(winM1.completedMissions).toEqual([1]);
+    expect(winM1.save.unlockedMission).toBe(4);
+    expect(winM1.save.completedMissions).toEqual([1]);
+    expect(winM1.unlockedActTwoNow).toBe(false);
 
-    const winM2 = recordRun({
-      time: 230,
-      kills: 200,
-      level: 12,
-      wave: 7,
-      maxCombo: 30,
-      rankTitle: "HERO OF UKRAINE",
-      victory: true,
-      missionId: 2,
-    });
-    expect(winM2.unlockedMission).toBe(5);
-    expect(winM2.completedMissions).toEqual([1, 2]);
-
-    const winM3 = recordRun({
+    const winM3 = recordRunWithVanity({
       time: 225,
       kills: 240,
       level: 14,
@@ -190,15 +187,44 @@ describe("save system", () => {
       victory: true,
       missionId: 3,
     });
-    expect(winM3.unlockedMission).toBe(5);
-    expect(winM3.completedMissions).toEqual([1, 2, 3]);
+    expect(winM3.save.unlockedMission).toBe(4);
+    expect(winM3.save.completedMissions).toEqual([1, 3]);
+    expect(winM3.unlockedActTwoNow).toBe(false);
+
+    const winM4First = recordRunWithVanity({
+      time: 52,
+      kills: 45,
+      level: 4,
+      wave: 2,
+      maxCombo: 12,
+      rankTitle: "BALLOON POPPER",
+      victory: true,
+      missionId: 4,
+    });
+    expect(winM4First.save.unlockedMission).toBe(10);
+    expect(winM4First.save.completedMissions).toEqual([1, 3, 4]);
+    expect(winM4First.unlockedActTwoNow).toBe(true);
+
+    // Replaying M4 after Act II is unlocked does not re-trigger first-time Act II reveal
+    const winM4Replay = recordRunWithVanity({
+      time: 48,
+      kills: 50,
+      level: 5,
+      wave: 2,
+      maxCombo: 14,
+      rankTitle: "BALLOON POPPER",
+      victory: true,
+      missionId: 4,
+    });
+    expect(winM4Replay.save.unlockedMission).toBe(10);
+    expect(winM4Replay.unlockedActTwoNow).toBe(false);
   });
 
   it("sanitizes corrupted campaign mission fields in storage", () => {
     localStorage.setItem(
       "flannel-storm-v1",
       JSON.stringify({
-        version: 2,
+        version: 3,
         bestTime: 10,
         totalKills: 10,
         bestLevel: 2,
@@ -206,15 +232,53 @@ describe("save system", () => {
         muted: false,
         shake: true,
         unlockedMission: 99,
-        completedMissions: [1, -4, "bad", 2, 2, 99],
+        completedMissions: [1, -4, "bad", 2, 2, 7, 9, 10, 99],
       }),
     );
     const loaded = loadSave();
-    expect(loaded.unlockedMission).toBe(5);
-    expect(loaded.completedMissions).toEqual([1, 2]);
+    expect(loaded.unlockedMission).toBe(10);
+    expect(loaded.completedMissions).toEqual([1, 2, 7, 9, 10]);
   });
 
-  it("migrates version 1 saves to version 2 and remaps reordered completed missions", () => {
+  it("migrates version 2 saves to version 3 and remaps shifted M4-M9 missions", () => {
+    localStorage.setItem(
+      "flannel-storm-v1",
+      JSON.stringify({
+        version: 2,
+        bestTime: 260,
+        totalKills: 500,
+        bestLevel: 12,
+        runs: 3,
+        muted: false,
+        shake: true,
+        unlockedMission: 9,
+        completedMissions: [1, 4, 8, 9],
+      }),
+    );
+    const migratedV2 = loadSave();
+    expect(migratedV2.version).toBe(3);
+    // Old v2 M4 (Volokov) -> v3 M5, old v2 M8 (Kadyrov) -> v3 M9, old v2 M9 (Balloon Tank) -> v3 M4
+    expect(migratedV2.completedMissions).toEqual([1, 4, 5, 9]);
+    expect(migratedV2.unlockedMission).toBe(10);
+
+    const persistedV2 = JSON.parse(localStorage.getItem("flannel-storm-v1")!) as SaveData;
+    expect(persistedV2.version).toBe(3);
+    expect(persistedV2.completedMissions).toEqual([1, 4, 5, 9]);
+
+    // Pre-M4 v2 save (only M1..M3 cleared) keeps Act II hidden upon v3 upgrade
+    localStorage.setItem(
+      "flannel-storm-v1",
+      JSON.stringify({
+        version: 2,
+        completedMissions: [1, 2, 3],
+      }),
+    );
+    const actOneOnly = loadSave();
+    expect(actOneOnly.completedMissions).toEqual([1, 2, 3]);
+    expect(actOneOnly.unlockedMission).toBe(4);
+  });
+
+  it("migrates version 1 saves through v2 to version 3 accurately", () => {
     localStorage.setItem(
       "flannel-storm-v1",
       JSON.stringify({
@@ -232,17 +296,18 @@ describe("save system", () => {
       }),
     );
     const migrated = loadSave();
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(3);
     expect(migrated.bestTime).toBe(312);
     expect(migrated.totalKills).toBe(640);
     expect(migrated.muted).toBe(true);
     expect(migrated.shake).toBe(false);
-    // Old M2 (Prigozhin) -> M3, old M4 (Mech) -> M5
-    expect(migrated.completedMissions).toEqual([1, 3, 5]);
+    // Old v1 M2 (Prigozhin) -> v3 M3, old v1 M4 (Mech) -> v3 M6
+    expect(migrated.completedMissions).toEqual([1, 3, 6]);
+    expect(migrated.unlockedMission).toBe(10);
 
     const persisted = JSON.parse(localStorage.getItem("flannel-storm-v1")!) as SaveData;
-    expect(persisted.version).toBe(2);
-    expect(persisted.completedMissions).toEqual([1, 3, 5]);
+    expect(persisted.version).toBe(3);
+    expect(persisted.completedMissions).toEqual([1, 3, 6]);
 
     localStorage.setItem(
       "flannel-storm-v1",
@@ -252,8 +317,9 @@ describe("save system", () => {
       }),
     );
     const migratedPair = loadSave();
-    // Old M3 (S-400) -> M2, old M5 (Volokov) -> M4
-    expect(migratedPair.completedMissions).toEqual([2, 4]);
+    // Old v1 M3 (S-400) -> v3 M2, old v1 M5 (Volokov) -> v3 M5
+    expect(migratedPair.completedMissions).toEqual([2, 5]);
+    expect(migratedPair.unlockedMission).toBe(10);
   });
 
   it("does not double-count runs or prior kills when continuing into endless patrol", () => {
@@ -261,6 +327,8 @@ describe("save system", () => {
       time: 215,
       kills: 150,
       killsDelta: 150,
+      dogTags: 30,
+      dogTagsDelta: 30,
       endlessContinuation: false,
       level: 10,
       wave: 6,
@@ -271,11 +339,17 @@ describe("save system", () => {
     });
     expect(victorySave.runs).toBe(1);
     expect(victorySave.totalKills).toBe(150);
+    // 30 collected + 8 victory spoils = 38 awarded tags
+    expect(victorySave.vanity?.totalDogTags).toBe(38);
+    const levelAfterVictory = victorySave.vanity?.vanityLevel ?? 1;
+    expect(levelAfterVictory).toBeGreaterThan(20);
 
     const endlessDeathSave = recordRun({
       time: 310,
       kills: 215,
       killsDelta: 65,
+      dogTags: 42,
+      dogTagsDelta: 12,
       endlessContinuation: true,
       level: 13,
       wave: 8,
@@ -288,7 +362,35 @@ describe("save system", () => {
     expect(endlessDeathSave.totalKills).toBe(215);
     expect(endlessDeathSave.bestTime).toBe(310);
     expect(endlessDeathSave.bestCombo).toBe(35);
-    expect(endlessDeathSave.unlockedMission).toBe(5);
+    expect(endlessDeathSave.unlockedMission).toBe(4);
     expect(endlessDeathSave.completedMissions).toEqual([1]);
+    // 38 + 12 endless delta = 50 total tags (never double-counted 30!)
+    expect(endlessDeathSave.vanity?.totalDogTags).toBe(50);
+    expect(endlessDeathSave.vanity?.vanityLevel).toBeGreaterThan(levelAfterVictory);
+    expect(endlessDeathSave.vanity?.fakeStats.instagramFollowers).toBeGreaterThan(10_000);
+  });
+
+  it("sanitizes corrupted vanity fields while preserving defaults", () => {
+    localStorage.setItem(
+      "flannel-storm-v1",
+      JSON.stringify({
+        version: 3,
+        vanity: {
+          vanityLevel: -99,
+          vanityXp: "bad",
+          totalDogTags: -5,
+          fakeStats: {
+            manlyCharm: "NaN",
+            instagramFollowers: -100,
+          },
+        },
+      }),
+    );
+    const loaded = loadSave();
+    expect(loaded.vanity?.vanityLevel).toBe(1);
+    expect(loaded.vanity?.vanityXp).toBe(0);
+    expect(loaded.vanity?.totalDogTags).toBe(0);
+    expect(loaded.vanity?.fakeStats.manlyCharm).toBe(100);
+    expect(loaded.vanity?.fakeStats.instagramFollowers).toBe(420);
   });
 });

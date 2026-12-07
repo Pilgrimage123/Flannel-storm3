@@ -1,9 +1,11 @@
 import type { MissionId } from "./missions";
 import type { RunResult, Stats, UpgradeId, UpgradeOffer } from "./types";
 
+export type DeployPayload = MissionId | { missionId: MissionId; parachuteDrop?: boolean } | null;
+
 export type BusMap = {
   "engine-ready": null;
-  deploy: MissionId | null;
+  deploy: DeployPayload;
   quit: null;
   "stats-update": Stats;
   "trigger-level-up": UpgradeOffer[];

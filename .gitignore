@@ -10,3 +10,4 @@ attachments/
 .env.*
 dist/
 .output/
+.playwright-cli/

@@ -98,6 +98,7 @@ export class Synth {
   private lastPanicTime = 0;
   private lastBloomTime = 0;
   private lastVulcanTime = 0;
+  private lastVanityTickTime = 0;
 
   shoot() {
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -523,6 +524,554 @@ export class Synth {
     if (this.muted) return;
     this.noise(0.26, 0.16, 2200, 680);
     this.tone(360, 0.16, "sine", 0.08, 720);
+  }
+
+  /** Eerie warbling Slavic witch cackle for Baba Yaga spawn & attacks */
+  witchCackle() {
+    if (this.muted || typeof window === "undefined") return;
+    const notes = [680, 920, 610, 840, 520];
+    notes.forEach((f, i) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.09, "sawtooth", 0.095, f * 0.78);
+        this.tone(f * 1.5, 0.06, "triangle", 0.055, f * 1.15);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, i * 75);
+      this.timers.push(id);
+    });
+  }
+
+  /** Rumbling earth creak & foliage rustle when Living Maze Trees erupt around Pavel */
+  rootErupt() {
+    if (this.muted) return;
+    this.noise(0.42, 0.22, 620, 110);
+    this.tone(110, 0.36, "sawtooth", 0.14, 58);
+    this.tone(240, 0.24, "triangle", 0.09, 130);
+  }
+
+  /** Crisp wooden crunch & splinter burst when Pavel chops or Article-5 blasts Living Maze Trees */
+  timberBreak() {
+    if (this.muted) return;
+    this.noise(0.24, 0.22, 1950, 260);
+    this.tone(210, 0.14, "square", 0.11, 68);
+    this.tone(420, 0.09, "triangle", 0.08, 150);
+  }
+
+  /** Supersonic mortar whistle & broom whoosh for Baba Yaga's high-speed swoop */
+  mortarSwoop() {
+    if (this.muted) return;
+    this.tone(740, 0.32, "sine", 0.12, 260);
+    this.noise(0.28, 0.16, 1700, 340);
+  }
+
+  /** Heavy timber-and-steel chicken-leg stomp shockwave for Stage 2 Izbushka MK-Z */
+  hutStomp() {
+    if (this.muted) return;
+    this.noise(0.48, 0.28, 640, 48);
+    this.tone(88, 0.44, "sine", 0.26, 24);
+    this.tone(195, 0.22, "sawtooth", 0.13, 52);
+  }
+
+  /** Sudden comic record-scratch drop + dramatic Act II plot-twist brass sting */
+  plotTwistReveal() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.18, 0.22, 2800, 320);
+    this.tone(540, 0.16, "sawtooth", 0.12, 110);
+    const notes = [196.0, 233.08, 293.66, 392.0];
+    notes.forEach((f, idx) => {
+      const id = window.setTimeout(
+        () => {
+          this.tone(f, 0.26, "sawtooth", 0.085, f * 0.99);
+          this.tone(f * 0.5, 0.28, "square", 0.065);
+          this.timers = this.timers.filter((t) => t !== id);
+        },
+        130 + idx * 72,
+      );
+      this.timers.push(id);
+    });
+  }
+
+  /** Rapid 90s Neo-Geo / Sega 16-bit coin-tally & pitch-climbing arpeggio ping */
+  vanityLevelTick(stepIndex: number, feverTier = 1) {
+    if (this.muted) return;
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const minGap = feverTier >= 3 ? 32 : 42;
+    if (now - this.lastVanityTickTime < minGap) return;
+    this.lastVanityTickTime = now;
+    const scale = [
+      523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0, 2093.0,
+      2349.32,
+    ];
+    const idx = Math.max(0, Math.floor(stepIndex));
+    const note = scale[idx % scale.length] ?? 1046.5;
+    const octaveLift = 1 + Math.min(0.55, Math.floor(idx / scale.length) * 0.12);
+    const freq = note * octaveLift;
+    // Detuned dual-oscillator 90s FM arcade bell + punchy bass tick
+    this.tone(freq, 0.068, "square", 0.052, freq * 1.08);
+    this.tone(freq * 1.5, 0.048, "triangle", 0.032);
+    if (feverTier >= 2) {
+      this.tone(freq * 0.5, 0.05, "sawtooth", 0.028);
+    }
+  }
+
+  /** Bombastic 90s Capcom/SNK brass power-chord stab when Pavel crosses a Vanity Rank Tier */
+  vanityRankUp() {
+    if (this.muted || typeof window === "undefined") return;
+    const stab = [261.63, 329.63, 392.0, 523.25, 659.25];
+    for (const f of stab) {
+      this.tone(f, 0.24, "sawtooth", 0.055, f * 1.015);
+    }
+    this.noise(0.14, 0.14, 3400, 620);
+    const id = window.setTimeout(() => {
+      this.tone(1046.5, 0.26, "square", 0.075, 1174.66);
+      this.tone(1567.98, 0.22, "triangle", 0.055);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 95);
+    this.timers.push(id);
+  }
+
+  /** Heavy arcade rubber-stamp slam thud + snare crack for the 0% COMBAT EFFECT seal */
+  vanityStampSlam() {
+    if (this.muted) return;
+    this.tone(125, 0.22, "sine", 0.24, 32);
+    this.tone(220, 0.12, "square", 0.09, 55);
+    this.noise(0.18, 0.22, 1900, 180);
+  }
+
+  /** Booming 90s "STAGE CLEAR / NEW RECORD!!" arcade climax chord + sparkle arpeggio */
+  vanityCrescendo() {
+    if (this.muted || typeof window === "undefined") return;
+    this.vanityStampSlam();
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    chord.forEach((freq, i) => {
+      const id = window.setTimeout(
+        () => {
+          this.tone(freq, 0.34, "sawtooth", 0.068);
+          this.tone(freq * 0.5, 0.3, "square", 0.048);
+          this.tone(freq * 2, 0.16, "triangle", 0.036);
+          this.timers = this.timers.filter((t) => t !== id);
+        },
+        40 + i * 48,
+      );
+      this.timers.push(id);
+    });
+  }
+
+  /** Imperial Baroque brass fanfare + mechanical servo roar for Kateřina II. (CARS-BOT 3000) */
+  catherineIntro() {
+    if (this.muted || typeof window === "undefined") return;
+    const notes = [293.66, 369.99, 440, 587.33, 554.37, 587.33];
+    notes.forEach((f, i) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.19, "sawtooth", 0.11);
+        this.tone(f * 0.5, 0.22, "square", 0.08);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, i * 95);
+      this.timers.push(id);
+    });
+    this.noise(0.45, 0.22, 680, 110);
+  }
+
+  /** High-voltage scepter charge hum telegraphing Gubernátorský hněv laser */
+  laserCharge() {
+    if (this.muted) return;
+    this.tone(240, 0.72, "sawtooth", 0.09, 1320);
+    this.tone(480, 0.72, "sine", 0.06, 1760);
+  }
+
+  /** Searing crimson laser sweep crackle */
+  laserSweep() {
+    if (this.muted) return;
+    this.tone(860, 0.48, "sawtooth", 0.12, 340);
+    this.noise(0.46, 0.18, 2800, 620);
+  }
+
+  /** Ornate Fabergé cluster egg detonation pop + crystal chime */
+  fabergePop() {
+    if (this.muted) return;
+    this.noise(0.24, 0.18, 1900, 260);
+    this.tone(1180, 0.12, "triangle", 0.09, 420);
+    this.tone(1760, 0.09, "sine", 0.06, 880);
+  }
+
+  /** Dramatic mechanical phase overdrive shift + steam blast */
+  phaseShift() {
+    if (this.muted) return;
+    this.boom(true);
+    this.tone(180, 0.55, "sawtooth", 0.16, 620);
+    this.noise(0.48, 0.24, 1600, 220);
+  }
+
+  /** Metallic crunch + gear-jamming short-circuit when Pavel saboteurs Catherine's exposed gears */
+  gearSabotageStun() {
+    if (this.muted || typeof window === "undefined") return;
+    this.boom(true);
+    this.tone(1320, 0.14, "square", 0.12, 220);
+    const notes = [980, 740, 520, 340];
+    notes.forEach((f, i) => {
+      const id = window.setTimeout(
+        () => {
+          this.tone(f, 0.12, "sawtooth", 0.09, f * 0.7);
+          this.timers = this.timers.filter((t) => t !== id);
+        },
+        60 + i * 70,
+      );
+      this.timers.push(id);
+    });
+  }
+
+  /** Allied Cyber-Tractor horn + pneumatic tow-hook latch */
+  tractorHook() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(280, 0.15, "sawtooth", 0.12, 320);
+    this.tone(560, 0.12, "square", 0.08, 920);
+    const id = window.setTimeout(() => {
+      this.tone(880, 0.16, "triangle", 0.1, 440);
+      this.noise(0.14, 0.12, 2200, 420);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 120);
+    this.timers.push(id);
+  }
+
+  /** Bright sunflower seed pickup chime */
+  seedPickup() {
+    if (this.muted) return;
+    this.tone(660, 0.09, "triangle", 0.08, 990);
+    this.tone(1320, 0.08, "sine", 0.06, 1760);
+  }
+
+  /** Resonant blue-gold Resistance Shield absorption clang */
+  shieldBlock() {
+    if (this.muted) return;
+    this.tone(520, 0.18, "sine", 0.14, 1180);
+    this.tone(1040, 0.15, "triangle", 0.1, 660);
+    this.noise(0.14, 0.14, 2400, 520);
+  }
+
+  /** Heavy blacksmith-forge metallic clinking of dozens of medals on every Kadyrov footstep */
+  medalClink() {
+    if (this.muted) return;
+    const j = 0.92 + Math.random() * 0.16;
+    this.tone(1680 * j, 0.06, "triangle", 0.055, 1340 * j);
+    this.tone(2420 * j, 0.05, "sine", 0.04, 1920 * j);
+    this.tone(920 * j, 0.045, "square", 0.025, 680 * j);
+  }
+
+  /** Booming reverberant "DON!" brain-rot soundwave blast */
+  donShout() {
+    if (this.muted) return;
+    this.tone(240, 0.28, "sawtooth", 0.15, 115);
+    this.tone(480, 0.22, "square", 0.09, 220);
+    this.noise(0.2, 0.14, 1400, 260);
+  }
+
+  /** Descending electric lockout chime when Kadyrov's Cybertruck is remotely disabled by manufacturer */
+  cybertruckBrick() {
+    if (this.muted || typeof window === "undefined") return;
+    const notes = [880, 622, 440, 220];
+    notes.forEach((f, i) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.14, "square", 0.1, f * 0.85);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, i * 85);
+      this.timers.push(id);
+    });
+    this.noise(0.28, 0.18, 1800, 240);
+  }
+
+  /** Classic cartoon slip-whistle + heavy armor thud when Kadyrov slips on his Prada boots */
+  pradaSlip() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(420, 0.18, "sine", 0.12, 1380);
+    const id = window.setTimeout(() => {
+      this.boom(false);
+      this.medalClink();
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 175);
+    this.timers.push(id);
+  }
+
+  /** Crisp glass-bubble shatter pop when a 1-hit Tactical Pushup Ego Shield layer breaks */
+  egoShieldPop() {
+    if (this.muted) return;
+    this.tone(1360, 0.09, "triangle", 0.1, 460);
+    this.noise(0.08, 0.1, 3200, 750);
+  }
+
+  /** Comical rubber-balloon squeak + air-leak hiss on each hit against the Inflatable Tsar-Tank */
+  balloonSqueak() {
+    if (this.muted) return;
+    const j = 0.92 + Math.random() * 0.2;
+    this.tone(1180 * j, 0.14, "sine", 0.12, 540 * j);
+    this.tone(1620 * j, 0.09, "triangle", 0.075, 820 * j);
+    this.noise(0.18, 0.14, 3400 * j, 920);
+  }
+
+  /** Goofy squeaky toy "BOING / POP!" when the terrifying OMEGA CANNON shoots a harmless foam ball */
+  foamPop() {
+    if (this.muted) return;
+    this.tone(360, 0.14, "sine", 0.12, 920);
+    this.tone(720, 0.1, "triangle", 0.08, 420);
+    this.noise(0.06, 0.07, 1900, 520);
+  }
+
+  /** Long wobbling rubber-balloon deflation squeal + loud air rush when HP hits 0 */
+  balloonDeflate() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.95, 0.24, 3600, 380);
+    this.tone(1280, 0.34, "sawtooth", 0.11, 520);
+    this.tone(960, 0.42, "sine", 0.13, 280);
+    const steps = [
+      { delay: 240, f1: 720, f2: 310, dur: 0.28 },
+      { delay: 480, f1: 460, f2: 185, dur: 0.32 },
+      { delay: 760, f1: 240, f2: 88, dur: 0.38 },
+    ];
+    steps.forEach((st) => {
+      const id = window.setTimeout(() => {
+        this.tone(st.f1, st.dur, "sawtooth", 0.09, st.f2);
+        this.noise(st.dur * 0.85, 0.12, 2200, 420);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, st.delay);
+      this.timers.push(id);
+    });
+  }
+
+  /** Classic comical descending "wah-wah-wah-waaaah" sad trombone motif for White Flag surrender */
+  whiteFlagSurrender() {
+    if (this.muted || typeof window === "undefined") return;
+    const notes = [
+      { delay: 420, f: 311.13, slide: 302, dur: 0.24 }, // Eb4
+      { delay: 690, f: 293.66, slide: 285, dur: 0.24 }, // D4
+      { delay: 960, f: 277.18, slide: 269, dur: 0.24 }, // Db4
+      { delay: 1230, f: 261.63, slide: 233.08, dur: 0.62 }, // C4 drooping down
+    ];
+    notes.forEach((n) => {
+      const id = window.setTimeout(() => {
+        this.tone(n.f, n.dur, "sawtooth", 0.11, n.slide);
+        this.tone(n.f * 0.5, n.dur, "triangle", 0.08, n.slide * 0.5);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, n.delay);
+      this.timers.push(id);
+    });
+  }
+
+  /** Comical sliding bluff squeak when Vladimír moves his "POSLEDNÍ VAROVÁNÍ!" Red Line instead of firing */
+  redLineBluff() {
+    if (this.muted) return;
+    this.tone(420, 0.14, "triangle", 0.11, 740);
+    this.tone(740, 0.16, "sine", 0.09, 340);
+  }
+
+  /** Alarm chime + comical clock rewind when "Zbývá: 3 dny" hits zero and resets back to 3 dny */
+  threeDayReset() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(240, 0.16, "sawtooth", 0.12, 180);
+    const id = window.setTimeout(() => {
+      this.tone(523.25, 0.12, "square", 0.1, 783.99);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 150);
+    this.timers.push(id);
+  }
+
+  /** Friendly blue-and-yellow tractor horn + heavy metallic crash when stunning Mecha-Bear for 3s */
+  tractorHonkSmash() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(330, 0.18, "sawtooth", 0.12, 326);
+    this.tone(415, 0.18, "sawtooth", 0.1, 412);
+    this.noise(0.28, 0.24, 980, 140);
+    const id = window.setTimeout(() => {
+      this.tone(180, 0.28, "triangle", 0.14, 70);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 90);
+    this.timers.push(id);
+  }
+
+  /** Rising cartoon slide-whistle + rocket whoosh when Vladimír launches offscreen ("Úspěšný přesun!") */
+  vladimirRocketEscape() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(260, 0.95, "sine", 0.14, 1880);
+    this.tone(180, 0.8, "sawtooth", 0.08, 920);
+    this.noise(1.1, 0.22, 2400, 620);
+    const id = window.setTimeout(() => {
+      this.tone(1880, 0.25, "triangle", 0.09, 2560);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 850);
+    this.timers.push(id);
+  }
+
+  /** Sparkling 16-bit Zelda-style golden chest arpeggio for "Červené tlačítko (bez baterek)" */
+  goldenChestOpen() {
+    if (this.muted || typeof window === "undefined") return;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, idx === notes.length - 1 ? 0.55 : 0.14, "square", 0.1, f * 1.01);
+        this.tone(f * 0.5, idx === notes.length - 1 ? 0.55 : 0.14, "triangle", 0.09, f * 0.5);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 105);
+      this.timers.push(id);
+    });
+  }
+
+  /** Demo Movie: high-altitude twin-turbofan hum & telemetry radar ping */
+  movieJetHum() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(1.15, 0.09, 380, 260);
+    this.tone(92, 1.1, "triangle", 0.06, 98);
+    const id = window.setTimeout(() => {
+      this.tone(880, 0.09, "sine", 0.055, 880);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 320);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: crisp broadsheet newspaper page turn */
+  moviePaperTurn() {
+    if (this.muted) return;
+    this.noise(0.18, 0.14, 3400, 1100);
+    this.tone(320, 0.07, "triangle", 0.04, 190);
+  }
+
+  /** Demo Movie: dramatic 16-bit newsflash brass sting when reading the washing machine headline */
+  movieHeadlineSting() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(220, 0.22, "sawtooth", 0.1, 215);
+    this.tone(110, 0.28, "square", 0.08, 108);
+    const id = window.setTimeout(() => {
+      this.tone(196, 0.42, "sawtooth", 0.12, 185);
+      this.tone(98, 0.48, "square", 0.09, 92);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 170);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: flannel jacket snap + gold aviator glasses glint chime */
+  movieFlannelZip() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.16, 0.12, 2600, 950);
+    this.tone(280, 0.14, "sawtooth", 0.08, 720);
+    const id = window.setTimeout(() => {
+      this.tone(1567.98, 0.12, "triangle", 0.08, 2093);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 150);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: cabin airstair hatch unlatch + rushing high-altitude slipstream */
+  movieDoorOpen() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(160, 0.18, "square", 0.11, 70);
+    this.noise(1.1, 0.17, 1800, 720);
+    const id = window.setTimeout(() => {
+      this.tone(640, 0.14, "sine", 0.07, 420);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 180);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: loud canvas parachute canopy crack & wind fill */
+  movieChuteSnap() {
+    if (this.muted || typeof window === "undefined") return;
+    this.boom(true);
+    this.noise(0.45, 0.24, 2400, 460);
+    const id = window.setTimeout(() => {
+      this.tone(523.25, 0.14, "triangle", 0.08, 659.25);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 220);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: warm baritone 16-bit codec voice blip for Petr Pavel */
+  movieVoicePavel() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(188, 0.065, "triangle", 0.06, 168);
+    const id = window.setTimeout(() => {
+      this.tone(162, 0.08, "triangle", 0.055, 148);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 85);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: crisp mezzo 16-bit codec voice chirp for First Lady Eva Pavlova */
+  movieVoiceEva() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(360, 0.06, "sine", 0.055, 420);
+    const id = window.setTimeout(() => {
+      this.tone(415, 0.075, "triangle", 0.05, 345);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 80);
+    this.timers.push(id);
+  }
+
+  /** Demo Movie: heavy commando boot touchdown + CZ BREN 2 bolt rack */
+  movieTouchdown() {
+    if (this.muted || typeof window === "undefined") return;
+    this.boom(true);
+    this.noise(0.24, 0.2, 900, 140);
+    const id = window.setTimeout(() => {
+      this.tone(720, 0.05, "square", 0.07, 420);
+      this.tone(980, 0.06, "triangle", 0.06, 1320);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 180);
+    this.timers.push(id);
+  }
+
+  /** Ghost of Kyiv: AWACS radar lock pings + rising distant fighter turbine whine */
+  ghostRadarLock() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(1760, 0.08, "sine", 0.095, 1760);
+    this.tone(260, 0.52, "sawtooth", 0.075, 920);
+    this.noise(0.5, 0.09, 1400, 2600);
+    const id1 = window.setTimeout(() => {
+      this.tone(2093, 0.075, "sine", 0.09, 2093);
+      this.timers = this.timers.filter((t) => t !== id1);
+    }, 150);
+    const id2 = window.setTimeout(() => {
+      this.tone(2349.32, 0.11, "triangle", 0.1, 2637);
+      this.timers = this.timers.filter((t) => t !== id2);
+    }, 300);
+    this.timers.push(id1, id2);
+  }
+
+  /** Ghost of Kyiv: supersonic MiG-29 Doppler flyby roar */
+  ghostFlyby() {
+    if (this.muted) return;
+    this.noise(0.62, 0.27, 3600, 320);
+    this.tone(1180, 0.48, "sawtooth", 0.13, 210);
+    this.tone(590, 0.52, "triangle", 0.11, 115);
+  }
+
+  /** Ghost of Kyiv: delayed double-crack sonic boom + triumphant Kyiv Morale harmonic */
+  ghostSonicBoom() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.68, 0.32, 1850, 48);
+    this.tone(115, 0.56, "sine", 0.28, 22);
+    this.tone(240, 0.35, "sawtooth", 0.15, 36);
+    const id1 = window.setTimeout(() => {
+      this.noise(0.42, 0.26, 2400, 75);
+      this.tone(150, 0.34, "sine", 0.22, 28);
+      this.timers = this.timers.filter((t) => t !== id1);
+    }, 95);
+    const id2 = window.setTimeout(() => {
+      this.tone(523.25, 0.22, "triangle", 0.08, 523.25);
+      this.tone(659.25, 0.24, "triangle", 0.075, 659.25);
+      this.tone(1046.5, 0.28, "sine", 0.07, 1318.51);
+      this.timers = this.timers.filter((t) => t !== id2);
+    }, 185);
+    this.timers.push(id1, id2);
+  }
+
+  /** Ghost of Kyiv: ethereal blue-gold chime arpeggio when picking up a glowing Winged Trident */
+  ghostTridentPickup() {
+    if (this.muted || typeof window === "undefined") return;
+    const notes = [659.25, 987.77, 1318.51, 1975.53];
+    notes.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.16, "triangle", 0.09, f * 1.02);
+        this.tone(f * 0.5, 0.14, "sine", 0.06);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 55);
+      this.timers.push(id);
+    });
   }
 
   stop() {

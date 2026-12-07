@@ -145,6 +145,7 @@ describe("game rules", () => {
     assert.equal(canEnemyHarmInStealth("volokov"), false);
     assert.equal(canEnemyHarmInStealth("bear"), false);
     assert.equal(canEnemyHarmInStealth("boss"), false);
+    assert.equal(canEnemyHarmInStealth("balloon_tank"), false);
     assert.equal(canEnemyHarmInStealth("tiktok"), false);
     assert.equal(POST_HIT_INVULN_SEC, 1.05);
   });
@@ -170,7 +171,7 @@ describe("game rules", () => {
   it("guarantees a new weapon offer early on, rolls up to 3 unmaxed offers, and falls back to Field Rations when maxed", () => {
     const offers = rollUpgradeOffers(
       { bren: 1 },
-      { lumberjack: 0, pilsner: 0, nafo: 0 },
+      { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 },
       () => 0.99,
     );
     assert.equal(offers.length, 3);
@@ -178,13 +179,17 @@ describe("game rules", () => {
       offers.some((o) => o.kind === "weapon" && o.rank === 1),
       "Early build with <3 weapons must always include at least one brand-new weapon",
     );
-    assert.equal(areAllUpgradesMaxed({ bren: 1 }, { lumberjack: 0, pilsner: 0, nafo: 0 }), false);
+    assert.equal(
+      areAllUpgradesMaxed({ bren: 1 }, { lumberjack: 0, pilsner: 0, nafo: 0, ghost: 0 }),
+      false,
+    );
 
     const maxWeapons = Object.fromEntries(WEAPONS.map((w) => [w.id, WEAPON_MAX_RANK]));
     const maxPassives = Object.fromEntries(PASSIVES.map((p) => [p.id, PASSIVE_MAX_RANK])) as {
       lumberjack: number;
       pilsner: number;
       nafo: number;
+      ghost: number;
     };
     assert.equal(areAllUpgradesMaxed(maxWeapons, maxPassives), true);
     const maxedOffers = rollUpgradeOffers(maxWeapons, maxPassives);
@@ -194,7 +199,7 @@ describe("game rules", () => {
 
   it("defines complete Russian army parody uniform and vehicle specs and alternates animation and <50% HP damage frames", () => {
     const kinds = Object.keys(ENEMY_VISUAL_SPECS) as Array<keyof typeof ENEMY_VISUAL_SPECS>;
-    assert.equal(kinds.length, 17);
+    assert.equal(kinds.length, 26);
     for (const k of kinds) {
       const spec = ENEMY_VISUAL_SPECS[k];
       assert.ok(spec.uniformSummary.length > 20);
@@ -208,6 +213,8 @@ describe("game rules", () => {
     assert.equal(ENEMY_VISUAL_SPECS.volokov.exhaustPuffs, true);
     assert.equal(ENEMY_VISUAL_SPECS.bear.hasDamageState, true);
     assert.equal(ENEMY_VISUAL_SPECS.volokov.hasDamageState, true);
+    assert.equal(ENEMY_VISUAL_SPECS.balloon_tank.hasDamageState, true);
+    assert.equal(ENEMY_VISUAL_SPECS.vladimir.hasDamageState, true);
     assert.equal(getEnemyAnimFrame("turtle", 0, 0), 0);
     assert.equal(getEnemyAnimFrame("turtle", 0.1, 0), 1);
 
@@ -227,6 +234,16 @@ describe("game rules", () => {
     assert.equal(getEnemyTextureKey("boss", "boss", 40, 100, 0, 0, 1), "boss_dmg_l_0");
     assert.equal(getEnemyTextureKey("volokov", "volokov", 80, 100, 0, 0, 1), "volokov_r_0");
     assert.equal(getEnemyTextureKey("volokov", "volokov", 40, 100, 0, 0, -1), "volokov_dmg_l_0");
+    assert.equal(getEnemyTextureKey("babayaga", "babayaga", 80, 100, 0, 0, 1), "babayaga_r_0");
+    assert.equal(getEnemyTextureKey("babayaga", "babayaga", 40, 100, 0, 0, -1), "babayaga_dmg_l_0");
+    assert.equal(
+      getEnemyTextureKey("balloon_tank", "balloon_tank", 180, 200, 0, 0, 1),
+      "balloon_tank_r_0",
+    );
+    assert.equal(
+      getEnemyTextureKey("balloon_tank", "balloon_tank", 80, 200, 0, 0, -1),
+      "balloon_tank_dmg_l_0",
+    );
 
     // Safe lookup for "k9" texture alias and unknown kind fallback
     assert.equal(getEnemyAnimFrame("k9", 0, 0), 0);
@@ -287,7 +304,7 @@ describe("game rules", () => {
     assert.equal(isInsideMudBog(1800, 1800, bp.mudHazards), false);
   });
 
-  it("generates distinct, spawn-safe terrain blueprints for all 5 campaign Deployment Sectors", async () => {
+  it("generates distinct, spawn-safe terrain blueprints for all 6 campaign Deployment Sectors", async () => {
     const { MISSIONS } = await import("./missions");
     const { distToPolyline, generateTerrainBlueprint, isInsideMudBog, resolveActiveZone } =
       await import("./systems/TerrainSystem");
@@ -337,7 +354,9 @@ describe("game rules", () => {
     assert.equal(canEnemyPanic("kamikaze"), false);
     assert.equal(canEnemyPanic("boss"), false);
     assert.equal(canEnemyPanic("prigozhin"), false);
+    assert.equal(canEnemyPanic("sapling"), true);
     assert.equal(canEnemyPanic("volokov"), false);
+    assert.equal(canEnemyPanic("babayaga"), false);
 
     // Ambush Fear scaling with Article 5 stacks, Lumberjack physique, and baited crowd size
     const baseFear = computeFlannelFearProfile(0, 0, 0);

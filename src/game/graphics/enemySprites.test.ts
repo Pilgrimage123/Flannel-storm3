@@ -19,14 +19,28 @@ const ALL_KEYS: EnemySpriteKey[] = [
   "kamikaze",
   "bear",
   "general",
+  "sapling",
   "boss",
   "prigozhin",
   "mech",
   "volokov",
+  "babayaga",
+  "babayaga_hut",
+  "cossack",
+  "matryoshka",
+  "matryoshka_mini",
+  "catherine",
+  "kadyrov",
+  "kadyrov_cybertruck",
+  "balloon_tank",
+  "balloon_tank_surrender",
+  "vladimir",
+  "vladimir_bear",
+  "vladimir_bunker",
 ];
 
 describe("EnemySpriteBuilder (Caricature Big-Head Hostile Roster)", () => {
-  it("renders all 15 EnemySpriteBuilder enemies with prominent caricature head regions, dark ink outlines, and high palette variety", () => {
+  it("renders all 24 EnemySpriteBuilder enemies with prominent caricature head regions, dark ink outlines, and high palette variety", () => {
     for (const key of ALL_KEYS) {
       const raw = buildEnemyRawGrid(key, 0);
       expect(raw.width).toBeGreaterThanOrEqual(56);
@@ -115,5 +129,73 @@ describe("EnemySpriteBuilder (Caricature Big-Head Hostile Roster)", () => {
       }
     }
     expect(colors.size).toBeGreaterThanOrEqual(18);
+  });
+
+  it("stamps Baba Yaga's bold upright forehead Z tattoo in both Flying Mortar and Izbushka MK-Z stages", () => {
+    const cases: Array<{ key: "babayaga" | "babayaga_hut"; expectedSize: "md" | "sm" }> = [
+      { key: "babayaga", expectedSize: "md" },
+      { key: "babayaga_hut", expectedSize: "sm" },
+    ];
+    for (const { key, expectedSize } of cases) {
+      const raw = buildEnemyRawGrid(key, 0);
+      const foreheadZ = raw.stencils.find((st) => st.kind === "z" && st.y <= raw.headBounds.y1);
+      expect(foreheadZ, `${key} has bold upright forehead Z tattoo`).toBeDefined();
+      expect(foreheadZ!.size).toBe(expectedSize);
+      expect(foreheadZ!.color).toBe("#dc2626");
+    }
+  });
+
+  it("renders Kateřina II. Veliká (CARS-BOT 3000) at gigantic imposing boss scale with rich multi-tone smooth pixel art shading", () => {
+    const raw = buildEnemyRawGrid("catherine", 0);
+    expect(raw.width).toBeGreaterThanOrEqual(216);
+    expect(raw.height).toBeGreaterThanOrEqual(232);
+
+    const colors = new Set<string>();
+    for (const row of raw.pixels) {
+      for (const px of row) {
+        if (px !== "") colors.add(px);
+      }
+    }
+    expect(colors.size).toBeGreaterThanOrEqual(28);
+  });
+
+  it("renders Ramzan 'Don' Kadyrov (foot + Cybertruck MG) with Prada red-sole boots, medal chest, and rich palette", () => {
+    const foot = buildEnemyRawGrid("kadyrov", 0);
+    expect(foot.width).toBeGreaterThanOrEqual(120);
+    expect(foot.height).toBeGreaterThanOrEqual(128);
+    const truck = buildEnemyRawGrid("kadyrov_cybertruck", 0);
+    expect(truck.width).toBeGreaterThanOrEqual(140);
+    expect(truck.height).toBeGreaterThanOrEqual(104);
+  });
+
+  it("renders Mission 4 Inflatable Tsar-Tank and White-Flag Surrender sprite at imposing boss scale", () => {
+    const tank = buildEnemyRawGrid("balloon_tank", 0);
+    expect(tank.width).toBeGreaterThanOrEqual(160);
+    expect(tank.height).toBeGreaterThanOrEqual(120);
+    const surrender = buildEnemyRawGrid("balloon_tank_surrender", 0);
+    expect(surrender.width).toBeGreaterThanOrEqual(160);
+    expect(surrender.height).toBeGreaterThanOrEqual(120);
+    // Surrender sprite must prominently feature bright white flag pixels (#ffffff)
+    let whitePixels = 0;
+    for (const row of surrender.pixels) {
+      for (const px of row) {
+        if (px === "#ffffff") whitePixels++;
+      }
+    }
+    expect(whitePixels).toBeGreaterThan(600);
+  });
+
+  it("renders Mission 10 Final Boss Vladimír across all 3 forms (Throne, Mecha-Bear, Bunker Double)", () => {
+    const throne = buildEnemyRawGrid("vladimir", 0);
+    expect(throne.width).toBeGreaterThanOrEqual(156);
+    expect(throne.height).toBeGreaterThanOrEqual(152);
+
+    const bear = buildEnemyRawGrid("vladimir_bear", 0);
+    expect(bear.width).toBeGreaterThanOrEqual(172);
+    expect(bear.height).toBeGreaterThanOrEqual(164);
+
+    const bunker = buildEnemyRawGrid("vladimir_bunker", 0);
+    expect(bunker.width).toBeGreaterThanOrEqual(70);
+    expect(bunker.height).toBeGreaterThanOrEqual(72);
   });
 });

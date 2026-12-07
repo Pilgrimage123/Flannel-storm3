@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  canTriggerMechEmpJam,
+  canTriggerMechTableTrip,
   computeMiniNukeDamage,
   computeMiniNukeTargets,
   computeRedlineNovaAngles,
+  computeRelayPylonPositions,
   getMechAttackQuote,
   getMechAttackTuning,
+  getMechBossTitle,
+  getMechDamageTakenMultiplier,
+  getMechDoubleExposeCallout,
+  getMechIdleTaunt,
+  isFalloutClearedByAmbush,
   isPointInMiniNukeBlast,
   MECH_DISPLAY_HEIGHT,
+  MECH_STAGGER_VULN_MULT,
   MINI_NUKE_BLAST_RADIUS,
   resolveMechPhase,
   selectNextMechAttack,
@@ -109,12 +118,65 @@ describe("mechBoss (Mecha-Vlad MK-Z boss logic & Mini-Nukes)", () => {
     expect(MECH_DISPLAY_HEIGHT).toBeGreaterThanOrEqual(240);
   });
 
-  it("provides faster attack tuning in overdrive/critical and unique parody quotes", () => {
+  it("provides faster attack tuning in overdrive/critical, unique parody quotes, and Body Double #4 titles", () => {
     const norm = getMechAttackTuning("mini_nuke", "normal");
     const crit = getMechAttackTuning("mini_nuke", "critical");
     expect(crit.windupSec).toBeLessThan(norm.windupSec);
     expect(crit.cooldownSec).toBeLessThan(norm.cooldownSec);
     expect(getMechAttackQuote("mini_nuke", 0).length).toBeGreaterThan(8);
     expect(getMechAttackQuote("table_slam", 1).length).toBeGreaterThan(8);
+
+    expect(getMechBossTitle("normal")).toContain("DOUBLE #4");
+    expect(getMechBossTitle("overdrive")).toContain("DOUBLE #4");
+    expect(getMechBossTitle("critical")).toContain("DOUBLE #4");
+    expect(getMechBossTitle("normal").length).toBeLessThanOrEqual(38);
+    expect(getMechBossTitle("overdrive").length).toBeLessThanOrEqual(38);
+    expect(getMechBossTitle("critical").length).toBeLessThanOrEqual(38);
+    expect(getMechBossTitle("overdrive", "bunker_wifi_emp_jam").length).toBeLessThanOrEqual(38);
+    expect(getMechBossTitle("overdrive", "table_decoy_trip").length).toBeLessThanOrEqual(38);
+    expect(getMechIdleTaunt(0).toUpperCase()).toMatch(/BUNKER|DOUBLE #4/);
+    expect(getMechDoubleExposeCallout(0).toUpperCase()).toMatch(/BUNKER/);
+    expect(getMechDoubleExposeCallout(1).toUpperCase()).toMatch(/DOUBLE #4/);
+  });
+
+  it("supports M5 BUNKER WI-FI EMP JAM!, 20M TABLE TRIP!, fallout clearing, and Relay Pylons", () => {
+    expect(
+      canTriggerMechEmpJam({
+        activeAttack: "mini_nuke",
+        windupRemainingSec: 0.6,
+        staggerTimerSec: 0,
+        distanceToAmbushPx: 220,
+        ambushRadiusPx: 200,
+      }),
+    ).toBe(true);
+
+    expect(
+      canTriggerMechEmpJam({
+        activeAttack: "rocket_salvo",
+        windupRemainingSec: 0.6,
+        staggerTimerSec: 0,
+        distanceToAmbushPx: 120,
+        ambushRadiusPx: 200,
+      }),
+    ).toBe(false);
+
+    expect(
+      canTriggerMechTableTrip({
+        activeAttack: "table_slam",
+        staggerTimerSec: 0,
+        distanceBetweenMechAndDecoyPx: 190,
+      }),
+    ).toBe(true);
+
+    expect(isFalloutClearedByAmbush(1000, 1000, 84, 1120, 1000, 210)).toBe(true);
+    expect(isFalloutClearedByAmbush(1000, 1000, 84, 1500, 1500, 210)).toBe(false);
+
+    expect(getMechDamageTakenMultiplier(0)).toBe(1.0);
+    expect(getMechDamageTakenMultiplier(2.0)).toBe(MECH_STAGGER_VULN_MULT);
+
+    const pylons = computeRelayPylonPositions(1800, 1800);
+    expect(pylons).toHaveLength(2);
+    expect(pylons[0].x).toBeLessThan(1800);
+    expect(pylons[1].x).toBeGreaterThan(1800);
   });
 });

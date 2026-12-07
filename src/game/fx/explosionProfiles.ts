@@ -76,11 +76,23 @@ const INFANTRY_TINTS: readonly (number | null)[] = [null, 0xffe4a0, 0xffb366];
 const FIREWORK_TINTS: readonly number[] = [0xffd60a, 0x00f5d4, 0xff2a6d, 0x72efdd, 0xb8ff3b];
 
 export function selectExplosionStyleForEnemy(kind: Kind, _popped = false): ExplosionStyle {
-  if (kind === "prigozhin" || kind === "mech" || kind === "volokov") return "finale";
-  if (kind === "boss") return "inflatable";
+  if (
+    kind === "prigozhin" ||
+    kind === "mech" ||
+    kind === "volokov" ||
+    kind === "babayaga" ||
+    kind === "catherine" ||
+    kind === "kadyrov" ||
+    kind === "vladimir"
+  ) {
+    return "finale";
+  }
+  if (kind === "boss" || kind === "balloon_tank") return "inflatable";
   if (kind === "turtle" || kind === "mtlb") return "armor";
   if (kind === "bukhanka" || kind === "cart" || kind === "scooter") return "vehicle";
-  if (kind === "kamikaze") return "shrapnel";
+  if (kind === "kamikaze" || kind === "matryoshka" || kind === "matryoshka_mini") {
+    return "shrapnel";
+  }
   return "infantry";
 }
 

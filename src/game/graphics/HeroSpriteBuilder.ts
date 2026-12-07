@@ -191,8 +191,9 @@ function applyHeroOutline(
   }
 }
 
-type PoseName =
+export type HeroPoseName =
   "idle_0" | "idle_1" | "run_0" | "run_1" | "run_2" | "run_3" | "dash_0" | "dash_1" | "fire_0";
+type PoseName = HeroPoseName;
 
 interface PoseMetrics {
   headX: number;
@@ -873,7 +874,7 @@ function drawHeroTorso(
 /**
  * Renders one full 16-bit 56x68 logical (112x136 physical) General Pavel frame.
  */
-function buildPavelBodyFrame(pose: PoseName, isLoud: boolean): HTMLCanvasElement {
+export function buildPavelBodyFrame(pose: PoseName, isLoud: boolean): HTMLCanvasElement {
   const px = 2;
   const [c, ctx] = makeCanvas(56 * px, 68 * px);
   const pen = new HeroPixelPen(ctx, px);
@@ -1147,7 +1148,7 @@ export function buildCzBren2PixelMatrix(isLoud: boolean, includeHands = true): C
  * Builds Pavel's detached articulated CZ BREN 2 rifle + tactical gloved hands.
  * Pivot origin is designed for (0.28, 0.52) so it rotates seamlessly from shoulder.
  */
-function buildBrenWeaponTexture(isLoud: boolean): HTMLCanvasElement {
+export function buildBrenWeaponTexture(isLoud: boolean): HTMLCanvasElement {
   const px = 2;
   const spec = buildCzBren2PixelMatrix(isLoud, true);
   const [c, ctx] = makeCanvas(spec.width * px, spec.height * px);
@@ -1200,7 +1201,7 @@ export function buildBrenArsenalPreviewDataUrl(isLoud = true): string {
 /**
  * Crisp 2-frame 16-bit starburst pixel muzzle flash anchored at barrel tip (origin 0.1, 0.5).
  */
-function buildMuzzleFlashTexture(frame: 0 | 1): HTMLCanvasElement {
+export function buildMuzzleFlashTexture(frame: 0 | 1): HTMLCanvasElement {
   const px = 2;
   const [c, ctx] = makeCanvas(24 * px, 20 * px);
   const pen = new HeroPixelPen(ctx, px);
@@ -1234,7 +1235,7 @@ function buildMuzzleFlashTexture(frame: 0 | 1): HTMLCanvasElement {
 /**
  * Crisp gleaming brass 5.56mm shell casing sprite for ballistic ejection.
  */
-function buildBrassCasingTexture(): HTMLCanvasElement {
+export function buildBrassCasingTexture(): HTMLCanvasElement {
   const px = 2;
   const [c, ctx] = makeCanvas(5 * px, 3 * px);
   const pen = new HeroPixelPen(ctx, px);
@@ -1248,7 +1249,7 @@ function buildBrassCasingTexture(): HTMLCanvasElement {
 /**
  * Red-and-black buffalo plaid cloth shards flung during Flannel Stealth transformation.
  */
-function buildFlannelShardTexture(variant: 0 | 1): HTMLCanvasElement {
+export function buildFlannelShardTexture(variant: 0 | 1): HTMLCanvasElement {
   const px = 2;
   const [c, ctx] = makeCanvas(8 * px, 6 * px);
   const pen = new HeroPixelPen(ctx, px);
@@ -1270,7 +1271,7 @@ function buildFlannelShardTexture(variant: 0 | 1): HTMLCanvasElement {
 /**
  * Crisp 16-bit steppe boot dust puff kicked up on stride contacts.
  */
-function buildFootstepDustTexture(): HTMLCanvasElement {
+export function buildFootstepDustTexture(): HTMLCanvasElement {
   const px = 2;
   const [c, ctx] = makeCanvas(12 * px, 9 * px);
   const pen = new HeroPixelPen(ctx, px);
@@ -1291,6 +1292,39 @@ const ALL_POSES: readonly PoseName[] = [
   "dash_1",
   "fire_0",
 ];
+
+export const HERO_POSES: readonly HeroPoseName[] = ALL_POSES;
+
+export type HeroAttachmentKey =
+  | "pavel-gun-loud"
+  | "pavel-gun-stealth"
+  | "pavel-muzzle_0"
+  | "pavel-muzzle_1"
+  | "pavel-casing"
+  | "pavel-flannel-shard_0"
+  | "pavel-flannel-shard_1"
+  | "pavel-dust";
+
+export function buildHeroAttachmentCanvas(key: HeroAttachmentKey): HTMLCanvasElement {
+  switch (key) {
+    case "pavel-gun-loud":
+      return buildBrenWeaponTexture(true);
+    case "pavel-gun-stealth":
+      return buildBrenWeaponTexture(false);
+    case "pavel-muzzle_0":
+      return buildMuzzleFlashTexture(0);
+    case "pavel-muzzle_1":
+      return buildMuzzleFlashTexture(1);
+    case "pavel-casing":
+      return buildBrassCasingTexture();
+    case "pavel-flannel-shard_0":
+      return buildFlannelShardTexture(0);
+    case "pavel-flannel-shard_1":
+      return buildFlannelShardTexture(1);
+    case "pavel-dust":
+      return buildFootstepDustTexture();
+  }
+}
 
 /**
  * Installs General Pavel's complete multi-frame 16-bit arcade sprite sheet,

@@ -1,25 +1,11 @@
-import { DEMO_MOVIE_HEIGHT, DEMO_MOVIE_WIDTH, type DemoMovieState } from "../demoMovie";
+import { DEMO_MOVIE_HD_WIDTH, type DemoMovieState } from "../demoMovie";
 import { getLocale, pick } from "../i18n";
 import { DEMO_EXTRA_COPY } from "../i18n/demo";
 import { VZ95_PALETTE } from "./demoMovieAct2Sprites";
+import { fillPixelEllipse, INK, px } from "./demoMoviePixelArt";
 import type { DemoMovieSpriteBank } from "./demoMovieRenderer";
 
-const INK = "#10140d";
-
-function pxRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  color: string,
-) {
-  if (w <= 0 || h <= 0) return;
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
-
-function drawLimb(
+function drawShadedLimb(
   ctx: CanvasRenderingContext2D,
   x0: number,
   y0: number,
@@ -27,6 +13,7 @@ function drawLimb(
   y1: number,
   width: number,
   fill: string,
+  highlight?: string,
 ) {
   ctx.save();
   ctx.lineCap = "round";
@@ -43,10 +30,19 @@ function drawLimb(
   ctx.moveTo(x0, y0);
   ctx.lineTo(x1, y1);
   ctx.stroke();
+
+  if (highlight) {
+    ctx.strokeStyle = highlight;
+    ctx.lineWidth = Math.max(2, Math.round(width * 0.34));
+    ctx.beginPath();
+    ctx.moveTo(x0 - 1, y0 - 1);
+    ctx.lineTo(x1 - 1, y1 - 1);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-function drawComicBurst(
+function drawComicBurstHD(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -56,21 +52,50 @@ function drawComicBurst(
   scale = 1,
 ) {
   ctx.save();
-  ctx.font = `bold ${Math.round(13 * scale)}px "Pixelify Sans", monospace`;
-  const tw = Math.ceil(ctx.measureText(text).width) + 18;
-  const th = Math.round(22 * scale);
+  const fontSize = Math.round(18 * scale);
+  ctx.font = `bold ${fontSize}px "Pixelify Sans", monospace`;
+  const tw = Math.ceil(ctx.measureText(text).width) + 26;
+  const th = Math.round(30 * scale);
   const bx = Math.round(cx - tw / 2);
   const by = Math.round(cy - th / 2);
-  pxRect(ctx, bx - 2, by - 2, tw + 4, th + 4, INK);
-  pxRect(ctx, bx, by, tw, th, fill);
-  pxRect(ctx, bx + 2, by + 2, tw - 4, 2, "#ffffff");
+  px(ctx, bx + 3, by + 3, tw, th, "rgba(0,0,0,0.48)");
+  px(ctx, bx - 2, by - 2, tw + 4, th + 4, INK);
+  px(ctx, bx, by, tw, th, fill);
+  px(ctx, bx + 2, by + 2, tw - 4, 3, "#ffffff");
+  px(ctx, bx + 2, by + th - 3, tw - 4, 2, "rgba(0,0,0,0.22)");
   ctx.fillStyle = textCol;
   ctx.textAlign = "center";
-  ctx.fillText(text, cx, by + th - 6);
+  ctx.fillText(text, cx, by + th - Math.round(8 * scale));
   ctx.restore();
 }
 
-function renderAisleAndDoor(
+function drawArticulatedSpriteLimb(
+  ctx: CanvasRenderingContext2D,
+  sprite: HTMLCanvasElement,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  originX: number,
+  originY: number,
+  baseLen: number,
+  flipY = false,
+) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1) return;
+  const ang = Math.atan2(dy, dx);
+  const scaleX = dist / baseLen;
+  ctx.save();
+  ctx.translate(x0, y0);
+  ctx.rotate(ang);
+  ctx.scale(scaleX, flipY ? -1 : 1);
+  ctx.drawImage(sprite, -originX, -originY);
+  ctx.restore();
+}
+
+function renderAisleAndDoorHD(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
@@ -79,563 +104,773 @@ function renderAisleAndDoor(
   const locale = getLocale();
   const signText = pick(DEMO_EXTRA_COPY.neonDoorSign, locale);
 
-  // Matching Cream-and-Mahogany Presidential Jet Corridor (seamless Act 1 -> Act 2!)
-  pxRect(ctx, 0, 0, DEMO_MOVIE_WIDTH, DEMO_MOVIE_HEIGHT, "#e7e1cf");
-  pxRect(ctx, 0, 0, DEMO_MOVIE_WIDTH, 42, "#cbbfa2");
-  pxRect(ctx, 0, 174, DEMO_MOVIE_WIDTH, 96, "#1e293b");
-  // Red presidential aisle carpet converging toward the rear blast door
-  ctx.fillStyle = "#7f1d1d";
-  ctx.beginPath();
-  ctx.moveTo(106, 270);
-  ctx.lineTo(192, 174);
-  ctx.lineTo(288, 174);
-  ctx.lineTo(374, 270);
-  ctx.closePath();
-  ctx.fill();
-  pxRect(ctx, 192, 174, 96, 3, "#f59e0b");
+  // 1. Pre-baked 640x360 Golden-Hour Presidential Jet Corridor matching Act 1
+  ctx.drawImage(bank.act2.corridorBackdrop, 0, 0);
 
-  // Perspective mahogany & cream side walls
-  ctx.fillStyle = "#d2c7ab";
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(132, 54);
-  ctx.lineTo(132, 180);
-  ctx.lineTo(0, 236);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(480, 0);
-  ctx.lineTo(348, 54);
-  ctx.lineTo(348, 180);
-  ctx.lineTo(480, 236);
-  ctx.closePath();
-  ctx.fill();
-
-  // Receding oval airplane windows with banked blue sky & square clouds
-  for (let i = 0; i < 3; i++) {
-    const lx = 26 + i * 34;
-    const rx = 436 - i * 34;
-    const wy = 78 + i * 6;
-    const wh = 30 - i * 4;
-    for (const wx of [lx, rx]) {
-      pxRect(ctx, wx - 2, wy - 2, 20, wh + 4, "#78350f");
-      pxRect(ctx, wx, wy, 16, wh, "#38bdf8");
-      pxRect(ctx, wx + 2, wy + 5, 10, 5, "#ffffff");
+  // 2. Deep Emerald Armory Interior Glow inside Blast Door Recess (x: 218..422, y: 98..238)
+  if (armory.doorOpenProgress > 0.04) {
+    const glow = Math.min(1, armory.doorOpenProgress * 1.4);
+    px(ctx, 218, 98, 204, 140, "#032221");
+    px(ctx, 232, 106, 176, 128, "#064e3b");
+    px(ctx, 254, 114, 132, 116, "#0f766e");
+    px(ctx, 282, 124, 76, 100, "#14b8a6");
+    // Perspective interior armory floor & glowing side lights
+    px(ctx, 218, 224, 204, 14, "#042f2e");
+    px(ctx, 246, 226, 148, 12, "#0d9488");
+    // Subtle backlit weapon rack bars inside secret vault
+    for (let wy = 132; wy <= 204; wy += 24) {
+      px(ctx, 246, wy, 148, 4, "#05191a");
+      px(ctx, 256, wy - 6, 36, 5, "#115e59");
+      px(ctx, 348, wy - 6, 36, 5, "#115e59");
     }
+    // Volumetric emerald light spilling across the crimson corridor carpet threshold
+    ctx.save();
+    ctx.globalAlpha = 0.24 * glow;
+    ctx.fillStyle = "#2dd4bf";
+    ctx.beginPath();
+    ctx.moveTo(222, 238);
+    ctx.lineTo(418, 238);
+    ctx.lineTo(458, 282);
+    ctx.lineTo(182, 282);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
-  // Rear Armored Bulkhead & Interior Armory Glow
-  pxRect(ctx, 130, 52, 220, 128, "#334155");
-  pxRect(ctx, 162, 74, 156, 106, "#090d16");
-  if (armory.doorOpenProgress > 0.05) {
-    pxRect(ctx, 166, 78, 148, 98, "#042f2e");
-    pxRect(ctx, 188, 86, 104, 86, "#0f766e");
-  }
-
-  // Flickering Neon Pixel Sign above door
+  // 3. Flickering Beveled Neon Sign above Blast Door
   ctx.save();
   ctx.globalAlpha = armory.neonFlicker;
-  pxRect(ctx, 134, 46, 212, 22, INK);
-  pxRect(ctx, 136, 48, 208, 18, "#2a0815");
-  ctx.strokeStyle = "#f43f5e";
-  ctx.strokeRect(136.5, 48.5, 207, 17);
-  ctx.fillStyle = armory.neonFlicker > 0.7 ? "#ff4d6d" : "#9f1239";
+  px(ctx, 174, 58, 292, 32, INK);
+  px(ctx, 176, 60, 288, 28, "#2a0815");
+  px(ctx, 178, 62, 284, 24, "#18040b");
+  ctx.strokeStyle = armory.neonFlicker > 0.7 ? "#fb7185" : "#9f1239";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(177, 61, 286, 26);
+  for (const [rx, ry] of [
+    [181, 64],
+    [457, 64],
+    [181, 82],
+    [457, 82],
+  ]) {
+    px(ctx, rx, ry, 2, 2, "#94a3b8");
+  }
+  ctx.fillStyle = armory.neonFlicker > 0.7 ? "#ff4d6d" : "#be123c";
   ctx.textAlign = "center";
-  ctx.font = 'bold 12px "Pixelify Sans", monospace';
-  ctx.fillText(signText, DEMO_MOVIE_WIDTH / 2, 61, 198);
+  ctx.font = 'bold 16px "Pixelify Sans", monospace';
+  ctx.fillText(signText, DEMO_MOVIE_HD_WIDTH / 2, 80, 274);
   ctx.restore();
 
-  // Hydraulic Armored Blast Door sliding upward
-  const liftY = Math.round(armory.doorOpenProgress * 100);
-  const doorH = Math.max(4, 104 - liftY);
-  pxRect(ctx, 164, 74, 152, doorH, INK);
-  pxRect(ctx, 168, 76, 144, Math.max(2, doorH - 4), "#475569");
-  if (doorH > 22) {
-    pxRect(ctx, 168, 76 + Math.floor(doorH / 2), 144, 4, "#eab308");
-    for (let rx = 174; rx <= 304; rx += 18) {
-      pxRect(ctx, rx, 80, 3, 3, "#94a3b8");
+  // 4. Hydraulic Armored Blast Door Sliding Upward
+  const liftY = Math.round(armory.doorOpenProgress * 134);
+  const doorH = Math.max(6, 140 - liftY);
+  const drawBlastDoorLeaf = () => {
+    px(ctx, 218, 98, 204, doorH, INK);
+    px(ctx, 222, 100, 196, Math.max(2, doorH - 4), "#475569");
+    px(ctx, 224, 102, 192, Math.max(1, Math.min(6, doorH - 6)), "#64748b");
+    if (doorH > 26) {
+      px(ctx, 319, 102, 2, doorH - 8, "#1e293b");
+      const barY = 98 + Math.floor(doorH / 2) - 4;
+      px(ctx, 222, barY, 196, 8, "#090d16");
+      for (let hx = 224; hx < 412; hx += 18) {
+        px(ctx, hx, barY + 1, 10, 6, "#eab308");
+      }
+      for (let rx = 230; rx <= 406; rx += 22) {
+        px(ctx, rx, 106, 4, 4, "#94a3b8");
+        px(ctx, rx + 1, 107, 2, 2, "#e2e8f0");
+      }
     }
+  };
+  drawBlastDoorLeaf();
+
+  // 5. 3-Stage Smooth Walk-Through-Door Choreography:
+  //    (a) Approach down aisle with smooth 8-frame distance-driven stride
+  //    (b) Pause composed in stationary stance while blast door slides open (zero running in place!)
+  //    (c) Stride physically THROUGH the open doorway into the glowing emerald secret armory!
+  const enteringDoor = armory.doorEnterProgress > 0.01;
+  const approaching = armory.aisleWalkProgress < 0.985;
+
+  let pavelSprite: HTMLCanvasElement;
+  let pScale: number;
+  let footY: number;
+  let pAlpha = 1;
+
+  if (enteringDoor) {
+    const enter = armory.doorEnterProgress;
+    const frameIdx = Math.floor(enter * 18) % bank.act2.pavelBackWalk.length;
+    pavelSprite = bank.act2.pavelBackWalk[frameIdx]!;
+    pScale = 0.78 - enter * 0.34;
+    footY = 252 - enter * 26;
+    // Fade smoothly into bright emerald interior mist right before the hard cut to workout
+    pAlpha = enter > 0.76 ? Math.max(0.08, 1 - (enter - 0.76) / 0.24) : 1;
+  } else if (approaching) {
+    const frameIdx = Math.floor(armory.aisleWalkProgress * 22) % bank.act2.pavelBackWalk.length;
+    pavelSprite = bank.act2.pavelBackWalk[frameIdx]!;
+    pScale = 1.24 - armory.aisleWalkProgress * 0.46;
+    footY = 338 - armory.aisleWalkProgress * 86;
+  } else {
+    pavelSprite = bank.act2.pavelBackStand;
+    pScale = 0.78;
+    footY = 252;
   }
 
-  // True 4-frame Back-View Stride walking AWAY toward the rear door
-  const frameIdx = Math.floor(state.timeSec * 8) % 4;
-  const walkSprite = bank.act2.pavelBackWalk[frameIdx]!;
-  const pScale = 1.45 - armory.aisleWalkProgress * 0.58;
-  const dw = Math.round(walkSprite.width * pScale);
-  const dh = Math.round(walkSprite.height * pScale);
-  const py = Math.round(256 - armory.aisleWalkProgress * 64 - dh);
-  ctx.drawImage(walkSprite, Math.round(240 - dw / 2), py, dw, dh);
+  const dw = Math.round(pavelSprite.width * pScale);
+  const dh = Math.round(pavelSprite.height * pScale);
+  const drawX = Math.round(320 - dw / 2);
+  const drawY = Math.round(footY - dh);
 
-  // Brief foreground glimpse of stunned Eva leaning out from left seat as Pavel walks past
-  if (armory.aisleWalkProgress < 0.45) {
+  ctx.save();
+  if (enteringDoor && armory.doorEnterProgress > 0.16) {
+    // Clip cleanly inside the open doorway recess so bulkhead jambs & lintel occlude Pavel authentically!
+    ctx.beginPath();
+    ctx.rect(218, 98 + doorH, 204, 254 - (98 + doorH));
+    ctx.clip();
+  }
+  ctx.globalAlpha = pAlpha;
+  fillPixelEllipse(
+    ctx,
+    320,
+    Math.round(footY - 2),
+    Math.round(dw * 0.34),
+    Math.max(3, Math.round(7 * pScale)),
+    "rgba(5,7,12,0.5)",
+  );
+  ctx.drawImage(pavelSprite, drawX, drawY, dw, dh);
+  // Subtle emerald backlighting rim glow as Pavel crosses the threshold into the vault
+  if (enteringDoor) {
+    ctx.globalAlpha = Math.min(0.45, armory.doorEnterProgress * 0.55);
+    fillPixelEllipse(
+      ctx,
+      320,
+      Math.round(footY - dh * 0.48),
+      Math.round(dw * 0.46),
+      Math.round(dh * 0.48),
+      "#2dd4bf",
+    );
+  }
+  ctx.restore();
+
+  // Keep raised blast door bottom lip in front of Pavel's head once he steps inside the threshold
+  if (enteringDoor) {
+    drawBlastDoorLeaf();
+  }
+
+  // 6. Brief Foreground Glimpse of Stunned 32-Bit Eva Leaning Out From Left Seat
+  if (armory.aisleWalkProgress < 0.48) {
     ctx.save();
-    ctx.globalAlpha = 1 - armory.aisleWalkProgress / 0.45;
-    ctx.drawImage(bank.evaShocked, -24, 138, 100, 100);
+    ctx.globalAlpha = 1 - armory.aisleWalkProgress / 0.48;
+    ctx.drawImage(bank.intro.evaShocked, -54, 134, 168, 174);
     ctx.restore();
   }
 
-  // Billowing white hydraulic smoke puffs + *PŠŠŠT!*
+  // 7. Smooth Non-Wrapping Volumetric Hydraulic Steam Plumes + *PŠŠŠT!*
   if (armory.smokeAlpha > 0.02) {
+    const steamAge = Math.max(0, state.timeSec - 56.2);
     ctx.save();
-    ctx.globalAlpha = Math.min(0.92, armory.smokeAlpha);
-    for (let i = 0; i < 16; i++) {
-      const sx = 110 + ((i * 41 + state.timeSec * 65) % 260);
-      const sy = 170 - ((i * 25 + state.timeSec * 42) % 96);
-      const r = 16 + (i % 4) * 9;
-      pxRect(ctx, sx - r, sy - r / 2, r * 2, r, "#e2e8f0");
-      pxRect(ctx, sx - r + 4, sy - r / 2 + 2, r * 2 - 8, r - 4, "#ffffff");
+    for (let i = 0; i < 14; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const lane = Math.floor(i / 2);
+      const life = Math.max(0, Math.min(1, (steamAge - lane * 0.07) / 1.45));
+      if (life <= 0 || life >= 1) continue;
+      const easeOut = 1 - Math.pow(1 - life, 2);
+      const sx = Math.round(320 + side * (72 + easeOut * (56 + lane * 14)));
+      const sy = Math.round(230 - easeOut * (62 + (lane % 4) * 20) + Math.sin(life * 5 + i) * 5);
+      const rx = Math.round(14 + easeOut * (16 + (lane % 3) * 6));
+      const ry = Math.round(9 + easeOut * (10 + (lane % 2) * 4));
+      ctx.globalAlpha = Math.min(0.88, armory.smokeAlpha * Math.sin(life * Math.PI));
+      fillPixelEllipse(ctx, sx, sy + 2, rx, ry, "#94a3b8");
+      fillPixelEllipse(ctx, sx, sy, Math.max(3, rx - 3), Math.max(2, ry - 2), "#e2e8f0");
+      fillPixelEllipse(ctx, sx - 2, sy - 2, Math.max(3, rx - 9), Math.max(2, ry - 5), "#ffffff");
     }
     ctx.restore();
-    drawComicBurst(ctx, 352, 134, "PŠŠŠT!", "#f8fafc", INK, 1.05);
+    if (armory.smokeAlpha > 0.18) {
+      drawComicBurstHD(ctx, 470, 178, "PŠŠŠT!", "#f8fafc", INK, 1.05);
+    }
   }
 }
 
-function renderPushupFigure(
+function renderPushupFigureHD(
   ctx: CanvasRenderingContext2D,
-  ox: number,
-  oy: number,
+  bank: DemoMovieSpriteBank,
   dip: number,
   alpha: number,
 ) {
   ctx.save();
   ctx.globalAlpha = alpha;
-  // Pivot at boot toes (ox + 120, oy + 26), body tilts dynamically!
-  const shX = ox;
-  const shY = oy + dip;
-  const hipX = ox + 64;
-  const hipY = oy + Math.round(dip * 0.45);
-  const toeX = ox + 118;
-  const toeY = oy + 24;
 
-  // Articulated legs & boots
-  drawLimb(ctx, hipX, hipY, toeX, toeY, 12, "#1e293b");
-  pxRect(ctx, toeX - 4, toeY - 6, 12, 10, "#030712");
+  // Pivot around boot toes planted on gym deck at (432, 268)
+  const pivotX = 432;
+  const pivotY = 268;
+  const tiltRad = -0.17 + dip * 0.008;
 
-  // Muscular torso
-  drawLimb(ctx, shX, shY, hipX, hipY, 16, VZ95_PALETTE.skinLight);
+  // Articulated 32-Bit Pixel-Art Supporting Arm (shoulder -> bending elbow -> single glowing cyan finger!)
+  const shX = 276;
+  const shY = 200 + dip;
+  const elbowX = 248 - dip * 0.55;
+  const elbowY = 228 + dip * 0.42;
+  const wristX = 274;
+  const wristY = 254;
 
-  // Articulated single-finger supporting arm (elbow bends as dip increases)
-  const elbowX = shX - 10;
-  const elbowY = shY + 14;
-  drawLimb(ctx, shX, shY + 2, elbowX, elbowY, 7, VZ95_PALETTE.skinLight);
-  drawLimb(ctx, elbowX, elbowY, shX + 2, oy + 26, 6, VZ95_PALETTE.skinMid);
-  // Single glowing index finger on floor
-  pxRect(ctx, shX, oy + 24, 5, 6, "#00f5d4");
+  // Rotated 32-bit Side-Profile Muscular Body Sprite behind arm
+  ctx.save();
+  ctx.translate(pivotX, pivotY);
+  ctx.rotate(tiltRad);
+  ctx.drawImage(bank.act2.pavelPushupBody, -210, -82);
+  ctx.restore();
 
-  // Head + swept silver hair + black sunglasses
-  pxRect(ctx, shX - 24, shY - 14, 24, 20, INK);
-  pxRect(ctx, shX - 22, shY - 12, 20, 16, VZ95_PALETTE.skinHi);
-  pxRect(ctx, shX - 25, shY - 16, 22, 6, VZ95_PALETTE.silverPure);
-  pxRect(ctx, shX - 20, shY - 7, 12, 4, "#05070a");
+  // Articulated anatomical pixel-art forearm & upper arm
+  drawArticulatedSpriteLimb(
+    ctx,
+    bank.act2.muscularForearmFist,
+    elbowX,
+    elbowY,
+    wristX,
+    wristY,
+    9,
+    15,
+    43,
+    false,
+  );
+  drawArticulatedSpriteLimb(
+    ctx,
+    bank.act2.muscularUpperArm,
+    shX,
+    shY,
+    elbowX,
+    elbowY,
+    9,
+    16,
+    40,
+    true,
+  );
+
+  // Single glowing titanium/cyan index finger supporting Pavel's full body weight!
+  px(ctx, wristX - 2, wristY + 4, 7, 12, INK);
+  px(ctx, wristX - 1, wristY + 5, 5, 10, "#00f5d4");
+  px(ctx, wristX, wristY + 6, 2, 6, "#ffffff");
+
   ctx.restore();
 }
 
-function renderWorkoutMontage(
+function renderWorkoutMontageHD(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
 ) {
   const { armory } = state;
+  const t = state.timeSec;
 
-  // High-contrast arcade speed-line gym backdrop
-  pxRect(ctx, 0, 0, DEMO_MOVIE_WIDTH, DEMO_MOVIE_HEIGHT, "#170c24");
-  for (let i = 0; i < 12; i++) {
-    const lx = ((i * 64 + Math.floor(state.timeSec * 240)) % 560) - 40;
-    pxRect(ctx, lx, 56 + (i % 5) * 32, 48, 3, "#581c87");
+  // 1. Pre-baked 640x360 Synth-Metal Gym Backdrop
+  ctx.drawImage(bank.act2.gymBackdrop, 0, 0);
+
+  // Dynamic neon arcade speed lines streaking behind Pavel
+  for (let i = 0; i < 14; i++) {
+    const lx = ((i * 78 + t * 260) % 740) - 60;
+    const ly = 72 + (i % 6) * 32;
+    px(ctx, Math.round(lx), ly, 68, 3, i % 3 === 0 ? "#00f5d4" : "#7e22ce");
+    px(ctx, Math.round(lx) + 8, ly, 24, 1, "#ffffff");
   }
-  pxRect(ctx, 0, 206, DEMO_MOVIE_WIDTH, 64, "#27143b");
-  pxRect(ctx, 0, 206, DEMO_MOVIE_WIDTH, 3, "#7e22ce");
 
   if (armory.subScene === "pushups") {
-    const dip = Math.round(armory.pushupPhase * 14);
-    // 3 Speed-blur afterimage ghosts
-    renderPushupFigure(ctx, 152, 174, Math.max(0, dip - 6), 0.2);
-    renderPushupFigure(ctx, 152, 174, Math.max(0, dip - 3), 0.35);
-    renderPushupFigure(ctx, 152, 174, dip, 1.0);
+    const dip = armory.pushupPhase * 22;
+    const prevDip1 = (0.5 - 0.5 * Math.cos((t - 60.0 - 0.025) * Math.PI * 9)) * 22;
+    const prevDip2 = (0.5 - 0.5 * Math.cos((t - 60.0 - 0.05) * Math.PI * 9)) * 22;
 
-    // Floor shockwave dust rings
-    if (armory.pushupPhase > 0.7) {
-      pxRect(ctx, 134, 204, 42, 3, "#f8fafc");
+    // Ground contact shadow
+    fillPixelEllipse(ctx, 340, 276, 120, 10, "rgba(5, 4, 12, 0.55)");
+
+    // Smooth velocity-matched afterimage trails + crisp hero figure
+    renderPushupFigureHD(ctx, bank, prevDip2, 0.16);
+    renderPushupFigureHD(ctx, bank, prevDip1, 0.3);
+    renderPushupFigureHD(ctx, bank, dip, 1.0);
+
+    // Floor shockwave dust ring around single finger at bottom of rep
+    if (armory.pushupPhase > 0.72) {
+      const dustAlpha = (armory.pushupPhase - 0.72) / 0.28;
+      ctx.save();
+      ctx.globalAlpha = dustAlpha;
+      px(ctx, 238, 270, 74, 4, "#f8fafc");
+      px(ctx, 252, 267, 46, 2, "#00f5d4");
+      ctx.restore();
     }
 
-    drawComicBurst(ctx, 112, 86, `${armory.pushupCount} / 50`, VZ95_PALETTE.goldHi, INK, 1.05);
-    const popY1 = Math.round(138 - ((state.timeSec * 58) % 42));
-    const popY2 = Math.round(156 - (((state.timeSec + 0.35) * 58) % 42));
-    ctx.font = 'bold 16px "Pixelify Sans", monospace';
+    drawComicBurstHD(ctx, 146, 114, `${armory.pushupCount} / 50`, VZ95_PALETTE.goldHi, INK, 1.08);
+    const popY1 = Math.round(182 - ((t * 68) % 58));
+    const popY2 = Math.round(206 - (((t + 0.35) * 68) % 58));
+    ctx.font = 'bold 22px "Pixelify Sans", monospace';
+    ctx.fillStyle = INK;
+    ctx.fillText("+10 STR", 400, popY1 + 2);
+    ctx.fillText("+25 STAMINA", 436, popY2 + 2);
     ctx.fillStyle = "#4ade80";
-    ctx.fillText("+10 STR", 292, popY1);
-    ctx.fillText("+25 STAMINA", 322, popY2);
+    ctx.fillText("+10 STR", 398, popY1);
+    ctx.fillText("+25 STAMINA", 434, popY2);
     return;
   }
 
   if (armory.subScene === "barbell") {
-    const liftY = Math.round(armory.barbellLiftPhase * 22);
+    const liftY = armory.barbellLiftPhase * 34;
     const base = bank.act2.pavelMuscularBase;
-    ctx.drawImage(
-      base,
-      240 - Math.round(base.width * 0.7),
-      104,
-      Math.round(base.width * 1.4),
-      Math.round(base.height * 1.4),
+    const pxPos = Math.round(DEMO_MOVIE_HD_WIDTH / 2 - base.width / 2);
+    const pyPos = 96;
+
+    fillPixelEllipse(ctx, 320, 310, 68, 11, "rgba(5, 4, 12, 0.55)");
+    ctx.drawImage(base, pxPos, pyPos);
+
+    const barY = Math.round(122 - liftY);
+    const elbowY = 172 - liftY * 0.45;
+    const shY = pyPos + 78;
+
+    // Articulated 32-Bit Pixel-Art Muscular Arms Lifting the Knurled Olympic Barbell
+    // Left arm (shoulder 280,174 -> elbow 234,elbowY -> hand 244,barY+4)
+    drawArticulatedSpriteLimb(
+      ctx,
+      bank.act2.muscularUpperArm,
+      280,
+      shY,
+      234,
+      elbowY,
+      9,
+      16,
+      40,
+      true,
+    );
+    drawArticulatedSpriteLimb(
+      ctx,
+      bank.act2.muscularForearmFist,
+      234,
+      elbowY,
+      244,
+      barY + 4,
+      9,
+      15,
+      43,
+      false,
+    );
+    // Right arm (shoulder 360,174 -> elbow 406,elbowY -> hand 396,barY+4)
+    drawArticulatedSpriteLimb(
+      ctx,
+      bank.act2.muscularUpperArm,
+      360,
+      shY,
+      406,
+      elbowY,
+      9,
+      16,
+      40,
+      false,
+    );
+    drawArticulatedSpriteLimb(
+      ctx,
+      bank.act2.muscularForearmFist,
+      406,
+      elbowY,
+      396,
+      barY + 4,
+      9,
+      15,
+      43,
+      true,
     );
 
-    const barY = 112 - liftY;
-    // Articulated arms & hands physically gripping the barbell!
-    drawLimb(ctx, 214, 146, 186, 134 - Math.round(liftY * 0.5), 10, VZ95_PALETTE.skinLight);
-    drawLimb(ctx, 186, 134 - Math.round(liftY * 0.5), 188, barY + 2, 9, VZ95_PALETTE.skinHi);
-    drawLimb(ctx, 266, 146, 294, 134 - Math.round(liftY * 0.5), 10, VZ95_PALETTE.skinLight);
-    drawLimb(ctx, 294, 134 - Math.round(liftY * 0.5), 292, barY + 2, 9, VZ95_PALETTE.skinHi);
+    // Knurled Chrome Olympic Barbell Shaft + Collars
+    px(ctx, 100, barY - 1, 440, 9, INK);
+    px(ctx, 102, barY, 436, 7, "#cbd5e1");
+    px(ctx, 102, barY + 1, 436, 2, "#ffffff");
+    px(ctx, 102, barY + 5, 436, 2, "#64748b");
 
-    // Steel barbell + ornate Czech Presidential Standards
-    pxRect(ctx, 72, barY, 336, 5, "#e2e8f0");
-    pxRect(ctx, 72, barY + 3, 336, 2, "#64748b");
+    // Two Ornate 32-Bit Czech Presidential Standards as Barbell Weights!
     const std = bank.act2.presidentialStandard;
-    ctx.drawImage(std, 70, barY - 22, 48, 60);
-    ctx.drawImage(std, 362, barY - 22, 48, 60);
+    ctx.drawImage(std, 96, barY - 34);
+    ctx.drawImage(std, 474, barY - 34);
 
-    // Hands gripping bar over shaft
-    pxRect(ctx, 183, barY - 2, 10, 9, INK);
-    pxRect(ctx, 184, barY - 1, 8, 7, VZ95_PALETTE.skinHi);
-    pxRect(ctx, 287, barY - 2, 10, 9, INK);
-    pxRect(ctx, 288, barY - 1, 8, 7, VZ95_PALETTE.skinHi);
+    // Gripping finger wraps clamped over top of shaft
+    for (const gx of [235, 387]) {
+      px(ctx, gx, barY - 4, 18, 13, INK);
+      px(ctx, gx + 2, barY - 2, 14, 9, "#f8ccb0");
+      px(ctx, gx + 4, barY + 2, 10, 2, "#a35b39");
+    }
 
-    // Shoulder pixel sparks & sweat beads
-    for (let i = 0; i < 8; i++) {
+    // Heroic Shoulder Sparks & Sweat Droplets
+    for (let i = 0; i < 10; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const sx = 240 + side * (40 + ((i * 19 + Math.floor(state.timeSec * 80)) % 36));
-      const sy = 128 - ((i * 13 + Math.floor(state.timeSec * 70)) % 32);
-      pxRect(ctx, sx, sy, 5, 5, i % 2 === 0 ? VZ95_PALETTE.goldHi : "#38bdf8");
+      const sx = 320 + side * (56 + ((i * 23 + Math.floor(t * 96)) % 52));
+      const sy = 158 - ((i * 17 + Math.floor(t * 84)) % 44);
+      px(ctx, sx, sy, 6, 6, i % 2 === 0 ? VZ95_PALETTE.goldHi : "#38bdf8");
+      px(ctx, sx + 1, sy + 1, 2, 2, "#ffffff");
     }
     return;
   }
 
-  // Side-View Exercise Bike with spinning spoked flywheel, pedaling legs & 8-bit flaming chain!
-  const pedalAng = state.timeSec * (14 + armory.bikeSpeed * 18);
-  const fwX = 258;
-  const fwY = 176;
+  // 3. Stationary Ergometer Bike with Spinning Spoked Chrome Flywheel, Clothed Pedaling Pavel & Flames!
+  const pedalAng = t * (12 + armory.bikeSpeed * 16);
+  const fwX = 362;
+  const fwY = 234;
+  const crankX = 310;
+  const crankY = 240;
 
-  // Frame
-  drawLimb(ctx, 198, 188, 282, 188, 8, "#334155");
-  drawLimb(ctx, 206, 152, 224, 184, 7, "#475569");
-  drawLimb(ctx, 224, 184, 266, 132, 7, "#475569");
-  // Saddle & handlebars
-  pxRect(ctx, 192, 146, 22, 7, "#0f172a");
-  pxRect(ctx, 258, 126, 20, 6, "#94a3b8");
-  // Console
-  pxRect(ctx, 262, 102, 42, 24, INK);
-  pxRect(ctx, 264, 104, 38, 20, "#064e3b");
-  pxRect(ctx, 268, 110, 28, 4, "#4ade80");
+  fillPixelEllipse(ctx, 326, 276, 98, 11, "rgba(5, 4, 12, 0.55)");
 
-  // Spinning spoked flywheel
+  // Ergometer Heavy Tubular Steel Base & Frame
+  drawShadedLimb(ctx, 250, 264, 404, 264, 12, "#1e293b", "#475569");
+  drawShadedLimb(ctx, 266, 204, crankX, crankY, 10, "#334155", "#64748b");
+  drawShadedLimb(ctx, crankX, crankY, 376, 174, 10, "#334155", "#64748b");
+  drawShadedLimb(ctx, crankX, crankY, fwX, fwY, 8, "#475569", "#94a3b8");
+
+  // Ergonomic Racing Saddle & Handlebars
+  px(ctx, 244, 194, 42, 12, INK);
+  px(ctx, 246, 196, 38, 8, "#0f172a");
+  px(ctx, 250, 197, 24, 3, "#334155");
+  px(ctx, 360, 166, 32, 10, INK);
+  px(ctx, 362, 168, 28, 6, "#94a3b8");
+
+  // Glowing Emerald Biometric Console
+  px(ctx, 366, 128, 64, 38, INK);
+  px(ctx, 368, 130, 60, 34, "#1e293b");
+  px(ctx, 372, 134, 52, 26, "#064e3b");
+  px(ctx, 376, 140, 44, 5, "#4ade80");
+  px(ctx, 376, 149, Math.round(16 + armory.bikeSpeed * 28), 6, "#00f5d4");
+
+  // Spinning Chrome Spoked Flywheel
   ctx.save();
   ctx.translate(fwX, fwY);
   ctx.rotate(pedalAng);
-  ctx.strokeStyle = "#94a3b8";
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  ctx.arc(0, 0, 28, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(0, 0, 28, 0, Math.PI * 2);
   ctx.stroke();
   for (let sp = 0; sp < 4; sp++) {
     ctx.rotate(Math.PI / 4);
-    pxRect(ctx, -18, -1, 36, 2, "#cbd5e1");
+    px(ctx, -26, -2, 52, 4, "#94a3b8");
+    px(ctx, -26, -1, 52, 1, "#f8fafc");
   }
+  fillPixelEllipse(ctx, 0, 0, 7, 7, "#334155");
+  fillPixelEllipse(ctx, 0, 0, 3, 3, "#f8fafc");
   ctx.restore();
 
-  // Seated pedaling Pavel
-  const leanBob = Math.round(Math.sin(pedalAng * 2) * 2);
-  const pX = 204;
-  const pY = 140 + leanBob;
-  // Far & near articulating pedaling legs
-  const p1X = 226 + Math.cos(pedalAng) * 14;
-  const p1Y = 180 + Math.sin(pedalAng) * 12;
-  const k1X = (pX + p1X) / 2 + 12;
-  const k1Y = (pY + p1Y) / 2 - 12;
-  drawLimb(ctx, pX, pY, k1X, k1Y, 9, "#0f172a");
-  drawLimb(ctx, k1X, k1Y, p1X, p1Y, 8, "#0f172a");
+  // Seated Pedaling Muscular Pavel wearing DARK ATHLETIC TRAINING SHORTS (zero bare butt!)
+  const leanBob = Math.sin(pedalAng * 2) * 2.2;
+  const hipX = 272;
+  const hipY = 194 + leanBob;
 
-  // Torso + head + arm gripping handlebar
-  drawLimb(ctx, pX, pY, pX + 20, pY - 30, 16, VZ95_PALETTE.skinLight);
-  drawLimb(ctx, pX + 20, pY - 28, 264, 130, 8, VZ95_PALETTE.skinHi);
-  pxRect(ctx, pX + 12, pY - 54, 24, 22, INK);
-  pxRect(ctx, pX + 14, pY - 52, 20, 18, VZ95_PALETTE.skinHi);
-  pxRect(ctx, pX + 12, pY - 56, 22, 6, VZ95_PALETTE.silverPure);
-  pxRect(ctx, pX + 20, pY - 46, 12, 4, "#05070a");
+  // Far Articulating Leg (dark training shorts thigh + athletic calf + trainer shoe)
+  const p1X = crankX + Math.cos(pedalAng) * 19;
+  const p1Y = crankY + Math.sin(pedalAng) * 17;
+  const k1X = (hipX + p1X) / 2 + 18;
+  const k1Y = (hipY + p1Y) / 2 - 16;
+  drawShadedLimb(ctx, hipX, hipY, k1X, k1Y, 15, "#0f172a", "#1e293b");
+  drawShadedLimb(ctx, k1X, k1Y, p1X, p1Y, 11, "#a35b39", "#cf845d");
+  px(ctx, Math.round(p1X) - 7, Math.round(p1Y) - 6, 10, 5, "#e2e8f0"); // athletic sock
+  px(ctx, Math.round(p1X) - 8, Math.round(p1Y) - 2, 18, 8, "#030712"); // dark trainer
 
-  const p2X = 226 + Math.cos(pedalAng + Math.PI) * 14;
-  const p2Y = 180 + Math.sin(pedalAng + Math.PI) * 12;
-  const k2X = (pX + p2X) / 2 + 14;
-  const k2Y = (pY + p2Y) / 2 - 12;
-  drawLimb(ctx, pX, pY, k2X, k2Y, 9, "#1e293b");
-  drawLimb(ctx, k2X, k2Y, p2X, p2Y, 8, "#1e293b");
+  // Pre-baked 32-Bit Clothed Leaning Upper Body + Shorts covering Pelvis & Glutes on Saddle!
+  ctx.drawImage(bank.act2.pavelBikeUpper, 232, Math.round(84 + leanBob));
 
-  // Multi-layer 8-bit flames engulfing chain & flywheel
+  // Near Articulating Leg (dark shorts thigh seamlessly continuing from shorts cuff + sculpted calf)
+  const p2X = crankX + Math.cos(pedalAng + Math.PI) * 19;
+  const p2Y = crankY + Math.sin(pedalAng + Math.PI) * 17;
+  const k2X = (hipX + p2X) / 2 + 20;
+  const k2Y = (hipY + p2Y) / 2 - 16;
+  const shortHemX = hipX + (k2X - hipX) * 0.72;
+  const shortHemY = hipY + (k2Y - hipY) * 0.72;
+  // Lower knee + muscular calf
+  drawShadedLimb(ctx, shortHemX, shortHemY, k2X, k2Y, 13, "#e9a984", "#f8ccb0");
+  drawShadedLimb(ctx, k2X, k2Y, p2X, p2Y, 12, "#e9a984", "#f8ccb0");
+  // Dark tactical athletic shorts leg covering upper thigh seamlessly over hip
+  drawShadedLimb(ctx, hipX, hipY, shortHemX, shortHemY, 16, "#1e293b", "#334155");
+  // Crisp white athletic sock & black-accented running shoe on near pedal
+  px(ctx, Math.round(p2X) - 7, Math.round(p2Y) - 6, 10, 5, "#f8fafc");
+  px(ctx, Math.round(p2X) - 8, Math.round(p2Y) - 2, 19, 8, "#030712");
+  px(ctx, Math.round(p2X) - 5, Math.round(p2Y) - 1, 10, 3, "#38bdf8");
+
+  // Smooth Multi-Layer 32-Bit Arcade Flames Engulfing Drive Chain & Flywheel!
   if (armory.bikeFlameAlpha > 0.05) {
-    for (let f = 0; f < 10; f++) {
-      const fx = 192 + f * 10;
-      const fh = 12 + Math.round(Math.abs(Math.sin(state.timeSec * 26 + f)) * 22);
-      pxRect(ctx, fx, 192 - fh, 8, fh, "#f97316");
-      pxRect(
-        ctx,
-        fx + 2,
-        194 - Math.round(fh * 0.65),
-        4,
-        Math.round(fh * 0.65),
-        VZ95_PALETTE.goldHi,
-      );
+    ctx.save();
+    ctx.globalAlpha = armory.bikeFlameAlpha;
+    for (let f = 0; f < 14; f++) {
+      const fx = 264 + f * 10;
+      const wave = 0.5 + 0.5 * Math.sin(t * 16 + f * 1.15);
+      const fh = Math.round(18 + wave * 32);
+      px(ctx, fx - 1, 264 - fh, 10, fh, "#dc2626");
+      px(ctx, fx + 1, 264 - Math.round(fh * 0.8), 6, Math.round(fh * 0.8), "#f97316");
+      px(ctx, fx + 2, 264 - Math.round(fh * 0.52), 4, Math.round(fh * 0.52), VZ95_PALETTE.goldHi);
+      px(ctx, fx + 3, 264 - Math.round(fh * 0.25), 2, Math.round(fh * 0.25), "#ffffff");
     }
+    ctx.restore();
   }
 
   if (armory.maxLevelAlpha > 0.05) {
-    drawComicBurst(ctx, 240, 84, "MAX LEVEL!", "#f59e0b", INK, 1.45);
+    drawComicBurstHD(ctx, 320, 108, "MAX LEVEL!", "#f59e0b", INK, 1.48);
   }
 }
 
-function renderGearAndArsenal(
+function renderGearAndArsenalHD(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
 ) {
   const { armory } = state;
+  const t = state.timeSec;
 
-  // Armory bay background
-  pxRect(ctx, 0, 0, DEMO_MOVIE_WIDTH, DEMO_MOVIE_HEIGHT, "#0b1316");
-  pxRect(ctx, 0, 202, DEMO_MOVIE_WIDTH, 68, "#1e293b");
-  pxRect(ctx, 0, 202, DEMO_MOVIE_WIDTH, 3, "#334155");
+  // 1. Pre-baked 640x360 Armored NATO/Czech Tactical Vault Backdrop
+  ctx.drawImage(bank.act2.armoryBackdrop, 0, 0);
 
   if (armory.subScene === "suit_rip") {
-    // Detailed pixel dartboard on right wall
-    ctx.drawImage(bank.act2.dartboard, 366, 86, 56, 56);
+    // Detailed 32-Bit Bristle Dartboard on Right Armor Wall (bullseye at 518, 150)
+    ctx.drawImage(bank.act2.dartboard, 476, 108);
 
-    const base = bank.act2.pavelMuscularBase;
-    ctx.drawImage(base, 146, 94, Math.round(base.width * 1.4), Math.round(base.height * 1.4));
+    // Full 32-Bit Anatomical Double-Bicep Flex Sprite Bursting the Suit Apart!
+    const flexSprite = bank.act2.pavelSuitRipFlex;
+    fillPixelEllipse(ctx, 272, 308, 68, 11, "rgba(5, 7, 12, 0.52)");
+    ctx.drawImage(flexSprite, 272 - Math.round(flexSprite.width / 2), 96);
 
-    // Articulated flexing arms
-    drawLimb(ctx, 180, 148, 150, 134, 10, VZ95_PALETTE.skinLight);
-    drawLimb(ctx, 232, 148, 262, 134, 10, VZ95_PALETTE.skinLight);
-
-    // Radial flying suit shreds & popping white buttons
+    // Radial Flying Charcoal Suit Shreds & Pearl Buttons
     const rip = armory.suitRipProgress;
     if (rip > 0.05) {
-      const spread = Math.round(rip * 92);
-      pxRect(ctx, 174 - spread, 128 - Math.round(rip * 26), 18, 28, "#111827");
-      pxRect(ctx, 218 + spread, 128 - Math.round(rip * 22), 18, 28, "#111827");
-      pxRect(ctx, 198 - Math.round(rip * 48), 116 - Math.round(rip * 34), 5, 5, "#ffffff");
-      pxRect(ctx, 212 + Math.round(rip * 52), 124 - Math.round(rip * 28), 5, 5, "#ffffff");
+      const spread = Math.round(rip * 136);
+      px(ctx, 218 - spread, 152 - Math.round(rip * 36), 28, 40, "#111827");
+      px(ctx, 222 - spread, 156 - Math.round(rip * 36), 8, 30, "#243044");
+      px(ctx, 298 + spread, 152 - Math.round(rip * 30), 28, 40, "#111827");
+      px(ctx, 302 + spread, 156 - Math.round(rip * 30), 8, 30, "#243044");
+      // Popping white dress-shirt buttons
+      px(ctx, 258 - Math.round(rip * 72), 144 - Math.round(rip * 44), 6, 6, "#ffffff");
+      px(ctx, 280 + Math.round(rip * 78), 152 - Math.round(rip * 36), 6, 6, "#ffffff");
+      px(ctx, 268 - Math.round(rip * 40), 184 - Math.round(rip * 62), 5, 5, "#e2e8f0");
     }
 
-    // Boomerang crimson tie spinning 360° along curved arc into dartboard bullseye!
-    const t = armory.tieFlyProgress;
-    const tieX = Math.round(206 + t * 188);
-    const tieY = Math.round(148 - Math.sin(t * Math.PI) * 58 - t * 34);
+    // Boomerang Crimson Presidential Tie Spinning 360° Straight Into Dartboard Bullseye!
+    const tf = armory.tieFlyProgress;
+    const tieX = Math.round(272 + tf * 246);
+    const tieY = Math.round(184 - Math.sin(tf * Math.PI) * 78 - tf * 34);
     ctx.save();
     ctx.translate(tieX, tieY);
-    ctx.rotate(t * Math.PI * 6);
-    pxRect(ctx, -8, -3, 16, 6, "#dc2626");
-    pxRect(ctx, -4, -2, 6, 4, "#991b1b");
+    ctx.rotate(tf * Math.PI * 6);
+    px(ctx, -14, -5, 28, 10, INK);
+    px(ctx, -12, -3, 24, 6, "#dc2626");
+    px(ctx, -6, -2, 8, 4, "#991b1b");
+    px(ctx, 4, -2, 6, 2, "#fca5a5");
     ctx.restore();
     return;
   }
 
   if (armory.subScene === "robo_dress") {
-    // Full hero Pavel in exact in-game vz. 95 uniform
     const heroSprite =
       armory.warpaintProgress > 0.35 ? bank.act2.pavelVz95Warpaint : bank.act2.pavelVz95Base;
-    const hw = Math.round(heroSprite.width * 1.45);
-    const hh = Math.round(heroSprite.height * 1.45);
-    const hx = 240 - Math.round(hw / 2);
-    const hy = 72;
-    ctx.drawImage(heroSprite, hx, hy, hw, hh);
+    const hx = Math.round(DEMO_MOVIE_HD_WIDTH / 2 - heroSprite.width / 2);
+    const hy = 90;
 
-    // Tactical vest clamping onto chest
+    fillPixelEllipse(ctx, 320, 300, 68, 11, "rgba(5, 7, 12, 0.55)");
+    ctx.drawImage(heroSprite, hx, hy);
+
+    // 32-Bit MOLLE Plate Carrier Vest Clamping Onto Chest
     if (armory.vestSnapProgress > 0.1) {
       const vest = bank.act2.tacticalVest;
-      const vw = Math.round(vest.width * 1.45);
-      const vh = Math.round(vest.height * 1.45);
-      const snapSlide = Math.round((1 - Math.min(1, armory.vestSnapProgress)) * 34);
-      ctx.drawImage(vest, 240 - Math.round(vw / 2) - snapSlide, hy + 46, vw, vh);
+      const snapSlide = Math.round((1 - Math.min(1, armory.vestSnapProgress)) * 48);
+      ctx.drawImage(
+        vest,
+        Math.round(DEMO_MOVIE_HD_WIDTH / 2 - vest.width / 2) - snapSlide,
+        hy + 56,
+      );
     }
 
-    // Multi-jointed steel servo arms physically delivering gear
-    const reach = Math.round(Math.sin(armory.roboArmPhase * Math.PI * 2) * 24);
-    drawLimb(ctx, 0, 118, 108 + reach, 102, 10, "#475569");
-    drawLimb(ctx, 108 + reach, 102, 164 + reach, 128, 7, "#64748b");
-    pxRect(ctx, 158 + reach, 120, 14, 16, "#f59e0b");
+    // Multi-Jointed Brushed-Steel Hydraulic Servo Arms Delivering Gear
+    const reach = Math.round(Math.sin(armory.roboArmPhase * Math.PI * 2) * 34);
+    drawShadedLimb(ctx, 0, 152, 146 + reach, 134, 15, "#334155", "#64748b");
+    drawShadedLimb(ctx, 146 + reach, 134, 220 + reach, 168, 11, "#475569", "#94a3b8");
+    fillPixelEllipse(ctx, 146 + reach, 134, 9, 9, "#f59e0b");
+    px(ctx, 212 + reach, 156, 20, 24, INK);
+    px(ctx, 214 + reach, 158, 16, 20, "#f59e0b");
+    px(ctx, 216 + reach, 160, 6, 16, "#fde047");
 
-    drawLimb(ctx, 480, 118, 372 - reach, 102, 10, "#475569");
-    drawLimb(ctx, 372 - reach, 102, 316 - reach, 128, 7, "#64748b");
-    pxRect(ctx, 308 - reach, 120, 14, 16, "#f59e0b");
+    drawShadedLimb(ctx, 640, 152, 494 - reach, 134, 15, "#334155", "#64748b");
+    drawShadedLimb(ctx, 494 - reach, 134, 420 - reach, 168, 11, "#475569", "#94a3b8");
+    fillPixelEllipse(ctx, 494 - reach, 134, 9, 9, "#f59e0b");
+    px(ctx, 408 - reach, 156, 20, 24, INK);
+    px(ctx, 410 - reach, 158, 16, 20, "#f59e0b");
+    px(ctx, 412 - reach, 160, 6, 16, "#fde047");
 
-    // Untouched silver hair & mustache *CINK!* gleam
+    // Untouched Silver Hair & Mustache *CINK!* 4-Point Gleam
     if (armory.hairCinkAlpha > 0.05) {
       ctx.save();
       ctx.globalAlpha = armory.hairCinkAlpha;
-      pxRect(ctx, 256, 70, 3, 18, "#ffffff");
-      pxRect(ctx, 248, 78, 18, 3, "#ffffff");
-      pxRect(ctx, 214, 102, 3, 14, VZ95_PALETTE.goldHi);
-      pxRect(ctx, 208, 108, 14, 3, VZ95_PALETTE.goldHi);
+      px(ctx, 342, 86, 4, 26, "#ffffff");
+      px(ctx, 331, 97, 26, 4, "#ffffff");
+      px(ctx, 340, 95, 8, 8, VZ95_PALETTE.goldHi);
+      px(ctx, 286, 128, 4, 20, VZ95_PALETTE.goldHi);
+      px(ctx, 278, 136, 20, 4, VZ95_PALETTE.goldHi);
       ctx.restore();
     }
 
     if (armory.bootsStompProgress > 0.1 && armory.vestSnapProgress < 0.1) {
-      drawComicBurst(ctx, 126, 214, "BUM!", "#facc15", INK, 1.0);
+      drawComicBurstHD(ctx, 168, 280, "BUM!", "#facc15", INK, 1.05);
     } else if (armory.vestSnapProgress > 0.1 && armory.warpaintProgress < 0.2) {
-      drawComicBurst(ctx, 354, 134, "KLIK-KLAK!", "#00f5d4", INK, 0.95);
+      drawComicBurstHD(ctx, 474, 174, "KLIK-KLAK!", "#00f5d4", INK, 0.98);
     } else if (armory.hairCinkAlpha > 0.1) {
-      drawComicBurst(ctx, 336, 86, "CINK!", "#ffffff", INK, 0.95);
+      drawComicBurstHD(ctx, 452, 114, "CINK!", "#ffffff", INK, 0.98);
     }
     return;
   }
 
-  // Secret Backlit NATO/Czech Armory Wall + CZ BREN 2 + Mag Slam + Parachute + Mug & Schnitzel
-  const wallH = Math.round(142 * armory.arsenalOpenProgress);
-  pxRect(ctx, 74, 60, 332, wallH, "#0f172a");
-  pxRect(ctx, 80, 66, 320, Math.max(0, wallH - 12), "#042f2e");
-  if (wallH > 60) {
-    for (let wy = 84; wy <= 156; wy += 36) {
-      pxRect(ctx, 100, wy, 76, 6, "#475569");
-      pxRect(ctx, 304, wy, 76, 6, "#475569");
+  // 3. Backlit Emerald NATO/Czech Secret Weapon Vault + CZ BREN 2 + Mag Slam + Parachute + Mug & Schnitzel!
+  const wallH = Math.round(188 * armory.arsenalOpenProgress);
+  if (wallH > 4) {
+    px(ctx, 94, 78, 452, wallH, INK);
+    px(ctx, 98, 82, 444, Math.max(0, wallH - 8), "#0f172a");
+    px(ctx, 104, 88, 432, Math.max(0, wallH - 20), "#042f2e");
+    if (wallH > 72) {
+      // Backlit steel shelf racks & tactical silhouettes on left & right wings
+      for (let wy = 114; wy <= 214; wy += 44) {
+        px(ctx, 124, wy, 108, 7, "#334155");
+        px(ctx, 124, wy, 108, 2, "#64748b");
+        px(ctx, 134, wy - 14, 84, 10, "#115e59");
+        px(ctx, 408, wy, 108, 7, "#334155");
+        px(ctx, 408, wy, 108, 2, "#64748b");
+        px(ctx, 418, wy - 14, 84, 10, "#115e59");
+      }
     }
   }
 
-  // Golden aura behind Pavel on CZ BREN 2 pickup
+  // Radiant Golden God-Ray Aura behind Pavel on CZ BREN 2 Pickup!
   if (armory.brenAuraAlpha > 0.05) {
     ctx.save();
-    ctx.globalAlpha = armory.brenAuraAlpha * (0.65 + 0.25 * Math.sin(state.timeSec * 14));
-    pxRect(ctx, 174, 72, 132, 138, "#f59e0b");
-    pxRect(ctx, 192, 82, 96, 118, VZ95_PALETTE.goldHi);
+    ctx.globalAlpha = armory.brenAuraAlpha * (0.62 + 0.25 * Math.sin(t * 14));
+    fillPixelEllipse(ctx, 320, 196, 104, 112, "#f59e0b");
+    fillPixelEllipse(ctx, 320, 196, 76, 86, VZ95_PALETTE.goldHi);
+    fillPixelEllipse(ctx, 320, 196, 48, 56, "#fef9c3");
     ctx.restore();
   }
 
-  // Parachute pack behind shoulders
+  const heroSprite = bank.act2.pavelVz95Warpaint;
+  const hx = Math.round(DEMO_MOVIE_HD_WIDTH / 2 - heroSprite.width / 2);
+  const hy = 94;
+
+  fillPixelEllipse(ctx, 320, 304, 68, 11, "rgba(5, 7, 12, 0.55)");
+
+  // Ukrainian Blue-and-Gold Airborne Parachute Pack behind Shoulders
   if (armory.parachuteProgress > 0.15) {
     const pack = bank.act2.parachutePack;
-    ctx.drawImage(pack, 184, 96, Math.round(pack.width * 1.35), Math.round(pack.height * 1.35));
+    ctx.drawImage(pack, 248, 118);
   }
 
-  const heroSprite = bank.act2.pavelVz95Warpaint;
-  const hw = Math.round(heroSprite.width * 1.45);
-  const hh = Math.round(heroSprite.height * 1.45);
-  const hx = 240 - Math.round(hw / 2);
-  const hy = 74;
-  ctx.drawImage(heroSprite, hx, hy, hw, hh);
+  ctx.drawImage(heroSprite, hx, hy);
   const vest = bank.act2.tacticalVest;
-  ctx.drawImage(
-    vest,
-    240 - Math.round((vest.width * 1.45) / 2),
-    hy + 46,
-    Math.round(vest.width * 1.45),
-    Math.round(vest.height * 1.45),
-  );
+  ctx.drawImage(vest, Math.round(DEMO_MOVIE_HD_WIDTH / 2 - vest.width / 2), hy + 56);
 
-  // CZ BREN 2 + animated magazine insertion (*ČK-ČAK!*)
+  // Legendary CZ BREN 2 + Animated Translucent Magazine Slam (*ČK-ČAK!*)
   if (armory.brenRaiseProgress > 0.05) {
-    const gunY = Math.round(134 + (1 - armory.brenRaiseProgress) * 32);
+    const gunY = Math.round(176 + (1 - armory.brenRaiseProgress) * 44);
     const bren = bank.act2.czBren2;
-    ctx.drawImage(bren, 182, gunY, bren.width, bren.height);
-    const magDrop = Math.round((1 - armory.magSlamProgress) * 18);
-    ctx.drawImage(bank.act2.czBren2Mag, 232, gunY + 18 + magDrop, 22, 22);
+    ctx.drawImage(bren, 236, gunY);
+    const magDrop = Math.round((1 - armory.magSlamProgress) * 26);
+    ctx.drawImage(bank.act2.czBren2Mag, 302, gunY + 26 + magDrop);
   }
 
-  // Plecháček & Řízek v alobalu clipped to vest
+  // Enamel Red "Plecháček" Mug & Crinkled Foil "Řízek v alobalu" Clipped to Vest!
   if (armory.mugSchnitzelProgress > 0.15) {
-    ctx.drawImage(bank.act2.tinMug, 198, 168, 24, 24);
-    ctx.drawImage(bank.act2.foilSchnitzel, 256, 170, 28, 20);
+    ctx.drawImage(bank.act2.tinMug, 260, 214);
+    ctx.drawImage(bank.act2.foilSchnitzel, 340, 220);
   }
 
   if (armory.legendaryBannerAlpha > 0.05) {
     ctx.save();
     ctx.globalAlpha = armory.legendaryBannerAlpha;
-    pxRect(ctx, 26, 66, 428, 34, INK);
-    pxRect(ctx, 28, 68, 424, 30, "#92400e");
-    pxRect(ctx, 30, 70, 420, 2, VZ95_PALETTE.goldHi);
-    ctx.fillStyle = VZ95_PALETTE.goldHi;
+    px(ctx, 44, 78, 552, 42, INK);
+    px(ctx, 46, 80, 548, 38, "#78350f");
+    px(ctx, 48, 82, 544, 34, "#92400e");
+    px(ctx, 50, 84, 540, 3, VZ95_PALETTE.goldHi);
+    px(ctx, 50, 113, 540, 2, "#451a03");
     ctx.textAlign = "center";
-    ctx.font = 'bold 14px "Pixelify Sans", monospace';
-    ctx.fillText("LEGENDARY WEAPON ACQUIRED: CZ BREN 2", DEMO_MOVIE_WIDTH / 2, 88);
+    ctx.font = 'bold 20px "Pixelify Sans", monospace';
+    ctx.fillStyle = INK;
+    ctx.fillText("LEGENDARY WEAPON ACQUIRED: CZ BREN 2", DEMO_MOVIE_HD_WIDTH / 2 + 2, 108);
+    ctx.fillStyle = VZ95_PALETTE.goldHi;
+    ctx.fillText("LEGENDARY WEAPON ACQUIRED: CZ BREN 2", DEMO_MOVIE_HD_WIDTH / 2, 106);
     ctx.restore();
   }
 
   if (armory.magSlamProgress > 0.1 && armory.parachuteProgress < 0.2) {
-    drawComicBurst(ctx, 354, 152, "ČK-ČAK!", "#fde047", INK, 1.0);
+    drawComicBurstHD(ctx, 476, 200, "ČK-ČAK!", "#fde047", INK, 1.05);
   }
 }
 
-function renderDramaticCloseup(
+function renderDramaticCloseupHD(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
 ) {
   const { armory } = state;
+  const t = state.timeSec;
 
-  // Dark cargo bay backdrop -> cracks open to Ukrainian blue & gold sky on jumpRampProgress!
-  pxRect(ctx, 0, 0, DEMO_MOVIE_WIDTH, DEMO_MOVIE_HEIGHT, "#09070a");
-  pxRect(ctx, 0, 140, DEMO_MOVIE_WIDTH, 130, "#1c0a0d");
+  // 1. Pre-baked 640x360 Ribbed Transport Cargo Bay Backdrop
+  ctx.drawImage(bank.act2.cargoBayBackdrop, 0, 0);
 
-  // Rear Cargo Ramp + Ukrainian Sky + Flashing Jump Light (Story Handoff to Mission 1!)
+  // 2. Opening Rear Hydraulic Cargo Ramp -> Ukrainian Blue & Gold Sky + Wind Streaks!
   if (armory.jumpRampProgress > 0.02) {
-    const gap = Math.round(armory.jumpRampProgress * 110);
-    pxRect(ctx, 40, 24, 400, gap, "#0057b7");
-    pxRect(ctx, 40, 24 + Math.round(gap * 0.6), 400, Math.round(gap * 0.4), "#ffd60a");
-    // Wind speed streaks rushing past open ramp
-    for (let w = 0; w < 6; w++) {
-      const wy = 32 + w * 16;
-      const wx = 50 + ((w * 73 + Math.floor(state.timeSec * 360)) % 360);
-      if (wy < 24 + gap) pxRect(ctx, wx, wy, 36, 2, "#bae6fd");
+    const gap = Math.round(armory.jumpRampProgress * 186);
+    const blueH = Math.round(gap * 0.58);
+    px(ctx, 76, 26, 488, blueH, "#0057b7");
+    px(ctx, 76, 26 + blueH, 488, gap - blueH, "#ffd60a");
+    // Horizon golden shimmer line
+    px(ctx, 76, 26 + blueH - 2, 488, 4, "#38bdf8");
+    // Rushing high-altitude wind streaks
+    for (let w = 0; w < 8; w++) {
+      const wy = 36 + w * 22;
+      const wx = 84 + ((w * 97 + Math.floor(t * 480)) % 440);
+      if (wy < 26 + gap) px(ctx, wx, wy, 52, 2, "#e0f2fe");
     }
   }
 
-  // Overhead Jump Light (Red -> Green on *KLAK!*)
-  pxRect(ctx, 224, 52, 32, 14, INK);
-  pxRect(ctx, 226, 54, 28, 10, armory.jumpLightGreen ? "#22c55e" : "#dc2626");
+  // 3. Armored Overhead Jump Light (Red -> Green on *KLAK!*)
+  px(ctx, 294, 68, 52, 22, INK);
+  px(ctx, 296, 70, 48, 18, "#334155");
+  px(ctx, 299, 73, 42, 12, armory.jumpLightGreen ? "#22c55e" : "#dc2626");
+  px(ctx, 302, 75, 36, 4, armory.jumpLightGreen ? "#bbf7d0" : "#fca5a5");
 
-  // Hero Portrait Close-Up
-  ctx.save();
-  ctx.translate(DEMO_MOVIE_WIDTH / 2, 148);
+  // 4. Extreme Sergio Leone 32-Bit Hero Portrait Close-Up (336x288)
+  const portrait = bank.act2.pavelCloseupPortrait;
+  const pxPos = Math.round(DEMO_MOVIE_HD_WIDTH / 2 - portrait.width / 2);
+  const pyPos = 56;
+  ctx.drawImage(portrait, pxPos, pyPos);
 
-  // Broad vz. 95 shoulders & red-black flannel collar wink
-  pxRect(ctx, -110, 44, 220, 90, INK);
-  pxRect(ctx, -104, 48, 208, 86, VZ95_PALETTE.camoMid);
-  pxRect(ctx, -28, 44, 56, 16, VZ95_PALETTE.flannelRed);
-  pxRect(ctx, -12, 44, 8, 16, VZ95_PALETTE.flannelBlack);
-  pxRect(ctx, 6, 44, 8, 16, VZ95_PALETTE.flannelBlack);
-
-  // Close-up head
-  pxRect(ctx, -64, -84, 128, 134, INK);
-  pxRect(ctx, -58, -76, 116, 120, VZ95_PALETTE.skinLight);
-  pxRect(ctx, -44, -68, 88, 42, VZ95_PALETTE.skinHi);
-  pxRect(ctx, -66, -96, 132, 34, VZ95_PALETTE.silverPure);
-  pxRect(ctx, -60, -90, 120, 24, "#e2e8f0");
-  // Cheek war paint
-  pxRect(ctx, -48, -10, 28, 10, "#1f2d14");
-  pxRect(ctx, 20, -10, 28, 10, "#1f2d14");
-  // Untouched silver mustache & beard
-  pxRect(ctx, -38, 14, 76, 20, VZ95_PALETTE.silverMid);
-  pxRect(ctx, -28, 18, 56, 10, VZ95_PALETTE.silverPure);
-
-  // Large Black Aviators reflecting Flames + Empty Mushroom Basket + Crying Dumpling!
-  pxRect(ctx, -56, -48, 52, 32, "#020408");
-  pxRect(ctx, 4, -48, 52, 32, "#020408");
-  pxRect(ctx, -4, -42, 8, 6, VZ95_PALETTE.goldHi);
-
+  // 5. Live Animated Flames + Reflections Inside Both Curved Gold-Rimmed Aviator Lenses!
+  // Left lens center: (pxPos + 126, pyPos + 112), Right lens center: (pxPos + 210, pyPos + 112)
+  const leftCx = pxPos + 126;
+  const rightCx = pxPos + 210;
+  const lensCy = pyPos + 112;
   const flick = Math.floor(armory.reflectionPhase * 4) % 2;
-  // Left lens: flames + pre-baked outlined Mushroom Basket
-  pxRect(ctx, -50, -32 - flick * 2, 10, 14, "#f97316");
-  pxRect(ctx, -42, -36 + flick * 2, 8, 16, VZ95_PALETTE.goldHi);
-  ctx.drawImage(bank.act2.reflectionBasket, -34, -42, 24, 22);
 
-  // Right lens: flames + pre-baked outlined Crying Dumpling
-  pxRect(ctx, 8, -34 + flick * 2, 10, 14, "#f97316");
-  ctx.drawImage(bank.act2.reflectionDumpling, 20, -42, 28, 22);
+  // Left lens: live 32-bit fire + Empty Mushroom Basket
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(leftCx, lensCy, 29, 18, 0, 0, Math.PI * 2);
+  ctx.clip();
+  px(ctx, leftCx - 28, lensCy - 2 - flick * 3, 12, 22, "#dc2626");
+  px(ctx, leftCx - 20, lensCy - 8 + flick * 3, 12, 26, "#f97316");
+  px(ctx, leftCx - 16, lensCy - 2 - flick * 2, 8, 18, VZ95_PALETTE.goldHi);
+  ctx.drawImage(bank.act2.reflectionBasket, leftCx - 10, lensCy - 17);
+  ctx.restore();
 
+  // Right lens: live 32-bit fire + Weeping Bread Dumpling (Houskový knedlík)
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(rightCx, lensCy, 29, 18, 0, 0, Math.PI * 2);
+  ctx.clip();
+  px(ctx, rightCx - 26, lensCy - 4 + flick * 3, 12, 24, "#dc2626");
+  px(ctx, rightCx - 20, lensCy - 8 - flick * 2, 10, 24, "#f97316");
+  px(ctx, rightCx - 16, lensCy - 1 + flick * 2, 7, 16, VZ95_PALETTE.goldHi);
+  ctx.drawImage(bank.act2.reflectionDumpling, rightCx - 12, lensCy - 17);
   ctx.restore();
 
   if (armory.safetyKlakAlpha > 0.05) {
-    drawComicBurst(ctx, 378, 106, "KLAK!", "#fde047", INK, 1.25);
+    drawComicBurstHD(ctx, 496, 138, "KLAK!", "#fde047", INK, 1.25);
   }
 }
 
-function renderTopArcadeHud(ctx: CanvasRenderingContext2D, state: DemoMovieState) {
+function renderTopArcadeHudHD(ctx: CanvasRenderingContext2D, state: DemoMovieState) {
   const { armory } = state;
   if (!armory.hudVisible) return;
 
@@ -648,49 +883,61 @@ function renderTopArcadeHud(ctx: CanvasRenderingContext2D, state: DemoMovieState
 
   if (armory.readyToDeploy) {
     const pulse = armory.readyFlash > 0.5;
-    pxRect(ctx, 90, 22, 300, 30, INK);
-    pxRect(ctx, 92, 24, 296, 26, pulse ? "#dc2626" : "#7f1d1d");
-    pxRect(ctx, 94, 26, 292, 2, "#fca5a5");
-    ctx.fillStyle = pulse ? "#ffffff" : VZ95_PALETTE.goldHi;
+    const bw = 408;
+    const bx = Math.round((DEMO_MOVIE_HD_WIDTH - bw) / 2);
+    const by = 24;
+    px(ctx, bx + 2, by + 2, bw, 40, "rgba(0,0,0,0.5)");
+    px(ctx, bx - 2, by - 2, bw + 4, 44, INK);
+    px(ctx, bx, by, bw, 40, pulse ? "#dc2626" : "#7f1d1d");
+    px(ctx, bx + 2, by + 2, bw - 4, 3, "#fca5a5");
+    px(ctx, bx + 2, by + 35, bw - 4, 3, "#450a0a");
     ctx.textAlign = "center";
-    ctx.font = 'bold 18px "Pixelify Sans", monospace';
-    ctx.fillText("READY TO DEPLOY!", DEMO_MOVIE_WIDTH / 2, 43);
+    ctx.font = 'bold 24px "Pixelify Sans", monospace';
+    ctx.fillStyle = INK;
+    ctx.fillText("READY TO DEPLOY!", DEMO_MOVIE_HD_WIDTH / 2 + 2, by + 30);
+    ctx.fillStyle = pulse ? "#ffffff" : VZ95_PALETTE.goldHi;
+    ctx.fillText("READY TO DEPLOY!", DEMO_MOVIE_HD_WIDTH / 2, by + 28);
     ctx.restore();
     return;
   }
 
-  // Left pill: DIPLOMACIE: 0 %
-  pxRect(ctx, 14, 20, 212, 26, INK);
-  pxRect(ctx, 16, 22, 208, 22, "#1c0b0e");
-  pxRect(ctx, 20, 36, 200, 4, "#450a0a");
+  // Left Beveled Armored Gauge: DIPLOMACIE: 0 %
+  const leftW = 286;
+  const barH = 38;
+  px(ctx, 18, 24, leftW, barH, INK);
+  px(ctx, 20, 26, leftW - 4, barH - 4, "#334155");
+  px(ctx, 21, 27, leftW - 6, barH - 6, "#1c0b0e");
+  px(ctx, 22, 28, leftW - 8, 1, "#ef4444");
+  px(ctx, 26, 46, leftW - 16, 8, "#450a0a");
   ctx.fillStyle = "#f87171";
-  ctx.font = 'bold 12px "Pixelify Sans", monospace';
-  ctx.fillText(`${diplomacyLabel}: 0 %`, 22, 33);
+  ctx.font = 'bold 15px "Pixelify Sans", monospace';
+  ctx.fillText(`${diplomacyLabel}: 0 %`, 28, 42);
 
-  // Right pill: TAKTICKÝ REŽIM surging 0% -> 100%
-  const barX = 248;
-  const barW = 216;
-  pxRect(ctx, barX, 20, barW, 26, INK);
-  pxRect(ctx, barX + 2, 22, barW - 4, 22, "#09191c");
-  const fillW = Math.round(((barW - 12) * armory.tacticalModePct) / 100);
-  pxRect(ctx, barX + 6, 35, barW - 12, 6, "#164e63");
-  if (fillW > 0) {
-    pxRect(
-      ctx,
-      barX + 6,
-      35,
-      fillW,
-      6,
-      armory.tacticalModePct >= 99 ? VZ95_PALETTE.goldHi : "#00f5d4",
-    );
+  // Right Beveled Armored Gauge: TAKTICKÝ REŽIM surging 0% -> 100%
+  const barX = 330;
+  const barW = 292;
+  px(ctx, barX, 24, barW, barH, INK);
+  px(ctx, barX + 2, 26, barW - 4, barH - 4, "#334155");
+  px(ctx, barX + 3, 27, barW - 6, barH - 6, "#09191c");
+  px(ctx, barX + 4, 28, barW - 8, 1, "#00f5d4");
+  const trackW = barW - 18;
+  px(ctx, barX + 9, 46, trackW, 9, "#164e63");
+  const segs = 16;
+  const gap = 2;
+  const segW = Math.floor((trackW - gap * (segs + 1)) / segs);
+  const lit = Math.round((armory.tacticalModePct / 100) * segs);
+  for (let s = 0; s < lit; s++) {
+    const sx = barX + 9 + gap + s * (segW + gap);
+    px(ctx, sx, 48, segW, 5, armory.tacticalModePct >= 99 ? VZ95_PALETTE.goldHi : "#00f5d4");
+    px(ctx, sx, 48, segW, 1, "#ffffff");
   }
   ctx.fillStyle = Math.floor(state.timeSec * 8) % 2 === 0 ? "#00f5d4" : "#ffffff";
-  ctx.fillText(`${tacticalLabel}: ${armory.tacticalModePct} %`, barX + 8, 33);
+  ctx.fillText(`${tacticalLabel}: ${armory.tacticalModePct} %`, barX + 10, 42);
 
   ctx.restore();
 }
 
-function drawFieryDialogueBox(
+function drawFieryDialogueBoxHD(
   ctx: CanvasRenderingContext2D,
   state: DemoMovieState,
   reducedMotion: boolean,
@@ -698,32 +945,37 @@ function drawFieryDialogueBox(
   const bubble = state.speechBubble;
   if (!bubble || bubble.alpha <= 0.02) return;
 
-  const jitterX = reducedMotion ? 0 : Math.round(Math.sin(state.timeSec * 48) * 1.5);
-  const jitterY = reducedMotion ? 0 : Math.round(Math.cos(state.timeSec * 57) * 1.5);
+  const jitterX = reducedMotion ? 0 : Math.round(Math.sin(state.timeSec * 48) * 2);
+  const jitterY = reducedMotion ? 0 : Math.round(Math.cos(state.timeSec * 57) * 2);
 
-  const bx = 24;
-  const by = 180;
-  const bw = DEMO_MOVIE_WIDTH - 48;
-  const bh = 54;
+  const bx = 30;
+  const by = 240;
+  const bw = DEMO_MOVIE_HD_WIDTH - 60;
+  const bh = 72;
 
   ctx.save();
   ctx.globalAlpha = bubble.alpha;
 
-  pxRect(ctx, bx - 2, by - 2, bw + 4, bh + 4, "#dc2626");
-  pxRect(ctx, bx, by, bw, bh, "#140709");
-  pxRect(ctx, bx + 2, by + 2, bw - 4, 2, "#f97316");
+  px(ctx, bx + 3, by + 3, bw, bh, "rgba(0,0,0,0.55)");
+  px(ctx, bx - 3, by - 3, bw + 6, bh + 6, INK);
+  px(ctx, bx - 1, by - 1, bw + 2, bh + 2, "#dc2626");
+  px(ctx, bx + 2, by + 2, bw - 4, bh - 4, "#140709");
+  px(ctx, bx + 4, by + 4, bw - 8, 3, "#f97316");
 
-  pxRect(ctx, bx + 10, by - 12, 110, 14, "#dc2626");
+  // Armored fiery speaker tag
+  px(ctx, bx + 14, by - 18, 146, 20, INK);
+  px(ctx, bx + 16, by - 16, 142, 16, "#dc2626");
+  px(ctx, bx + 18, by - 15, 138, 2, "#fca5a5");
   ctx.fillStyle = VZ95_PALETTE.goldHi;
-  ctx.font = 'bold 11px "Pixelify Sans", monospace';
-  ctx.fillText(bubble.speaker, bx + 18, by - 2);
+  ctx.font = 'bold 14px "Pixelify Sans", monospace';
+  ctx.fillText(bubble.speaker, bx + 24, by - 3);
 
   const shown = bubble.text.slice(0, bubble.visibleChars);
-  ctx.font = 'bold 14px "Pixelify Sans", monospace';
+  ctx.font = 'bold 19px "Pixelify Sans", monospace';
   ctx.fillStyle = "#f97316";
-  ctx.fillText(shown, bx + 14 + jitterX, by + 32 + jitterY, bw - 28);
+  ctx.fillText(shown, bx + 18 + jitterX, by + 44 + jitterY, bw - 36);
   ctx.fillStyle = VZ95_PALETTE.goldHi;
-  ctx.fillText(shown, bx + 13 + jitterX, by + 31 + jitterY, bw - 28);
+  ctx.fillText(shown, bx + 16 + jitterX, by + 42 + jitterY, bw - 36);
 
   ctx.restore();
 }
@@ -735,20 +987,20 @@ export function renderDemoMovieAct2World(
 ) {
   switch (state.armory.subScene) {
     case "aisle":
-      renderAisleAndDoor(ctx, bank, state);
+      renderAisleAndDoorHD(ctx, bank, state);
       break;
     case "pushups":
     case "barbell":
     case "bike":
-      renderWorkoutMontage(ctx, bank, state);
+      renderWorkoutMontageHD(ctx, bank, state);
       break;
     case "suit_rip":
     case "robo_dress":
     case "arsenal":
-      renderGearAndArsenal(ctx, bank, state);
+      renderGearAndArsenalHD(ctx, bank, state);
       break;
     case "closeup":
-      renderDramaticCloseup(ctx, bank, state);
+      renderDramaticCloseupHD(ctx, bank, state);
       break;
   }
 }
@@ -758,6 +1010,6 @@ export function renderDemoMovieAct2Overlay(
   state: DemoMovieState,
   reducedMotion = false,
 ) {
-  renderTopArcadeHud(ctx, state);
-  drawFieryDialogueBox(ctx, state, reducedMotion);
+  renderTopArcadeHudHD(ctx, state);
+  drawFieryDialogueBoxHD(ctx, state, reducedMotion);
 }

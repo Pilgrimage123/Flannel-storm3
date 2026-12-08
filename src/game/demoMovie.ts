@@ -127,6 +127,8 @@ export interface DemoMovieState {
   readonly elevatorMusicActive: boolean;
   readonly calmMeter: {
     readonly visible: boolean;
+    readonly enterProgress: number;
+    readonly fillProgress: number;
     readonly pct: number;
     readonly displayPct: number;
     readonly hitFlash: number;
@@ -173,6 +175,15 @@ export interface DemoMovieState {
     readonly pavelStandUpProgress: number;
     readonly evaBraceLean: number;
     readonly reactionCamProgress: number;
+    readonly pavelBlink: number;
+    readonly pavelEyeScanX: number;
+    readonly pavelBrowFurrow: number;
+    readonly paperFlutter: number;
+    readonly radarSweepDeg: number;
+    readonly bubblePhase: number;
+    readonly dustPhase: number;
+    readonly evaSipPhase: number;
+    readonly pilotThrottlePhase: number;
   };
   readonly armory: {
     readonly active: boolean;
@@ -184,6 +195,7 @@ export interface DemoMovieState {
     readonly readyToDeploy: boolean;
     readonly readyFlash: number;
     readonly aisleWalkProgress: number;
+    readonly doorEnterProgress: number;
     readonly neonFlicker: number;
     readonly doorOpenProgress: number;
     readonly smokeAlpha: number;
@@ -220,6 +232,8 @@ export interface DemoMovieState {
 
 export const DEMO_MOVIE_WIDTH = 480;
 export const DEMO_MOVIE_HEIGHT = 270;
+export const DEMO_MOVIE_HD_WIDTH = 640;
+export const DEMO_MOVIE_HD_HEIGHT = 360;
 
 export const HEADLINE_ZOOM_START_SEC = 2.8;
 export const CALM_METER_START_SEC = 4.2;
@@ -486,7 +500,7 @@ const DEMO_AUDIO_CUES: readonly CuePoint[] = [
   ...buildElevatorLoopCues(),
   ...buildMetalLoopCues(),
   ...buildBassDroneCues(),
-  { timeSec: HEADLINE_ZOOM_START_SEC + 0.1, cue: "headline_sting" },
+  { timeSec: HEADLINE_ZOOM_START_SEC + 0.02, cue: "headline_sting" },
   { timeSec: EKONOMIKA_START_SEC + 0.15, cue: "damage_bip" },
   { timeSec: HLAS_LIDU_START_SEC + 0.15, cue: "damage_bip" },
   { timeSec: TOMAS_PANEL_START_SEC + 0.15, cue: "damage_bip" },
@@ -553,7 +567,6 @@ function computeCameraState(
   timeSec: number,
   act: 1 | 2,
   subScene: ArmorySubScene,
-  activeSpeaker: DemoSpeakerId | null,
   hitFlash: number,
 ): DemoCameraState {
   if (act === 1) {
@@ -566,23 +579,43 @@ function computeCameraState(
 
     if (timeSec < HEADLINE_ZOOM_START_SEC) {
       const p = easeInOutCubic(segment(timeSec, 0, HEADLINE_ZOOM_START_SEC));
-      zoom = lerp(1.0, 1.05, p);
-      panX = lerp(-10, 0, p);
+      zoom = lerp(1.0, 1.055, p);
+      panX = lerp(-12, -2, p);
+      vignette = lerp(0.14, 0.18, p);
     } else if (timeSec < DIALOGUE_START_SEC) {
-      zoom = 1 + hitFlash * 0.04;
-      vignette = 0.22;
+      const settle = easeOutCubic(
+        segment(timeSec, HEADLINE_ZOOM_START_SEC, HEADLINE_ZOOM_START_SEC + 0.55),
+      );
+      zoom = lerp(1.055, 1.0, settle) + hitFlash * 0.04;
+      panX = lerp(-2, 0, settle);
+      vignette = lerp(0.18, 0.22, settle);
     } else if (timeSec < BANK_90_SEC) {
-      zoom = 1.04;
-      if (activeSpeaker === "pavel") panX = -14;
-      else if (activeSpeaker === "eva") panX = 14;
-      else if (activeSpeaker === "pilot") panX = 22;
-      vignette = 0.2;
+      const enterDial = easeInOutCubic(
+        segment(timeSec, DIALOGUE_START_SEC, DIALOGUE_START_SEC + 0.35),
+      );
+      zoom = lerp(1.0, 1.04, enterDial);
+      if (timeSec < 34.0) {
+        panX = lerp(0, -14, enterDial);
+      } else if (timeSec < CINK_TURN_SEC) {
+        panX = lerp(-14, 14, easeInOutCubic(segment(timeSec, 34.0, 34.4)));
+      } else if (timeSec < 42.0) {
+        panX = lerp(14, -14, easeInOutCubic(segment(timeSec, CINK_TURN_SEC, CINK_TURN_SEC + 0.4)));
+      } else {
+        panX = lerp(-14, 22, easeInOutCubic(segment(timeSec, 42.0, 42.38)));
+      }
+      vignette = lerp(0.22, 0.2, enterDial);
     } else if (timeSec < SUNGLASSES_DROP_SEC) {
       const rollIn = easeOutCubic(segment(timeSec, BANK_90_SEC, BANK_90_SEC + 0.6));
       const settle = easeInOutCubic(segment(timeSec, BANK_90_SEC + 0.6, BANK_90_SEC + 2.2));
       tiltDeg = lerp(0, -14, rollIn) + lerp(0, 9, settle);
-      zoom = 1.04 + rollIn * 0.04;
-      panX = activeSpeaker === "eva" ? 14 : 0;
+      zoom = 1.04 + rollIn * 0.04 - settle * 0.04;
+      if (timeSec < 44.2) {
+        panX = lerp(22, 0, easeInOutCubic(segment(timeSec, BANK_90_SEC, BANK_90_SEC + 0.5)));
+      } else if (timeSec < 48.4) {
+        panX = lerp(0, 14, easeInOutCubic(segment(timeSec, 44.2, 44.6)));
+      } else {
+        panX = lerp(14, 0, easeInOutCubic(segment(timeSec, 48.4, SUNGLASSES_DROP_SEC)));
+      }
       vignette = 0.26;
     } else if (timeSec < STANDUP_START_SEC) {
       const push = easeOutCubic(segment(timeSec, SUNGLASSES_DROP_SEC, SUNGLASSES_DROP_SEC + 1.0));
@@ -618,17 +651,18 @@ function computeCameraState(
     [ARSENAL_WALL_SEC, 1],
   ];
   for (const [cut, dir] of whipCuts) {
-    if (timeSec >= cut && timeSec < cut + 0.18) {
-      const wp = 1 - easeOutCubic(segment(timeSec, cut, cut + 0.18));
-      whipPanX = Math.round(dir * 110 * wp);
+    if (timeSec >= cut && timeSec < cut + 0.2) {
+      const wp = 1 - easeOutCubic(segment(timeSec, cut, cut + 0.2));
+      whipPanX = dir * 110 * wp;
     }
   }
 
   if (subScene === "aisle") {
-    const p = easeInOutCubic(segment(timeSec, ACT2_START_SEC, WORKOUT_START_SEC));
-    zoom = lerp(1.0, 1.24, p);
-    panY = lerp(8, -10, p);
-    vignette = lerp(0.24, 0.34, p);
+    const approach = easeInOutCubic(segment(timeSec, ACT2_START_SEC, DOOR_OPEN_SEC));
+    const enter = easeInOutCubic(segment(timeSec, DOOR_OPEN_SEC + 1.1, WORKOUT_START_SEC));
+    zoom = lerp(1.0, 1.14, approach) + lerp(0, 0.24, enter);
+    panY = lerp(8, -4, approach) + lerp(0, -10, enter);
+    vignette = lerp(0.24, 0.3, approach) + lerp(0, 0.14, enter);
   } else if (subScene === "pushups") {
     const p = easeOutCubic(segment(timeSec, WORKOUT_START_SEC, BARBELL_START_SEC));
     zoom = lerp(1.0, 1.08, p);
@@ -741,8 +775,8 @@ export function computeDemoMovieState(
   const beatProgress = segment(timeSec, beat.startSec, beat.endSec);
 
   // Subtle arcade scan pulse when jumping between newspaper columns or montage cuts
+  // (HEADLINE_ZOOM_START_SEC uses a crisp white headlineFlash instead of a competing dark dip)
   const panelCuts = [
-    HEADLINE_ZOOM_START_SEC,
     EKONOMIKA_START_SEC,
     HLAS_LIDU_START_SEC,
     TOMAS_PANEL_START_SEC,
@@ -769,8 +803,14 @@ export function computeDemoMovieState(
   // 8-bit elevator music plays until the giant red "!" spy alert at 29.3s cuts it off
   const elevatorMusicActive = timeSec < SPY_ALERT_SEC;
 
-  // PREZIDENTSKÝ KLID (Presidential Calm) gauge state
+  // PREZIDENTSKÝ KLID (Presidential Calm) gauge state with snappy arcade entrance & segment power-up
   const calmVisible = timeSec >= CALM_METER_START_SEC && timeSec < DIALOGUE_START_SEC;
+  const calmEnterProgress = calmVisible
+    ? easeOutCubic(segment(timeSec, CALM_METER_START_SEC, CALM_METER_START_SEC + 0.28))
+    : 0;
+  const calmFillProgress = calmVisible
+    ? easeOutCubic(segment(timeSec, CALM_METER_START_SEC + 0.05, CALM_METER_START_SEC + 0.42))
+    : 0;
   let targetCalmPct = 100;
   let prevCalmPct = 100;
   let hitStartSec = -10;
@@ -1091,7 +1131,7 @@ export function computeDemoMovieState(
   const metalMusicActive =
     (timeSec >= METAL_DROP_SEC && timeSec < CLOSEUP_START_SEC) || timeSec >= READY_DEPLOY_SEC;
   const bassDroneActive = timeSec >= CLOSEUP_START_SEC && timeSec < SAFETY_KLAK_SEC;
-  const camera = computeCameraState(timeSec, beat.act, subScene, activeSpeaker, hitFlash);
+  const camera = computeCameraState(timeSec, beat.act, subScene, hitFlash);
 
   return {
     timeSec,
@@ -1114,6 +1154,8 @@ export function computeDemoMovieState(
     elevatorMusicActive,
     calmMeter: {
       visible: calmVisible,
+      enterProgress: calmEnterProgress,
+      fillProgress: calmFillProgress,
       pct: targetCalmPct,
       displayPct,
       hitFlash,
@@ -1135,7 +1177,7 @@ export function computeDemoMovieState(
     },
     cabin: {
       active: !armoryActive,
-      breathPx: Math.sin(timeSec * 3.4) * 1,
+      breathPx: Math.sin(timeSec * 1.75) * 1.1,
       cloudOffsetPx: (timeSec * 52) % 240,
       bankAngleDeg,
       glassSlideProgress,
@@ -1164,6 +1206,42 @@ export function computeDemoMovieState(
           ? easeOutCubic(segment(timeSec, EKONOMIKA_START_SEC, EKONOMIKA_START_SEC + 0.45)) *
             (1 - segment(timeSec, PAPER_FOLD_SEC - 0.35, PAPER_FOLD_SEC))
           : 0,
+      // Natural periodic blink centered around t=1.15s (0.14s smooth close/open) and every 3.4s
+      pavelBlink: (() => {
+        const cycle = (timeSec + 2.32) % 3.4;
+        if (cycle >= 0 && cycle < 0.14) {
+          return Math.sin((cycle / 0.14) * Math.PI);
+        }
+        return 0;
+      })(),
+      // Realistic saccadic newspaper reading: smooth left->right glide over 0.85s then quick return
+      pavelEyeScanX: (() => {
+        if (timeSec >= HEADLINE_ZOOM_START_SEC) return 0;
+        const lineCycle = (timeSec % 0.95) / 0.95;
+        if (lineCycle < 0.82) {
+          return lerp(-1, 1, lineCycle / 0.82);
+        }
+        return lerp(1, -1, easeOutCubic((lineCycle - 0.82) / 0.18));
+      })(),
+      // Subtle skeptical brow furrow right as Pavel spots the headline (2.35s -> 2.80s)
+      pavelBrowFurrow:
+        timeSec >= 2.35 && timeSec < DIALOGUE_START_SEC
+          ? easeOutCubic(segment(timeSec, 2.35, 2.75))
+          : 0,
+      paperFlutter: Math.sin(timeSec * 3.1) * 0.65 + Math.cos(timeSec * 5.3) * 0.35,
+      radarSweepDeg: (timeSec * 120) % 360,
+      bubblePhase: (timeSec * 0.8) % 1,
+      dustPhase: (timeSec * 0.12) % 1,
+      // Choreographed relaxed sip gesture during establishing shot (0.65s -> 2.15s)
+      evaSipPhase: (() => {
+        if (timeSec >= DIALOGUE_START_SEC) return 0;
+        const sipIn = easeInOutCubic(segment(timeSec, 0.65, 1.1));
+        const sipOut = easeInOutCubic(segment(timeSec, 1.6, 2.15));
+        return clamp01(sipIn * (1 - sipOut));
+      })(),
+      // Subtle captain hand adjustment on cockpit throttle quadrant (0.9s -> 2.1s)
+      pilotThrottlePhase:
+        Math.sin(segment(timeSec, 0.9, 2.1) * Math.PI) * (timeSec >= 0.9 && timeSec <= 2.1 ? 1 : 0),
     },
     armory: {
       active: armoryActive,
@@ -1174,12 +1252,14 @@ export function computeDemoMovieState(
       hudDimmed: timeSec >= CLOSEUP_START_SEC && timeSec < READY_DEPLOY_SEC,
       readyToDeploy: timeSec >= READY_DEPLOY_SEC,
       readyFlash: timeSec >= READY_DEPLOY_SEC ? 0.5 + 0.5 * Math.sin(timeSec * 18) : 0,
-      aisleWalkProgress: easeOutCubic(segment(timeSec, ACT2_START_SEC, DOOR_OPEN_SEC)),
-      neonFlicker: Math.sin(timeSec * 31) > -0.65 && Math.cos(timeSec * 19) > -0.7 ? 1 : 0.35,
-      doorOpenProgress: easeInOutCubic(segment(timeSec, DOOR_OPEN_SEC, DOOR_OPEN_SEC + 1.4)),
+      aisleWalkProgress: easeOutCubic(segment(timeSec, ACT2_START_SEC, DOOR_OPEN_SEC - 0.15)),
+      doorEnterProgress: easeInOutCubic(segment(timeSec, DOOR_OPEN_SEC + 1.15, WORKOUT_START_SEC)),
+      neonFlicker:
+        0.86 + 0.14 * Math.sin(timeSec * 13) - (Math.sin(timeSec * 19) > 0.92 ? 0.32 : 0),
+      doorOpenProgress: easeInOutCubic(segment(timeSec, DOOR_OPEN_SEC, DOOR_OPEN_SEC + 1.35)),
       smokeAlpha:
-        segment(timeSec, DOOR_OPEN_SEC + 0.2, DOOR_OPEN_SEC + 1.2) *
-        (1 - segment(timeSec, WORKOUT_START_SEC - 0.5, WORKOUT_START_SEC)),
+        easeOutCubic(segment(timeSec, DOOR_OPEN_SEC + 0.1, DOOR_OPEN_SEC + 0.9)) *
+        (1 - easeInOutCubic(segment(timeSec, DOOR_OPEN_SEC + 1.6, WORKOUT_START_SEC - 0.2))),
       pushupCount:
         timeSec >= WORKOUT_START_SEC
           ? Math.min(
@@ -1187,12 +1267,17 @@ export function computeDemoMovieState(
               Math.floor(segment(timeSec, WORKOUT_START_SEC, BARBELL_START_SEC - 0.2) * 50),
             )
           : 0,
-      pushupPhase: timeSec >= WORKOUT_START_SEC ? (timeSec * 28) % 1 : 0,
+      pushupPhase:
+        timeSec >= WORKOUT_START_SEC
+          ? 0.5 - 0.5 * Math.cos((timeSec - WORKOUT_START_SEC) * Math.PI * 9)
+          : 0,
       barbellLiftPhase:
-        timeSec >= BARBELL_START_SEC ? 0.5 + 0.5 * Math.sin((timeSec - BARBELL_START_SEC) * 8) : 0,
+        timeSec >= BARBELL_START_SEC
+          ? 0.5 - 0.5 * Math.cos((timeSec - BARBELL_START_SEC) * Math.PI * 2.4)
+          : 0,
       bikeSpeed:
         timeSec >= BIKE_START_SEC
-          ? Math.min(1, segment(timeSec, BIKE_START_SEC, MAX_LEVEL_SEC))
+          ? easeInOutCubic(segment(timeSec, BIKE_START_SEC, MAX_LEVEL_SEC))
           : 0,
       bikeFlameAlpha:
         timeSec >= BIKE_START_SEC + 0.6
@@ -1204,7 +1289,7 @@ export function computeDemoMovieState(
           : 0,
       suitRipProgress: easeOutCubic(segment(timeSec, SUIT_RIP_SEC, SUIT_RIP_SEC + 0.85)),
       tieFlyProgress: easeOutCubic(segment(timeSec, SUIT_RIP_SEC + 0.2, ROBO_DRESS_SEC - 0.1)),
-      roboArmPhase: timeSec >= ROBO_DRESS_SEC ? (timeSec * 12) % 1 : 0,
+      roboArmPhase: timeSec >= ROBO_DRESS_SEC ? ((timeSec - ROBO_DRESS_SEC) * 1.8) % 1 : 0,
       bootsStompProgress: easeOutCubic(segment(timeSec, BOOTS_STOMP_SEC, BOOTS_STOMP_SEC + 0.4)),
       vestSnapProgress: easeOutCubic(segment(timeSec, VEST_SNAP_SEC, VEST_SNAP_SEC + 0.4)),
       patchLandProgress: easeOutCubic(segment(timeSec, VEST_SNAP_SEC + 0.35, WARPAINT_CINK_SEC)),

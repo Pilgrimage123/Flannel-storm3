@@ -17,6 +17,8 @@ import {
   DEMO_DIALOGUE_LINES,
   DEMO_MOVIE_BEATS,
   DEMO_MOVIE_DURATION_SEC,
+  DEMO_MOVIE_HD_HEIGHT,
+  DEMO_MOVIE_HD_WIDTH,
   DIALOGUE_START_SEC,
   DOOR_OPEN_SEC,
   EKONOMIKA_START_SEC,
@@ -224,10 +226,16 @@ describe("demo movie (Act 1 + Act 2) choreography timeline", () => {
     assert.equal(sAisle.beatId, "armory_door");
     assert.equal(sAisle.armory.subScene, "aisle");
     assert.ok(sAisle.armory.aisleWalkProgress > 0.2);
+    assert.equal(sAisle.armory.doorEnterProgress, 0);
 
     const sDoor = computeDemoMovieState(DOOR_OPEN_SEC + 0.8, "cs");
     assert.ok(sDoor.armory.doorOpenProgress > 0.4);
     assert.ok(sDoor.armory.smokeAlpha > 0.4);
+    assert.equal(sDoor.armory.doorEnterProgress, 0);
+
+    const sDoorEnter = computeDemoMovieState(DOOR_OPEN_SEC + 2.6, "cs");
+    assert.equal(sDoorEnter.armory.aisleWalkProgress, 1);
+    assert.ok(sDoorEnter.armory.doorEnterProgress > 0.4 && sDoorEnter.armory.doorEnterProgress < 1);
 
     const sMetalHud = computeDemoMovieState(METAL_DROP_SEC + 0.3, "cs");
     assert.equal(sMetalHud.armory.hudVisible, true);
@@ -238,6 +246,14 @@ describe("demo movie (Act 1 + Act 2) choreography timeline", () => {
     assert.equal(sPushups.beatId, "montage_workout");
     assert.equal(sPushups.armory.subScene, "pushups");
     assert.ok(sPushups.armory.pushupCount > 10 && sPushups.armory.pushupCount <= 50);
+
+    // Verify smooth sinusoidal pushup animation (no sawtooth wrap jump between 16ms frames)
+    for (let step = 0; step < 30; step++) {
+      const t0 = WORKOUT_START_SEC + 0.5 + step * 0.016;
+      const p0 = computeDemoMovieState(t0, "cs").armory.pushupPhase;
+      const p1 = computeDemoMovieState(t0 + 0.016, "cs").armory.pushupPhase;
+      assert.ok(Math.abs(p1 - p0) < 0.3, `pushupPhase jumped from ${p0} to ${p1}`);
+    }
 
     const sBarbell = computeDemoMovieState(BARBELL_START_SEC + 1.0, "cs");
     assert.equal(sBarbell.armory.subScene, "barbell");
@@ -362,5 +378,65 @@ describe("demo movie (Act 1 + Act 2) choreography timeline", () => {
     assert.equal(done.active, false);
     assert.equal(done.liftPx, 0);
     assert.equal(done.shadowScale, 1);
+  });
+
+  it("computes deterministic 640x360 HD dimensions and first-5s cabin micro-animations", () => {
+    assert.equal(DEMO_MOVIE_HD_WIDTH, 640);
+    assert.equal(DEMO_MOVIE_HD_HEIGHT, 360);
+
+    const sA = computeDemoMovieState(0.8, "cs");
+    const sB = computeDemoMovieState(0.8, "cs");
+    assert.deepEqual(sA.cabin, sB.cabin);
+
+    const sBlink = computeDemoMovieState(1.17, "cs");
+    assert.ok(sBlink.cabin.pavelBlink > 0.5, "expected natural blink near t=1.17s");
+
+    const sOpen = computeDemoMovieState(2.0, "cs");
+    assert.equal(sOpen.cabin.pavelBlink, 0);
+    assert.ok(Math.abs(sOpen.cabin.pavelEyeScanX) <= 1);
+    assert.ok(sOpen.cabin.radarSweepDeg >= 0 && sOpen.cabin.radarSweepDeg < 360);
+    assert.ok(sOpen.cabin.bubblePhase >= 0 && sOpen.cabin.bubblePhase < 1);
+    assert.ok(sOpen.cabin.dustPhase >= 0 && sOpen.cabin.dustPhase < 1);
+
+    const sHeadline = computeDemoMovieState(3.6, "cs");
+    assert.equal(sHeadline.cabin.pavelEyeScanX, 0);
+    assert.equal(sHeadline.newspaper.panelId, "front_page");
+
+    // Camera continuity across 2.8s headline reveal (no sudden jump or competing dark dip)
+    const sBeforeCut = computeDemoMovieState(HEADLINE_ZOOM_START_SEC - 0.01, "cs");
+    const sAfterCut = computeDemoMovieState(HEADLINE_ZOOM_START_SEC + 0.01, "cs");
+    assert.ok(Math.abs(sAfterCut.camera.zoom - sBeforeCut.camera.zoom) < 0.02);
+    assert.ok(Math.abs(sAfterCut.camera.panX - sBeforeCut.camera.panX) < 1.5);
+    assert.equal(sAfterCut.transitionAlpha, 0);
+
+    // Choreographed first-5s gestures: Eva sip, pilot throttle, Pavel brow furrow
+    assert.ok(computeDemoMovieState(1.35, "cs").cabin.evaSipPhase > 0.8);
+    assert.equal(computeDemoMovieState(2.4, "cs").cabin.evaSipPhase, 0);
+    assert.ok(computeDemoMovieState(1.5, "cs").cabin.pilotThrottlePhase > 0.8);
+    assert.ok(computeDemoMovieState(2.65, "cs").cabin.pavelBrowFurrow > 0.6);
+
+    // Calm Meter slide-in (4.20s -> 4.48s) and 20-segment charge-up (4.25s -> 4.62s)
+    const sCalmStart = computeDemoMovieState(CALM_METER_START_SEC + 0.14, "cs");
+    assert.ok(sCalmStart.calmMeter.enterProgress > 0.4 && sCalmStart.calmMeter.enterProgress < 1);
+    assert.ok(sCalmStart.calmMeter.fillProgress > 0.2 && sCalmStart.calmMeter.fillProgress < 1);
+    const sCalmFull = computeDemoMovieState(CALM_METER_START_SEC + 0.5, "cs");
+    assert.equal(sCalmFull.calmMeter.enterProgress, 1);
+    assert.equal(sCalmFull.calmMeter.fillProgress, 1);
+
+    // Smooth camera pan continuity across Act 1 dialogue speaker switches & sunglasses drop
+    for (const boundary of [
+      DIALOGUE_START_SEC,
+      34.0,
+      CINK_TURN_SEC,
+      42.0,
+      BANK_90_SEC,
+      44.2,
+      SUNGLASSES_DROP_SEC,
+    ]) {
+      const before = computeDemoMovieState(boundary - 0.01, "cs").camera;
+      const after = computeDemoMovieState(boundary + 0.01, "cs").camera;
+      assert.ok(Math.abs(after.panX - before.panX) < 3, `panX jumped at ${boundary}s`);
+      assert.ok(Math.abs(after.zoom - before.zoom) < 0.02, `zoom jumped at ${boundary}s`);
+    }
   });
 });

@@ -1,4 +1,16 @@
-const INK = "#10140d";
+import { DEMO_MOVIE_HD_HEIGHT, DEMO_MOVIE_HD_WIDTH } from "../demoMovie";
+import {
+  applySelectiveOutline,
+  bayerPick,
+  fillBayerVGrad,
+  fillBrushedMetal,
+  fillPixelEllipse,
+  fillPixelQuad,
+  INK,
+  makeCanvas,
+  px,
+  WARM_INK,
+} from "./demoMoviePixelArt";
 
 // Canonical in-game HeroSpriteBuilder vz. 95 palette
 export const VZ95_PALETTE = {
@@ -31,443 +43,1547 @@ export const VZ95_PALETTE = {
   pepperMid: "#94a3b8",
 } as const;
 
-function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d", { willReadFrequently: true })!;
-  ctx.imageSmoothingEnabled = false;
-  return [c, ctx];
+const WOOD_PALETTE = ["#3a190c", "#582612", "#783516", "#9a4a1f"] as const;
+
+/**
+ * Deterministic Czech vz. 95 leaf-camo noise color sampler (matches HeroSpriteBuilder).
+ */
+function sampleVz95Camo(x: number, y: number, shadeShift = 0): string {
+  const n1 = Math.sin(x * 0.24 + Math.cos(y * 0.21) * 1.9);
+  const n2 = Math.cos(y * 0.28 - Math.sin(x * 0.19) * 1.7);
+  const v = (n1 + n2) * 0.5 + shadeShift;
+  if (v < -0.35) return "#1e2b12";
+  if (v < 0.05) return VZ95_PALETTE.camoDark;
+  if (v < 0.48) return VZ95_PALETTE.camoMid;
+  return VZ95_PALETTE.camoHi;
 }
 
-function pxRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  color: string,
-) {
-  if (w <= 0 || h <= 0) return;
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+/**
+ * Pre-baked 640x360 Golden-Hour Presidential Jet Corridor leading to the rear armored bulkhead.
+ * Visually seamless continuation of Act 1's warm cream-and-mahogany cabin!
+ */
+function buildCorridorBackdrop(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(DEMO_MOVIE_HD_WIDTH, DEMO_MOVIE_HD_HEIGHT);
+
+  // Curved cream ceiling & deck base
+  fillBayerVGrad(ctx, 0, 0, 640, 92, ["#b8a989", "#d6c8a8", "#ebe1c7"]);
+  fillBayerVGrad(ctx, 0, 232, 640, 128, ["#1e293b", "#151f30", "#0f172a"]);
+
+  // Perspective recessed brass ceiling ribs & warm reading spots
+  for (let i = 0; i < 4; i++) {
+    const y = 26 + i * 16;
+    const inset = i * 42;
+    px(ctx, inset, y, 640 - inset * 2, 2, "#a3916e");
+    px(ctx, inset + 24, y - 2, 16, 4, "#fef08a");
+    px(ctx, 640 - inset - 40, y - 2, 16, 4, "#fef08a");
+  }
+
+  // Perspective left & right cabin side walls (cream upper + mahogany wainscot lower)
+  for (let x = 0; x < 176; x++) {
+    const t = x / 175;
+    const topY = Math.round(t * 70);
+    const midY = Math.round(188 + (1 - t) * 44);
+    const botY = Math.round(238 + (1 - t) * 86);
+    for (let y = topY; y < midY; y++) {
+      const col = bayerPick(x, y, t * 0.65, "#efe6cf", "#cabba0");
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+      ctx.fillRect(639 - x, y, 1, 1);
+    }
+    // Gold molding rail separating cream wall & mahogany wainscot
+    px(ctx, x, midY, 1, 4, "#d97706");
+    px(ctx, x, midY + 1, 1, 1, "#fde047");
+    px(ctx, 639 - x, midY, 1, 4, "#d97706");
+    px(ctx, 639 - x, midY + 1, 1, 1, "#fde047");
+
+    // Rich mahogany wainscot wood grain
+    for (let y = midY + 4; y < botY; y++) {
+      const wave = Math.sin(y * 0.45 + Math.sin(x * 0.08) * 1.6);
+      const idx = wave < -0.35 ? 0 : wave < 0.15 ? 1 : wave < 0.6 ? 2 : 3;
+      ctx.fillStyle = WOOD_PALETTE[idx]!;
+      ctx.fillRect(x, y, 1, 1);
+      ctx.fillRect(639 - x, y, 1, 1);
+    }
+    px(ctx, x, botY, 1, 3, WARM_INK);
+    px(ctx, 639 - x, botY, 1, 3, WARM_INK);
+  }
+
+  // Receding oval brass-rimmed golden-hour windows on both walls
+  for (let i = 0; i < 3; i++) {
+    const lx = 44 + i * 48;
+    const rx = 596 - i * 48;
+    const wy = 114 + i * 10;
+    const wrx = 16 - i * 3;
+    const wry = 28 - i * 5;
+    for (const wx of [lx, rx]) {
+      fillPixelEllipse(ctx, wx, wy, wrx + 4, wry + 4, "#5c2610");
+      fillPixelEllipse(ctx, wx, wy, wrx + 2, wry + 2, "#f59e0b");
+      fillPixelEllipse(ctx, wx, wy, wrx, wry, "#38bdf8");
+      // Golden-hour warm horizon & cloud gleam inside porthole
+      for (let dy = -wry; dy <= wry; dy++) {
+        const span = Math.floor(wrx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (wry * wry))));
+        const v = (dy + wry) / (wry * 2);
+        const col = v < 0.42 ? "#38bdf8" : v < 0.7 ? "#fcd34d" : "#fb923c";
+        px(ctx, wx - span, wy + dy, span * 2 + 1, 1, col);
+      }
+      px(ctx, wx - wrx + 3, wy - 4, wrx, 4, "#fffbeb");
+    }
+  }
+
+  // Converging Royal Crimson Presidential Aisle Carpet with Woven Gold Border
+  for (let y = 236; y < 360; y++) {
+    const t = (y - 236) / 124;
+    const half = Math.round(64 + t * 124);
+    for (let x = 320 - half; x <= 320 + half; x++) {
+      const edge = half - Math.abs(x - 320);
+      let col: string;
+      if (edge < 3) col = "#b45309";
+      else if (edge < 7) col = (x + y) % 2 === 0 ? "#fde047" : "#f59e0b";
+      else if (edge < 10) col = "#450a0a";
+      else col = bayerPick(x, y, t * 0.55, "#7f1d1d", "#991b1b");
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  px(ctx, 256, 234, 128, 4, "#f59e0b");
+  px(ctx, 256, 235, 128, 1, "#fef08a");
+
+  // Rear Armored Bulkhead Surrounding Blast Door (x: 174..466, y: 68..240)
+  px(ctx, 172, 66, 296, 176, INK);
+  fillBrushedMetal(ctx, 176, 70, 288, 168, ["#1e293b", "#334155", "#475569", "#64748b"]);
+  // Rivets & recessed warning strips on bulkhead pillars
+  for (let ry = 82; ry <= 226; ry += 18) {
+    px(ctx, 186, ry, 4, 4, "#94a3b8");
+    px(ctx, 187, ry + 1, 2, 2, "#e2e8f0");
+    px(ctx, 450, ry, 4, 4, "#94a3b8");
+    px(ctx, 451, ry + 1, 2, 2, "#e2e8f0");
+  }
+  // Black-and-yellow hazard chevrons flanking door frame
+  for (let hy = 104; hy < 236; hy += 12) {
+    px(ctx, 204, hy, 10, 6, "#eab308");
+    px(ctx, 204, hy + 6, 10, 6, "#090d16");
+    px(ctx, 426, hy, 10, 6, "#eab308");
+    px(ctx, 426, hy + 6, 10, 6, "#090d16");
+  }
+  // Door jamb dark recess (live blast door & emerald glow rendered inside x: 218..422, y: 98..238)
+  px(ctx, 216, 96, 208, 144, INK);
+  px(ctx, 218, 98, 204, 140, "#05070a");
+
+  return c;
 }
 
-function pxEllipse(
+/**
+ * Pre-baked 640x360 High-Voltage 32-Bit Arcade Synth-Metal Training Deck (Beat 8 Workout).
+ */
+function buildGymBackdrop(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(DEMO_MOVIE_HD_WIDTH, DEMO_MOVIE_HD_HEIGHT);
+
+  // Deep synth-purple to indigo Bayer vertical sky/wall
+  fillBayerVGrad(ctx, 0, 0, 640, 272, ["#0b0514", "#170c29", "#24113f", "#1a0c2e"]);
+
+  // Architectural steel support ribs & overhead lighting truss
+  for (let gx = 48; gx < 640; gx += 136) {
+    px(ctx, gx, 0, 18, 270, "#12091f");
+    px(ctx, gx + 2, 0, 14, 270, "#271442");
+    px(ctx, gx + 4, 0, 3, 270, "#4c1d95");
+    for (let ry = 40; ry < 260; ry += 28) {
+      px(ctx, gx + 7, ry, 4, 4, "#7e22ce");
+    }
+  }
+  // Overhead horizontal truss bar + purple/cyan spotlights
+  px(ctx, 0, 42, 640, 10, "#11081d");
+  px(ctx, 0, 44, 640, 4, "#3b0764");
+  for (const sx of [110, 320, 530]) {
+    px(ctx, sx - 18, 48, 36, 8, "#090d16");
+    px(ctx, sx - 12, 54, 24, 3, "#c084fc");
+  }
+
+  // Backlit wall biometric monitors (left & right background accents)
+  for (const mx of [88, 456]) {
+    px(ctx, mx, 106, 96, 54, "#090d16");
+    px(ctx, mx + 2, 108, 92, 50, "#0c1f24");
+    px(ctx, mx + 4, 110, 88, 2, "#00f5d4");
+    // Stylized flat ECG / power waveform bars
+    for (let i = 0; i < 10; i++) {
+      const bh = 8 + ((i * 13 + mx) % 24);
+      px(ctx, mx + 8 + i * 8, 150 - bh, 5, bh, i > 7 ? "#f59e0b" : "#00f5d4");
+    }
+  }
+
+  // Heavy Ribbed Metallic Training Deck Floor (y: 270..360)
+  fillBayerVGrad(ctx, 0, 270, 640, 90, ["#2e164a", "#1e0f33", "#120820"]);
+  px(ctx, 0, 268, 640, 4, "#a855f7");
+  px(ctx, 0, 268, 640, 1, "#f3e8ff");
+  // Perspective metallic deck grid lines
+  for (let i = -5; i <= 5; i++) {
+    fillPixelQuad(ctx, 320 + i * 54, 272, 320 + i * 116, 360, 2, "#3b1763");
+  }
+  for (const fy of [288, 310, 336]) {
+    px(ctx, 0, fy, 640, 1, "#4c1d95");
+  }
+
+  return c;
+}
+
+/**
+ * Pre-baked 640x360 NATO/Czech Armored Tactical Armory Bay (Beat 9 Suit Rip, Robo Dress, Arsenal).
+ */
+function buildArmoryBackdrop(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(DEMO_MOVIE_HD_WIDTH, DEMO_MOVIE_HD_HEIGHT);
+
+  fillBrushedMetal(ctx, 0, 0, 640, 268, ["#081012", "#0f1c1e", "#17292c", "#21383c"]);
+
+  // Heavy vertical armor plate seams & industrial rivets
+  for (let pxX = 80; pxX < 640; pxX += 80) {
+    px(ctx, pxX, 0, 2, 266, "#040809");
+    px(ctx, pxX + 2, 0, 1, 266, "#2c464a");
+    for (let ry = 44; ry < 252; ry += 34) {
+      px(ctx, pxX - 7, ry, 3, 3, "#3b595e");
+      px(ctx, pxX + 6, ry, 3, 3, "#3b595e");
+    }
+  }
+  // Vertical armored hydraulic conduit pipes along side bays
+  for (const cx of [28, 44, 588, 604]) {
+    px(ctx, cx, 0, 10, 266, "#1e293b");
+    px(ctx, cx + 2, 0, 3, 266, "#64748b");
+    px(ctx, cx + 8, 0, 2, 266, "#090d16");
+    for (let jy = 72; jy < 248; jy += 56) {
+      px(ctx, cx - 2, jy, 14, 6, "#b45309");
+      px(ctx, cx - 1, jy + 1, 12, 2, "#fbbf24");
+    }
+  }
+
+  // Diagonal black-and-yellow safety hazard baseboard (y: 254..266)
+  px(ctx, 0, 254, 640, 12, "#090d16");
+  for (let hx = -16; hx < 656; hx += 24) {
+    fillPixelQuad(ctx, hx, 266, hx + 10, 254, 8, "#eab308");
+  }
+  px(ctx, 0, 253, 640, 2, INK);
+  px(ctx, 0, 266, 640, 2, INK);
+
+  // Brushed Steel Armory Deck Floor (y: 268..360)
+  fillBrushedMetal(ctx, 0, 268, 640, 92, ["#111827", "#1e293b", "#283548", "#334155"]);
+  px(ctx, 0, 268, 640, 2, "#64748b");
+  for (let i = -4; i <= 4; i++) {
+    fillPixelQuad(ctx, 320 + i * 68, 270, 320 + i * 134, 360, 2, "#0f172a");
+  }
+
+  return c;
+}
+
+/**
+ * Pre-baked 640x360 Military Transport Cargo Bay (Beat 10 Sergio Leone Close-Up & Jump Ramp).
+ */
+function buildCargoBayBackdrop(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(DEMO_MOVIE_HD_WIDTH, DEMO_MOVIE_HD_HEIGHT);
+
+  fillBayerVGrad(ctx, 0, 0, 640, 360, ["#050408", "#0c070c", "#1a0a0f", "#240a0e"]);
+
+  // Heavy curved fuselage structural ribs & dark crimson tactical emergency lighting
+  for (let x = 0; x < 72; x++) {
+    const shade = x < 24 ? "#18181b" : x < 48 ? "#27272a" : "#090d16";
+    px(ctx, x, 0, 1, 360, shade);
+    px(ctx, 639 - x, 0, 1, 360, shade);
+  }
+  for (let ry = 36; ry < 320; ry += 38) {
+    px(ctx, 8, ry, 58, 8, "#3f3f46");
+    px(ctx, 10, ry + 1, 54, 2, "#71717a");
+    px(ctx, 574, ry, 58, 8, "#3f3f46");
+    px(ctx, 576, ry + 1, 54, 2, "#71717a");
+    // Dim red tactical cabin strip LEDs
+    px(ctx, 56, ry + 18, 6, 12, "#991b1b");
+    px(ctx, 578, ry + 18, 6, 12, "#991b1b");
+  }
+
+  // Armored rear ramp frame border (live Ukrainian blue & gold sky opens inside x: 76..564, y: 26..218)
+  px(ctx, 70, 22, 500, 198, INK);
+  px(ctx, 74, 26, 492, 190, "#0b090e");
+  // Closed ramp steel louver lines visible before opening
+  for (let ly = 44; ly < 210; ly += 16) {
+    px(ctx, 78, ly, 484, 2, "#1c1917");
+  }
+
+  return c;
+}
+
+// Rich 6-tone warm anatomical skin ramp for 32-bit Metal Slug / arcade musculature
+const SKIN = {
+  spec: "#fff0e0",
+  hi: "#f8ccb0",
+  light: "#e9a984",
+  mid: "#cf845d",
+  shade: "#a35b39",
+  deep: "#6b351d",
+} as const;
+
+/**
+ * 32-Bit Smooth Back-View Dark Tailored Presidential Suit (120x176 native 1px).
+ * Pass `frameIndex = null` for composed stationary stance in front of the opening blast door,
+ * or `0..7` for a silky 8-frame sinusoidal walk cycle!
+ */
+function buildPavelBackPose(frameIndex: number | null): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(120, 176);
+
+  const isWalking = frameIndex !== null;
+  const ang = isWalking ? (frameIndex / 8) * Math.PI * 2 : 0;
+  const stride = isWalking ? Math.sin(ang) : 0;
+  const liftL = isWalking ? Math.max(0, Math.sin(ang)) : 0;
+  const liftR = isWalking ? Math.max(0, -Math.sin(ang)) : 0;
+  const bob = isWalking ? Math.round(-Math.abs(Math.sin(ang)) * 3) : 0;
+  const swayX = isWalking ? Math.round(Math.cos(ang) * 1.5) : 0;
+
+  const hipY = 104 + bob;
+  const leftLegH = Math.round(58 - liftL * 11);
+  const rightLegH = Math.round(58 - liftR * 11);
+
+  // Tailored Dark Trousers & Polished Black Oxfords (back view)
+  // Left leg
+  for (let y = hipY; y < hipY + leftLegH; y++) {
+    const t = (y - hipY) / Math.max(1, leftLegH);
+    const w = Math.round(20 - t * 4);
+    const lx = 39 + swayX + Math.round(t * 2);
+    px(ctx, lx, y, w, 1, "#111827");
+    px(ctx, lx + 2, y, 5, 1, "#243044");
+    px(ctx, lx + w - 4, y, 4, 1, "#090d16");
+  }
+  // Left Oxford heel & sole (shows raised sole underside smoothly mid-stride)
+  px(ctx, 40 + swayX, hipY + leftLegH, 18, 9, "#030712");
+  px(ctx, 42 + swayX, hipY + leftLegH + 1, 8, 3, "#334155");
+  if (liftL > 0.35) {
+    px(ctx, 42 + swayX, hipY + leftLegH + 5, 14, 4, "#3f2214");
+  }
+
+  // Right leg
+  for (let y = hipY; y < hipY + rightLegH; y++) {
+    const t = (y - hipY) / Math.max(1, rightLegH);
+    const w = Math.round(20 - t * 4);
+    const rx = 61 + swayX - Math.round(t * 1);
+    px(ctx, rx, y, w, 1, "#111827");
+    px(ctx, rx + 2, y, 5, 1, "#243044");
+    px(ctx, rx + w - 4, y, 4, 1, "#090d16");
+  }
+  px(ctx, 60 + swayX, hipY + rightLegH, 18, 9, "#030712");
+  px(ctx, 62 + swayX, hipY + rightLegH + 1, 8, 3, "#334155");
+  if (liftR > 0.35) {
+    px(ctx, 62 + swayX, hipY + rightLegH + 5, 14, 4, "#3f2214");
+  }
+
+  // Swinging Tailored Suit Arms & Shaded Hands (counter-phase to legs!)
+  const leftArmY = 56 + bob + Math.round(-stride * 6);
+  const rightArmY = 56 + bob + Math.round(stride * 6);
+  const leftArmLen = Math.round(44 - Math.max(0, stride) * 4);
+  const rightArmLen = Math.round(44 - Math.max(0, -stride) * 4);
+
+  // Left arm
+  px(ctx, 20 + swayX, leftArmY, 15, leftArmLen, "#111827");
+  px(ctx, 21 + swayX, leftArmY + 2, 5, leftArmLen - 4, "#243044");
+  px(ctx, 21 + swayX, leftArmY, 4, 12, "#64748b");
+  px(ctx, 22 + swayX, leftArmY + leftArmLen, 11, 3, "#f8fafc");
+  fillPixelEllipse(ctx, 27 + swayX, leftArmY + leftArmLen + 6, 5, 5, SKIN.light);
+
+  // Right arm
+  px(ctx, 85 + swayX, rightArmY, 15, rightArmLen, "#111827");
+  px(ctx, 95 + swayX, rightArmY + 2, 4, rightArmLen - 4, "#090d16");
+  px(ctx, 87 + swayX, rightArmY + 2, 4, rightArmLen - 6, "#1f2937");
+  px(ctx, 95 + swayX, rightArmY, 4, 10, "#475569");
+  px(ctx, 87 + swayX, rightArmY + rightArmLen, 11, 3, "#e2e8f0");
+  fillPixelEllipse(ctx, 92 + swayX, rightArmY + rightArmLen + 6, 5, 5, SKIN.mid);
+
+  // Broad Sculpted Suit Jacket Back + Center Vent & Warm Golden-Hour Shoulder Rim
+  const cx = 60 + swayX;
+  for (let y = 50 + bob; y < 109 + bob; y++) {
+    const rel = (y - (50 + bob)) / 59;
+    const half = Math.round(rel < 0.25 ? 28 + rel * 12 : 31 - (rel - 0.25) * 6);
+    for (let x = cx - half; x <= cx + half; x++) {
+      const dxL = x - (cx - half);
+      const dxR = cx + half - x;
+      let col: string;
+      if (dxL < 6) col = bayerPick(x, y, dxL / 6, "#334155", "#1f2937");
+      else if (dxR < 8) col = bayerPick(x, y, dxR / 8, "#05070a", "#111827");
+      else col = bayerPick(x, y, 0.5, "#111827", "#192231");
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  px(ctx, cx - 28, 49 + bob, 56, 2, "#94a3b8");
+  px(ctx, cx - 1, 58 + bob, 2, 50, "#030712");
+  px(ctx, cx + 1, 84 + bob, 1, 24, "#1f2937");
+  // Crisp white shirt collar peeking above suit collar
+  px(ctx, cx - 13, 45 + bob, 26, 6, "#f8fafc");
+  px(ctx, cx - 11, 49 + bob, 22, 2, "#cbd5e1");
+
+  // Neck & Ears
+  px(ctx, cx - 10, 36 + bob, 20, 11, SKIN.mid);
+  px(ctx, cx - 8, 36 + bob, 16, 4, SKIN.shade);
+  fillPixelEllipse(ctx, cx - 19, 29 + bob, 4, 7, SKIN.mid);
+  fillPixelEllipse(ctx, cx + 19, 29 + bob, 4, 7, SKIN.mid);
+
+  // Back of Head with Layered Swept Silver-White Hair
+  fillPixelEllipse(ctx, cx, 24 + bob, 19, 17, VZ95_PALETTE.silverMid);
+  fillPixelEllipse(ctx, cx, 19 + bob, 18, 12, VZ95_PALETTE.silverBright);
+  fillPixelEllipse(ctx, cx, 13 + bob, 15, 7, VZ95_PALETTE.silverPure);
+  for (let hx = cx - 14; hx <= cx + 14; hx += 4) {
+    px(ctx, hx, 12 + bob, 1, 18, "#cbd5e1");
+  }
+  px(ctx, cx - 11, 34 + bob, 22, 6, VZ95_PALETTE.pepperMid);
+
+  applySelectiveOutline(c, ctx, INK);
+  return c;
+}
+
+/**
+ * Reusable 32-bit Front-Facing Action Hero Head (silver hair, gold aviators, mustache & beard).
+ */
+function drawPavelActionHead32Bit(
   ctx: CanvasRenderingContext2D,
   cx: number,
-  cy: number,
-  rx: number,
-  ry: number,
-  fill: string,
+  topY: number,
+  withWarpaint: boolean,
 ) {
-  const icx = Math.round(cx);
-  const icy = Math.round(cy);
-  const irx = Math.max(1, Math.round(rx));
-  const iry = Math.max(1, Math.round(ry));
-  ctx.fillStyle = fill;
-  for (let dy = -iry; dy <= iry; dy++) {
-    for (let dx = -irx; dx <= irx; dx++) {
-      if ((dx * dx) / (irx * irx) + (dy * dy) / (iry * iry) <= 1) {
-        ctx.fillRect(icx + dx, icy + dy, 1, 1);
-      }
-    }
-  }
-}
+  // Muscular neck with sternocleidomastoid tendons & jaw shadow
+  px(ctx, cx - 13, topY + 47, 26, 15, SKIN.mid);
+  px(ctx, cx - 11, topY + 49, 5, 11, SKIN.light);
+  px(ctx, cx + 6, topY + 49, 5, 11, SKIN.shade);
+  px(ctx, cx - 3, topY + 51, 6, 9, SKIN.shade);
+  px(ctx, cx - 12, topY + 48, 24, 4, SKIN.deep);
 
-function applyPixelOutline(c: HTMLCanvasElement, ctx: CanvasRenderingContext2D, s: number) {
-  const img = ctx.getImageData(0, 0, c.width, c.height);
-  const d = img.data;
-  const gw = Math.floor(c.width / s);
-  const gh = Math.floor(c.height / s);
-  const solid = new Uint8Array(gw * gh);
-  for (let y = 0; y < gh; y++) {
-    for (let x = 0; x < gw; x++) {
-      if (d[(y * s * c.width + x * s) * 4 + 3]! > 20) solid[y * gw + x] = 1;
+  // Ears
+  fillPixelEllipse(ctx, cx - 22, topY + 29, 4, 8, SKIN.mid);
+  fillPixelEllipse(ctx, cx - 21, topY + 29, 2, 5, SKIN.shade);
+  fillPixelEllipse(ctx, cx + 22, topY + 29, 4, 8, SKIN.mid);
+  fillPixelEllipse(ctx, cx + 21, topY + 29, 2, 5, SKIN.shade);
+
+  // Weathered sculpted face
+  for (let y = topY + 12; y <= topY + 51; y++) {
+    const jaw = y > topY + 38 ? Math.round(((y - (topY + 38)) / 13) * 7) : 0;
+    const half = 20 - jaw;
+    for (let x = cx - half; x <= cx + half; x++) {
+      const rel = (x - (cx - half)) / Math.max(1, half * 2);
+      let col: string;
+      if (rel < 0.28 && y < topY + 34) col = bayerPick(x, y, rel / 0.28, SKIN.spec, SKIN.hi);
+      else if (rel < 0.68) col = bayerPick(x, y, (rel - 0.28) / 0.4, SKIN.light, SKIN.mid);
+      else col = bayerPick(x, y, (rel - 0.68) / 0.32, SKIN.mid, SKIN.shade);
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
     }
   }
-  ctx.fillStyle = INK;
-  for (let y = 0; y < gh; y++) {
-    for (let x = 0; x < gw; x++) {
-      const i = y * gw + x;
-      if (solid[i]) continue;
-      if (
-        (x > 0 && solid[i - 1]) ||
-        (x < gw - 1 && solid[i + 1]) ||
-        (y > 0 && solid[i - gw]) ||
-        (y < gh - 1 && solid[i + gw])
-      ) {
-        ctx.fillRect(x * s, y * s, s, s);
-      }
-    }
+  // Cheekbone highlights & sculpted nose bridge
+  px(ctx, cx - 15, topY + 34, 6, 2, SKIN.hi);
+  px(ctx, cx + 9, topY + 34, 6, 2, SKIN.light);
+  px(ctx, cx - 2, topY + 28, 5, 11, SKIN.hi);
+  px(ctx, cx - 1, topY + 29, 2, 7, SKIN.spec);
+  px(ctx, cx - 4, topY + 36, 9, 3, SKIN.mid);
+
+  // Layered Swept Silver-White Hair
+  fillPixelEllipse(ctx, cx, topY + 10, 22, 10, VZ95_PALETTE.silverBright);
+  fillPixelEllipse(ctx, cx, topY + 7, 19, 7, VZ95_PALETTE.silverPure);
+  px(ctx, cx - 21, topY + 12, 5, 15, VZ95_PALETTE.pepperMid);
+  px(ctx, cx + 16, topY + 12, 5, 15, VZ95_PALETTE.pepperMid);
+  for (let hx = cx - 14; hx <= cx + 14; hx += 5) {
+    px(ctx, hx, topY + 4, 2, 7, "#ffffff");
   }
+
+  // Gold-rimmed curved black aviators with cyan-white reflection
+  px(ctx, cx - 20, topY + 21, 40, 2, VZ95_PALETTE.goldHi);
+  px(ctx, cx - 4, topY + 23, 8, 2, VZ95_PALETTE.goldMid);
+  fillPixelEllipse(ctx, cx - 11, topY + 28, 8, 6, "#030712");
+  px(ctx, cx - 17, topY + 24, 5, 2, "#00f5d4");
+  px(ctx, cx - 14, topY + 26, 4, 2, "#e0f2fe");
+  fillPixelEllipse(ctx, cx + 11, topY + 28, 8, 6, "#030712");
+  px(ctx, cx + 6, topY + 24, 5, 2, "#00f5d4");
+  px(ctx, cx + 9, topY + 26, 4, 2, "#e0f2fe");
+
+  // Optional dual tactical olive/charcoal cheek war-paint stripes
+  if (withWarpaint) {
+    px(ctx, cx - 18, topY + 35, 10, 3, "#1f2d14");
+    px(ctx, cx - 17, topY + 38, 8, 2, "#365314");
+    px(ctx, cx + 8, topY + 35, 10, 3, "#1f2d14");
+    px(ctx, cx + 9, topY + 38, 8, 2, "#365314");
+  }
+
+  // Iconic Salt-and-Pepper Beard & Full Silver Mustache
+  px(ctx, cx - 17, topY + 41, 34, 9, VZ95_PALETTE.pepperMid);
+  px(ctx, cx - 13, topY + 45, 26, 7, VZ95_PALETTE.silverMid);
+  fillPixelEllipse(ctx, cx, topY + 42, 13, 4, VZ95_PALETTE.silverBright);
+  px(ctx, cx - 10, topY + 40, 20, 3, VZ95_PALETTE.silverPure);
+  px(ctx, cx - 5, topY + 45, 10, 2, "#5c2610");
+  px(ctx, cx - 3, topY + 47, 6, 3, VZ95_PALETTE.silverPure);
 }
 
 /**
- * 4-frame back-view dark presidential suit walking stride (80x112, 2px grid).
+ * Shared 32-bit High-Definition Muscular Body & Trousers renderer (used by Barbell & Suit-Rip).
+ * Renders trapezius, clavicles, deltoid caps, flared lats, layered pectorals, serratus anterior
+ * ribs, external obliques, defined 6-pack abs, leather belt, and creased tailored trousers + boots.
  */
-function buildPavelBackWalkFrame(frame: 0 | 1 | 2 | 3): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(80, 112);
-  const s = 2;
-  const r = (x: number, y: number, w: number, h: number, col: string) =>
-    pxRect(ctx, x * s, y * s, w * s, h * s, col);
+function drawDetailedMuscularBody(ctx: CanvasRenderingContext2D, cx: number) {
+  // 1. Tailored Dark Trousers with Quadriceps Creases & Heavy Boots (y: 132..210)
+  for (let y = 132; y <= 194; y++) {
+    const t = (y - 132) / 62;
+    const spread = Math.round(t * 6);
+    const legW = Math.round(25 - t * 3);
+    // Left trouser leg (lit from left-top)
+    const lx = cx - 29 - spread;
+    for (let dx = 0; dx < legW; dx++) {
+      const col =
+        dx < 4
+          ? "#334155"
+          : dx < 10
+            ? bayerPick(lx + dx, y, (dx - 4) / 6, "#243044", "#111827")
+            : dx > legW - 5
+              ? "#05070a"
+              : "#111827";
+      ctx.fillStyle = col;
+      ctx.fillRect(lx + dx, y, 1, 1);
+    }
+    // Right trouser leg
+    const rx = cx + 5 + spread;
+    for (let dx = 0; dx < legW; dx++) {
+      const col = dx < 4 ? "#243044" : dx < 9 ? "#182234" : dx > legW - 6 ? "#05070a" : "#111827";
+      ctx.fillStyle = col;
+      ctx.fillRect(rx + dx, y, 1, 1);
+    }
+  }
+  // Subtle knee fabric fold lines
+  px(ctx, cx - 30, 162, 14, 2, "#05070a");
+  px(ctx, cx - 28, 160, 10, 1, "#475569");
+  px(ctx, cx + 16, 162, 14, 2, "#05070a");
+  px(ctx, cx + 17, 160, 10, 1, "#334155");
 
-  const bob = frame === 1 || frame === 3 ? -1 : 0;
-  const leftLegY = frame === 0 ? 35 : frame === 1 ? 37 : frame === 2 ? 39 : 36;
-  const rightLegY = frame === 2 ? 35 : frame === 3 ? 37 : frame === 0 ? 39 : 36;
-  const leftArmY = frame === 0 ? 18 : frame === 2 ? 22 : 20;
-  const rightArmY = frame === 2 ? 18 : frame === 0 ? 22 : 20;
+  // Heavy Laced Black Combat/Dress Boots
+  for (const [bx, hiX] of [
+    [cx - 38, cx - 34],
+    [cx + 8, cx + 12],
+  ] as const) {
+    px(ctx, bx, 194, 30, 14, "#030712");
+    px(ctx, bx + 2, 195, 24, 9, "#111827");
+    px(ctx, hiX, 196, 12, 4, "#334155");
+    px(ctx, hiX + 2, 196, 6, 2, "#64748b");
+    px(ctx, bx - 1, 206, 32, 3, "#090d16");
+  }
 
-  // Trousers & dress shoes (back view)
-  r(13, 33 + bob, 6, leftLegY - 22, "#111827");
-  r(14, 33 + bob, 2, leftLegY - 23, "#1f2937");
-  r(13, leftLegY + 11, 6, 3, "#030712");
+  // 2. Broad Muscular Trapezius rising cleanly into neck (y: 54..68)
+  for (let y = 55; y <= 68; y++) {
+    const t = (y - 55) / 13;
+    const half = Math.round(13 + t * 23);
+    for (let x = cx - half; x <= cx + half; x++) {
+      const side = (x - cx) / Math.max(1, half);
+      const col =
+        side < -0.35
+          ? y < 61
+            ? SKIN.hi
+            : SKIN.light
+          : side < 0.25
+            ? SKIN.light
+            : y < 61
+              ? SKIN.mid
+              : SKIN.shade;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Trapezius top sunlit rim
+  fillPixelQuad(ctx, cx - 35, 65, cx - 14, 56, 3, SKIN.spec);
+  fillPixelQuad(ctx, cx + 35, 65, cx + 14, 56, 3, SKIN.hi);
 
-  r(21, 33 + bob, 6, rightLegY - 22, "#111827");
-  r(22, 33 + bob, 2, rightLegY - 23, "#1f2937");
-  r(21, rightLegY + 11, 6, 3, "#030712");
+  // 3. Sculpted V-Taper Muscular Torso Base (Chest + Flared Lats + Waist, y: 66..132)
+  for (let y = 66; y <= 132; y++) {
+    const t = (y - 66) / 66;
+    // Broad heroic shoulder/lat flare tapering into tight athletic waist
+    const half = Math.round(
+      t < 0.26
+        ? 36 + Math.sin((t / 0.26) * Math.PI * 0.5) * 7
+        : 43 - Math.pow((t - 0.26) / 0.74, 0.92) * 16,
+    );
+    for (let x = cx - half; x <= cx + half; x++) {
+      const dxL = x - (cx - half);
+      const dxR = cx + half - x;
+      let col: string;
+      if (dxL < 7) col = bayerPick(x, y, dxL / 7, SKIN.mid, SKIN.light);
+      else if (dxL < 15) col = bayerPick(x, y, (dxL - 7) / 8, SKIN.light, SKIN.hi);
+      else if (dxR < 8) col = bayerPick(x, y, dxR / 8, SKIN.deep, SKIN.shade);
+      else if (dxR < 17) col = bayerPick(x, y, (dxR - 8) / 9, SKIN.shade, SKIN.mid);
+      else col = x < cx ? SKIN.light : SKIN.mid;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
 
-  // Swinging suit arms
-  r(7, leftArmY + bob, 4, 15, "#111827");
-  r(8, leftArmY + bob + 1, 1, 13, "#1f2937");
-  r(8, leftArmY + bob + 15, 3, 2, VZ95_PALETTE.skinLight);
+  // 4. Sculpted Collarbones (Clavicles) & Suprasternal Notch
+  px(ctx, cx - 28, 69, 22, 2, SKIN.spec);
+  px(ctx, cx - 26, 71, 20, 2, SKIN.shade);
+  px(ctx, cx + 6, 69, 22, 2, SKIN.hi);
+  px(ctx, cx + 6, 71, 20, 2, SKIN.shade);
+  fillPixelEllipse(ctx, cx, 70, 4, 2, SKIN.deep);
 
-  r(29, rightArmY + bob, 4, 15, "#111827");
-  r(31, rightArmY + bob + 1, 1, 13, "#090d16");
-  r(29, rightArmY + bob + 15, 3, 2, VZ95_PALETTE.skinLight);
+  // 5. Rounded Multi-Head Deltoid Shoulder Caps
+  // Left (lit) deltoid
+  fillPixelEllipse(ctx, cx - 39, 77, 13, 14, SKIN.mid);
+  fillPixelEllipse(ctx, cx - 40, 74, 11, 10, SKIN.light);
+  fillPixelEllipse(ctx, cx - 42, 71, 7, 6, SKIN.hi);
+  px(ctx, cx - 46, 68, 6, 3, SKIN.spec);
+  // Anterior/lateral deltoid groove
+  fillPixelQuad(ctx, cx - 31, 72, cx - 27, 86, 2, SKIN.deep);
 
-  // Broad tailored suit jacket back + vent seam
-  r(11, 16 + bob, 18, 19, "#111827");
-  r(12, 16 + bob, 5, 18, "#1f2937");
-  r(24, 16 + bob, 4, 18, "#090d16");
-  r(19, 25 + bob, 1, 10, "#030712"); // center vent
-  // White shirt collar peeking at back of neck
-  r(16, 14 + bob, 8, 2, "#f8fafc");
-  // Neck & ears
-  r(17, 12 + bob, 6, 3, VZ95_PALETTE.skinMid);
-  r(13, 8 + bob, 2, 4, VZ95_PALETTE.skinMid);
-  r(25, 8 + bob, 2, 4, VZ95_PALETTE.skinMid);
-  // Swept silver hair (back of head)
-  r(14, 3 + bob, 12, 9, VZ95_PALETTE.silverBright);
-  r(15, 2 + bob, 10, 3, VZ95_PALETTE.silverPure);
-  r(14, 9 + bob, 12, 3, VZ95_PALETTE.silverMid);
-  r(16, 11 + bob, 8, 2, VZ95_PALETTE.pepperMid);
+  // Right (shaded) deltoid
+  fillPixelEllipse(ctx, cx + 39, 77, 13, 14, SKIN.shade);
+  fillPixelEllipse(ctx, cx + 38, 74, 11, 10, SKIN.mid);
+  fillPixelEllipse(ctx, cx + 36, 71, 7, 5, SKIN.light);
+  px(ctx, cx + 33, 68, 5, 2, SKIN.hi);
+  fillPixelQuad(ctx, cx + 31, 72, cx + 27, 86, 2, SKIN.deep);
 
-  applyPixelOutline(c, ctx, s);
-  return c;
+  // 6. Layered Sculpted Pectoralis Major (with Sternum Cleft, Striations & Deep Lower Crease)
+  // Left pectoral (lit)
+  fillPixelEllipse(ctx, cx - 16, 82, 15, 11, SKIN.light);
+  fillPixelEllipse(ctx, cx - 16, 79, 13, 7, SKIN.hi);
+  px(ctx, cx - 25, 76, 14, 3, SKIN.spec);
+  // Subtle upper-pec muscle striations
+  px(ctx, cx - 22, 81, 8, 1, SKIN.mid);
+  px(ctx, cx - 20, 84, 7, 1, SKIN.mid);
+  // Curved lower pectoral shadow shelf
+  px(ctx, cx - 29, 90, 26, 3, SKIN.shade);
+  px(ctx, cx - 27, 92, 24, 2, SKIN.deep);
+  px(ctx, cx - 21, 88, 3, 2, SKIN.deep);
+
+  // Right pectoral (warm side shadow)
+  fillPixelEllipse(ctx, cx + 16, 82, 15, 11, SKIN.mid);
+  fillPixelEllipse(ctx, cx + 15, 79, 12, 7, SKIN.light);
+  px(ctx, cx + 9, 76, 12, 3, SKIN.hi);
+  px(ctx, cx + 12, 81, 8, 1, SKIN.shade);
+  px(ctx, cx + 11, 84, 7, 1, SKIN.shade);
+  px(ctx, cx + 3, 90, 26, 3, SKIN.shade);
+  px(ctx, cx + 3, 92, 24, 2, SKIN.deep);
+  px(ctx, cx + 18, 88, 3, 2, SKIN.deep);
+
+  // Sternum vertical cleft & linea alba center groove
+  px(ctx, cx - 1, 73, 3, 55, SKIN.shade);
+  px(ctx, cx, 75, 1, 18, SKIN.deep);
+
+  // 7. Serratus Anterior Ribs (3 sculpted muscle slips per side under lats/pecs!)
+  for (let r = 0; r < 3; r++) {
+    const ry = 95 + r * 6;
+    fillPixelQuad(ctx, cx - 32 + r * 2, ry, cx - 21 + r, ry + 3, 3, SKIN.hi);
+    px(ctx, cx - 31 + r * 2, ry + 3, 10, 1, SKIN.deep);
+    fillPixelQuad(ctx, cx + 32 - r * 2, ry, cx + 21 - r, ry + 3, 3, SKIN.mid);
+    px(ctx, cx + 21 - r, ry + 3, 10, 1, SKIN.deep);
+  }
+
+  // 8. Sculpted External Obliques framing lower waist
+  fillPixelQuad(ctx, cx - 28, 112, cx - 23, 126, 5, SKIN.light);
+  fillPixelQuad(ctx, cx - 24, 112, cx - 20, 126, 2, SKIN.shade);
+  fillPixelQuad(ctx, cx + 28, 112, cx + 23, 126, 5, SKIN.shade);
+  fillPixelQuad(ctx, cx + 24, 112, cx + 20, 126, 2, SKIN.deep);
+
+  // 9. Defined 6-Pack / 8-Pack Rectus Abdominis with Tendinous Intersections & Specular Tops
+  for (let row = 0; row < 3; row++) {
+    const ay = 98 + row * 10;
+    const abW = row === 2 ? 7 : 8;
+    // Left ab plate
+    fillPixelEllipse(ctx, cx - 9, ay, abW, 4, SKIN.light);
+    px(ctx, cx - 14, ay - 3, abW + 1, 2, SKIN.hi);
+    px(ctx, cx - 13, ay - 3, 4, 1, SKIN.spec);
+    px(ctx, cx - 16, ay + 3, abW + 6, 2, SKIN.shade);
+    px(ctx, cx - 15, ay + 4, abW + 4, 1, SKIN.deep);
+    // Right ab plate
+    fillPixelEllipse(ctx, cx + 9, ay, abW, 4, SKIN.mid);
+    px(ctx, cx + 5, ay - 3, abW, 2, SKIN.light);
+    px(ctx, cx + 3, ay + 3, abW + 6, 2, SKIN.shade);
+    px(ctx, cx + 4, ay + 4, abW + 4, 1, SKIN.deep);
+  }
+  // Lower V-cut abdominal taper & navel
+  px(ctx, cx - 1, 121, 3, 3, SKIN.deep);
+  fillPixelQuad(ctx, cx - 18, 123, cx - 10, 128, 2, SKIN.shade);
+  fillPixelQuad(ctx, cx + 18, 123, cx + 10, 128, 2, SKIN.deep);
+
+  // 10. Heavy Stitched Leather Belt & Brushed Gold Buckle
+  px(ctx, cx - 30, 127, 60, 8, "#29140a");
+  px(ctx, cx - 29, 128, 58, 5, "#4a2411");
+  px(ctx, cx - 29, 128, 58, 2, "#783c1c");
+  px(ctx, cx - 9, 126, 18, 10, "#92400e");
+  px(ctx, cx - 8, 127, 16, 8, VZ95_PALETTE.goldMid);
+  px(ctx, cx - 6, 128, 12, 3, VZ95_PALETTE.goldHi);
+  px(ctx, cx - 3, 129, 6, 4, "#4a2411");
 }
 
 /**
- * Sculpted muscular torso & tactical trousers base for suit-rip & barbell vignettes (84x116, 2px grid).
+ * 32-Bit Anatomically Sculpted Muscular Pavel Base (160x216 native 1px) for Barbell Lift.
  */
 function buildPavelMuscularBase(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(84, 116);
-  const s = 2;
-  const r = (x: number, y: number, w: number, h: number, col: string) =>
-    pxRect(ctx, x * s, y * s, w * s, h * s, col);
+  const [c, ctx] = makeCanvas(160, 216);
+  const cx = 80;
 
-  // Dark dress trousers & shoes
-  r(14, 38, 6, 17, "#111827");
-  r(15, 38, 2, 16, "#1f2937");
-  r(22, 38, 6, 17, "#111827");
-  r(23, 38, 2, 16, "#1f2937");
-  r(13, 53, 7, 3, "#030712");
-  r(22, 53, 7, 3, "#030712");
+  drawDetailedMuscularBody(ctx, cx);
+  drawPavelActionHead32Bit(ctx, cx, 4, false);
 
-  // Broad muscular chest, pecs, abs & shoulders
-  r(12, 19, 18, 19, VZ95_PALETTE.skinLight);
-  r(12, 19, 4, 18, VZ95_PALETTE.skinMid);
-  r(26, 19, 4, 18, VZ95_PALETTE.skinMid);
-  // Defined pectorals
-  r(14, 21, 6, 5, VZ95_PALETTE.skinHi);
-  r(22, 21, 6, 5, VZ95_PALETTE.skinHi);
-  r(20, 22, 2, 12, VZ95_PALETTE.skinShade);
-  // Ab plates
-  r(16, 28, 4, 3, VZ95_PALETTE.skinHi);
-  r(22, 28, 4, 3, VZ95_PALETTE.skinHi);
-  r(16, 32, 4, 3, VZ95_PALETTE.skinHi);
-  r(22, 32, 4, 3, VZ95_PALETTE.skinHi);
-  // Belt
-  r(13, 37, 16, 2, "#3f2e21");
-  r(19, 37, 4, 2, VZ95_PALETTE.goldMid);
-
-  // Head + silver hair + aviators + mustache
-  r(17, 16, 8, 3, VZ95_PALETTE.skinShade);
-  r(15, 7, 12, 10, VZ95_PALETTE.skinLight);
-  r(16, 7, 10, 5, VZ95_PALETTE.skinHi);
-  r(14, 2, 14, 5, VZ95_PALETTE.silverPure);
-  r(14, 6, 2, 4, VZ95_PALETTE.pepperMid);
-  r(26, 6, 2, 4, VZ95_PALETTE.pepperMid);
-  r(16, 10, 5, 3, "#05070a");
-  r(22, 10, 5, 3, "#05070a");
-  r(21, 10, 1, 1, VZ95_PALETTE.goldHi);
-  r(17, 10, 2, 1, "#00f5d4");
-  r(23, 10, 2, 1, "#00f5d4");
-  r(16, 14, 10, 3, VZ95_PALETTE.silverMid);
-  r(18, 14, 6, 2, VZ95_PALETTE.silverPure);
-
-  applyPixelOutline(c, ctx, s);
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 /**
- * Full heroic Czech vz. 95 uniform Pavel matching HeroSpriteBuilder.ts (88x120, 2px grid).
+ * 32-Bit Heroic Double-Bicep Flex Pose (224x216 native 1px) for Beat 9 Suit Rip!
+ * Full crisp pixel-art anatomical deltoids, peaked biceps, brachialis, forearms & clenched fists.
  */
-function buildPavelVz95Full(withWarpaint: boolean): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(88, 120);
-  const s = 2;
-  const r = (x: number, y: number, w: number, h: number, col: string) =>
-    pxRect(ctx, x * s, y * s, w * s, h * s, col);
+function buildPavelSuitRipFlex(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(224, 216);
+  const cx = 112;
 
-  // vz. 95 Camo Combat Trousers + Tactical Knee Pads + Heavy Kanady Boots
-  r(14, 38, 6, 12, VZ95_PALETTE.pantsMid);
-  r(14, 38, 2, 12, VZ95_PALETTE.pantsDark);
-  r(18, 40, 2, 6, VZ95_PALETTE.pantsHi);
-  r(24, 38, 6, 12, VZ95_PALETTE.pantsMid);
-  r(24, 38, 2, 12, VZ95_PALETTE.pantsDark);
-  r(28, 40, 2, 6, VZ95_PALETTE.pantsHi);
+  drawDetailedMuscularBody(ctx, cx);
 
-  // Knee pads
-  r(14, 43, 6, 3, VZ95_PALETTE.padCol);
-  r(15, 44, 4, 1, VZ95_PALETTE.bootHi);
-  r(24, 43, 6, 3, VZ95_PALETTE.padCol);
-  r(25, 44, 4, 1, VZ95_PALETTE.bootHi);
+  // LEFT FLEXED ARM (shoulder at cx-40,78 -> elbow at cx-82,82 -> raised fist at cx-76,34)
+  // Upper arm: huge peaked bicep top + hanging tricep belly + brachialis separation
+  fillPixelQuad(ctx, cx - 42, 78, cx - 78, 82, 22, SKIN.mid);
+  fillPixelEllipse(ctx, cx - 60, 72, 16, 10, SKIN.light); // peaked bicep mound
+  fillPixelEllipse(ctx, cx - 61, 69, 11, 5, SKIN.hi);
+  px(ctx, cx - 65, 66, 8, 2, SKIN.spec);
+  px(ctx, cx - 64, 74, 10, 1, SKIN.shade); // bicep vein & contour
+  fillPixelEllipse(ctx, cx - 58, 88, 14, 6, SKIN.shade); // tricep underside
+  px(ctx, cx - 72, 81, 24, 2, SKIN.deep); // bicep/tricep separation groove
+  // Elbow & sculptural flexed forearm rising to fist
+  fillPixelEllipse(ctx, cx - 80, 82, 10, 10, SKIN.light);
+  fillPixelQuad(ctx, cx - 82, 80, cx - 76, 42, 18, SKIN.light);
+  fillPixelQuad(ctx, cx - 85, 76, cx - 80, 44, 7, SKIN.hi);
+  fillPixelQuad(ctx, cx - 75, 78, cx - 71, 44, 5, SKIN.shade);
+  px(ctx, cx - 82, 58, 2, 14, SKIN.spec); // forearm ridge gleam
+  px(ctx, cx - 77, 56, 2, 16, SKIN.deep); // forearm flexor groove
+  // Clenched fist with thumb & knuckle ridges
+  fillPixelEllipse(ctx, cx - 74, 34, 12, 11, SKIN.hi);
+  px(ctx, cx - 84, 28, 18, 4, SKIN.spec);
+  for (let k = 0; k < 4; k++) {
+    px(ctx, cx - 83 + k * 4, 30, 3, 7, SKIN.light);
+    px(ctx, cx - 80 + k * 4, 30, 1, 8, SKIN.deep);
+  }
+  fillPixelEllipse(ctx, cx - 66, 37, 5, 4, SKIN.light); // folded thumb
 
-  // Heavy treaded combat boots (Kanady)
-  r(13, 50, 7, 6, VZ95_PALETTE.bootMain);
-  r(14, 51, 3, 2, VZ95_PALETTE.bootHi);
-  r(12, 55, 8, 2, VZ95_PALETTE.soleCol);
-  r(24, 50, 7, 6, VZ95_PALETTE.bootMain);
-  r(25, 51, 3, 2, VZ95_PALETTE.bootHi);
-  r(24, 55, 8, 2, VZ95_PALETTE.soleCol);
+  // RIGHT FLEXED ARM (mirrored warm lighting: shoulder cx+40,78 -> elbow cx+82,82 -> fist cx+76,34)
+  fillPixelQuad(ctx, cx + 42, 78, cx + 78, 82, 22, SKIN.shade);
+  fillPixelEllipse(ctx, cx + 60, 72, 16, 10, SKIN.mid);
+  fillPixelEllipse(ctx, cx + 59, 69, 11, 5, SKIN.light);
+  px(ctx, cx + 55, 66, 8, 2, SKIN.hi);
+  px(ctx, cx + 54, 74, 10, 1, SKIN.deep);
+  fillPixelEllipse(ctx, cx + 58, 88, 14, 6, SKIN.deep);
+  px(ctx, cx + 48, 81, 24, 2, SKIN.deep);
+  // Elbow & forearm
+  fillPixelEllipse(ctx, cx + 80, 82, 10, 10, SKIN.mid);
+  fillPixelQuad(ctx, cx + 82, 80, cx + 76, 42, 18, SKIN.mid);
+  fillPixelQuad(ctx, cx + 75, 78, cx + 71, 44, 6, SKIN.light);
+  fillPixelQuad(ctx, cx + 85, 76, cx + 80, 44, 5, SKIN.deep);
+  px(ctx, cx + 76, 56, 2, 16, SKIN.deep);
+  // Clenched fist
+  fillPixelEllipse(ctx, cx + 74, 34, 12, 11, SKIN.light);
+  px(ctx, cx + 66, 28, 18, 4, SKIN.hi);
+  for (let k = 0; k < 4; k++) {
+    px(ctx, cx + 68 + k * 4, 30, 3, 7, SKIN.mid);
+    px(ctx, cx + 71 + k * 4, 30, 1, 8, SKIN.deep);
+  }
+  fillPixelEllipse(ctx, cx + 66, 37, 5, 4, SKIN.mid);
 
-  // Broad vz. 95 Camo Jacket Torso & Arms
-  r(13, 19, 18, 19, VZ95_PALETTE.camoMid);
-  r(14, 20, 6, 7, VZ95_PALETTE.camoHi);
-  r(23, 25, 6, 7, VZ95_PALETTE.camoDark);
-  r(15, 30, 5, 6, VZ95_PALETTE.camoHi);
+  drawPavelActionHead32Bit(ctx, cx, 4, false);
 
-  // Arms
-  r(8, 20, 5, 14, VZ95_PALETTE.camoMid);
-  r(9, 21, 2, 8, VZ95_PALETTE.camoHi);
-  r(8, 34, 4, 3, VZ95_PALETTE.skinLight);
-  r(31, 20, 5, 14, VZ95_PALETTE.camoMid);
-  r(32, 21, 2, 8, VZ95_PALETTE.camoHi);
-  r(32, 34, 4, 3, VZ95_PALETTE.skinLight);
+  applySelectiveOutline(c, ctx, INK);
+  return c;
+}
 
-  // Subtle red-and-black flannel collar wink beneath vz. 95 collar
-  r(18, 18, 8, 2, VZ95_PALETTE.flannelRed);
-  r(19, 18, 1, 2, VZ95_PALETTE.flannelBlack);
-  r(22, 18, 1, 2, VZ95_PALETTE.flannelBlack);
-  r(24, 18, 1, 2, VZ95_PALETTE.flannelBlack);
+/**
+ * Reusable 32-Bit Articulated Anatomical Upper Arm (58x32 native 1px).
+ * Joint origin at (9, 16) -> elbow at (49, 16). Peaked bicep on top, tricep below, crisp outline.
+ */
+function buildMuscularUpperArm(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(58, 32);
+  // Base muscular mass
+  fillPixelQuad(ctx, 10, 16, 48, 16, 18, SKIN.mid);
+  // Peaked bicep belly along top edge
+  fillPixelEllipse(ctx, 29, 11, 16, 7, SKIN.light);
+  fillPixelEllipse(ctx, 28, 9, 11, 4, SKIN.hi);
+  px(ctx, 23, 7, 9, 2, SKIN.spec);
+  // Tricep underside & anatomical separation groove
+  fillPixelEllipse(ctx, 28, 22, 14, 5, SKIN.shade);
+  px(ctx, 15, 17, 28, 2, SKIN.deep);
+  // Rounded deltoid / elbow caps
+  fillPixelEllipse(ctx, 11, 15, 8, 8, SKIN.light);
+  fillPixelEllipse(ctx, 10, 13, 5, 4, SKIN.hi);
+  fillPixelEllipse(ctx, 47, 16, 7, 7, SKIN.mid);
+  applySelectiveOutline(c, ctx, INK);
+  return c;
+}
 
-  // Head + Silver Hair + Gold-Rimmed Aviators + Mustache
-  r(18, 16, 8, 2, VZ95_PALETTE.skinShade);
-  r(15, 7, 14, 10, VZ95_PALETTE.skinLight);
-  r(17, 7, 10, 5, VZ95_PALETTE.skinHi);
-  r(14, 2, 16, 5, VZ95_PALETTE.silverPure);
-  r(14, 6, 2, 4, VZ95_PALETTE.pepperMid);
-  r(28, 6, 2, 4, VZ95_PALETTE.pepperMid);
+/**
+ * Reusable 32-Bit Articulated Anatomical Forearm & Clenched Fist (64x30 native 1px).
+ * Elbow origin at (9, 15) -> wrist/fist center at (52, 15).
+ */
+function buildMuscularForearmFist(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(64, 30);
+  // Tapered muscular forearm (thick brachioradialis near elbow -> tight wrist tendons)
+  for (let x = 8; x <= 48; x++) {
+    const t = (x - 8) / 40;
+    const halfH = Math.round(9 - t * 3.5);
+    for (let y = 15 - halfH; y <= 15 + halfH; y++) {
+      const relY = (y - (15 - halfH)) / Math.max(1, halfH * 2);
+      const col =
+        relY < 0.25 ? SKIN.hi : relY < 0.58 ? SKIN.light : relY < 0.82 ? SKIN.mid : SKIN.shade;
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Forearm highlight ridge & flexor shadow crease
+  px(ctx, 14, 9, 18, 2, SKIN.spec);
+  px(ctx, 16, 16, 24, 1, SKIN.deep);
+  // Clenched fist at end (x: 45..60)
+  fillPixelEllipse(ctx, 52, 15, 8, 8, SKIN.light);
+  fillPixelEllipse(ctx, 51, 12, 6, 4, SKIN.hi);
+  px(ctx, 48, 9, 7, 2, SKIN.spec);
+  px(ctx, 52, 11, 1, 8, SKIN.deep);
+  px(ctx, 55, 11, 1, 8, SKIN.deep);
+  applySelectiveOutline(c, ctx, INK);
+  return c;
+}
 
-  // Gold-rimmed aviators
-  r(15, 9, 14, 1, VZ95_PALETTE.goldHi);
-  r(16, 10, 5, 3, "#05070a");
-  r(23, 10, 5, 3, "#05070a");
-  r(17, 10, 2, 1, "#00f5d4");
-  r(24, 10, 2, 1, "#00f5d4");
+/**
+ * 32-Bit Horizontal Side-Profile Muscular Pavel (228x104 native 1px) for 1-Finger Pushups!
+ * Deeply sculpted deltoid cap, side pectoral, flared lat, serratus ribs, oblique wall & boots.
+ */
+function buildPavelPushupBody(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(228, 104);
 
-  // Optional dual cheek war paint
-  if (withWarpaint) {
-    r(16, 13, 3, 1, "#1f2d14");
-    r(25, 13, 3, 1, "#1f2d14");
+  // 1. Heavy Black Combat Boots & Dark Creased Trousers on right (x: 118..220)
+  fillPixelQuad(ctx, 120, 48, 198, 70, 24, "#111827");
+  fillPixelQuad(ctx, 122, 43, 196, 64, 9, "#243044");
+  fillPixelQuad(ctx, 124, 41, 162, 51, 3, "#475569"); // sunlit quadriceps crease
+  fillPixelQuad(ctx, 124, 57, 194, 76, 6, "#05070a"); // lower leg shadow
+  // Knee crease detail
+  px(ctx, 160, 52, 3, 14, "#05070a");
+  px(ctx, 163, 50, 2, 10, "#334155");
+  // Heavy laced Czech combat boot planted on toe pivot
+  px(ctx, 194, 62, 22, 28, "#030712");
+  px(ctx, 196, 64, 14, 12, "#1e293b");
+  px(ctx, 198, 65, 10, 4, "#475569");
+  px(ctx, 211, 70, 6, 20, "#0f172a"); // lugged sole
+
+  // Stitched leather belt & gold buckle
+  px(ctx, 116, 33, 9, 29, "#3b1f10");
+  px(ctx, 118, 34, 4, 27, "#6b391e");
+  px(ctx, 118, 43, 6, 10, VZ95_PALETTE.goldMid);
+  px(ctx, 119, 44, 4, 4, VZ95_PALETTE.goldHi);
+
+  // 2. Sculpted Horizontal Muscular Back, Side Chest, Lats, Serratus & Abs (x: 54..118)
+  fillPixelQuad(ctx, 58, 42, 115, 47, 30, SKIN.light);
+  fillPixelQuad(ctx, 60, 32, 113, 37, 12, SKIN.hi);
+  fillPixelQuad(ctx, 64, 29, 108, 33, 4, SKIN.spec); // sunlit dorsal spine & upper back
+  fillPixelQuad(ctx, 62, 52, 112, 56, 9, SKIN.mid);
+  fillPixelQuad(ctx, 64, 57, 112, 59, 4, SKIN.shade);
+  // Sculpted side pectoral bulge beneath shoulder
+  fillPixelEllipse(ctx, 74, 52, 13, 9, SKIN.mid);
+  fillPixelEllipse(ctx, 72, 50, 10, 6, SKIN.light);
+  px(ctx, 64, 57, 18, 2, SKIN.deep);
+  // Flared lat sweep + 3 serratus ribs + taut oblique/abs line
+  fillPixelQuad(ctx, 76, 38, 100, 44, 8, SKIN.hi);
+  for (let r = 0; r < 3; r++) {
+    px(ctx, 84 + r * 6, 46 + r, 4, 8, SKIN.shade);
+    px(ctx, 85 + r * 6, 45 + r, 2, 6, SKIN.hi);
+  }
+  // Sculpted side-view abdominal definition along bottom
+  for (let a = 0; a < 3; a++) {
+    fillPixelEllipse(ctx, 92 + a * 8, 56, 4, 3, SKIN.light);
+    px(ctx, 90 + a * 8, 59, 5, 1, SKIN.deep);
   }
 
-  // Mustache & salt-and-pepper beard
-  r(17, 14, 10, 3, VZ95_PALETTE.silverMid);
-  r(19, 14, 6, 2, VZ95_PALETTE.silverPure);
+  // Sculpted Multi-Head Deltoid Shoulder Cap
+  fillPixelEllipse(ctx, 66, 39, 15, 14, SKIN.mid);
+  fillPixelEllipse(ctx, 64, 36, 13, 10, SKIN.light);
+  fillPixelEllipse(ctx, 62, 33, 9, 6, SKIN.hi);
+  px(ctx, 57, 30, 8, 3, SKIN.spec);
+  px(ctx, 73, 34, 2, 14, SKIN.deep); // rear deltoid separation
 
-  applyPixelOutline(c, ctx, s);
+  // 3. Side-Profile Action Head looking intently down/left (x: 10..58, y: 12..58)
+  px(ctx, 46, 31, 13, 15, SKIN.mid);
+  px(ctx, 48, 33, 8, 5, SKIN.shade); // neck tendon
+  fillPixelEllipse(ctx, 34, 33, 18, 16, SKIN.light);
+  fillPixelEllipse(ctx, 30, 29, 13, 10, SKIN.hi);
+  px(ctx, 22, 26, 7, 3, SKIN.spec);
+  // Swept silver-white hair crown
+  fillPixelEllipse(ctx, 38, 20, 18, 8, VZ95_PALETTE.silverBright);
+  fillPixelEllipse(ctx, 36, 17, 15, 5, VZ95_PALETTE.silverPure);
+  px(ctx, 38, 24, 14, 10, VZ95_PALETTE.silverMid);
+  // Side-profile gold-rimmed black aviators
+  px(ctx, 18, 29, 18, 2, VZ95_PALETTE.goldHi);
+  px(ctx, 17, 31, 14, 7, "#030712");
+  px(ctx, 19, 32, 6, 2, "#00f5d4");
+  // Resolute silver mustache & jaw beard
+  px(ctx, 18, 40, 16, 6, VZ95_PALETTE.silverBright);
+  px(ctx, 20, 40, 12, 3, VZ95_PALETTE.silverPure);
+  px(ctx, 22, 45, 16, 5, VZ95_PALETTE.pepperMid);
+
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 /**
- * Outlined MOLLE plate carrier vest + Czech flag & gold rank patches (52x44, 2px grid).
+ * 32-Bit Clothed Leaning Side-Profile Muscular Pavel for the Stationary Ergometer Bike (144x136).
+ * Wears proper dark tactical athletic training shorts covering pelvis, glutes & upper hip on the
+ * saddle (completely eliminating the bare butt!), with deeply sculpted leaning back, lats,
+ * traps, serratus ribs, deltoid, bicep/forearm gripping forward, and side-profile head.
+ * Anchor: hip/pelvis saddle contact at (36, 108), hand grip at (130, 86).
+ */
+function buildPavelBikeUpper(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(144, 136);
+
+  // 1. Sculpted Leaning Muscular Torso (rising from hip (40, 96) -> chest/shoulder (74, 58))
+  fillPixelQuad(ctx, 42, 92, 74, 56, 30, SKIN.light);
+  // Sunlit upper back & trapezius ridge along top-left slope
+  fillPixelQuad(ctx, 38, 84, 70, 48, 11, SKIN.hi);
+  fillPixelQuad(ctx, 44, 76, 68, 48, 4, SKIN.spec);
+  // Warm lower chest/abdominal underside shadow
+  fillPixelQuad(ctx, 50, 96, 80, 66, 9, SKIN.mid);
+  fillPixelQuad(ctx, 54, 98, 82, 72, 4, SKIN.shade);
+
+  // Flared latissimus dorsi + 3 sculpted serratus ribs + side pectoral + oblique
+  fillPixelEllipse(ctx, 64, 68, 12, 8, SKIN.hi); // upper back lat mass
+  px(ctx, 58, 74, 14, 2, SKIN.shade);
+  for (let r = 0; r < 3; r++) {
+    px(ctx, 58 + r * 4, 78 + r * 4, 8, 2, SKIN.shade);
+    px(ctx, 58 + r * 4, 77 + r * 4, 6, 1, SKIN.hi);
+  }
+  fillPixelEllipse(ctx, 81, 68, 10, 8, SKIN.light); // leaning side pectoral bulge
+  px(ctx, 76, 74, 11, 2, SKIN.deep);
+
+  // 2. DARK ATHLETIC / TACTICAL TRAINING SHORTS (completely covers pelvis, glutes & hip on saddle!)
+  // Elastic athletic waistband wrapping tightly around lower waist
+  fillPixelQuad(ctx, 29, 86, 56, 100, 7, "#334155");
+  fillPixelQuad(ctx, 30, 86, 55, 99, 3, "#64748b");
+  // Full dark contoured shorts covering entire glutes, seat & upper hip (x: 16..62, y: 90..124)
+  fillPixelEllipse(ctx, 36, 106, 22, 16, "#111827");
+  fillPixelEllipse(ctx, 34, 101, 18, 10, "#1e293b");
+  fillPixelEllipse(ctx, 30, 96, 11, 5, "#334155"); // top fabric fold highlight
+  // Shorts thigh cuff extending forward-down to join seamlessly with pedaling legs
+  fillPixelQuad(ctx, 36, 108, 56, 118, 18, "#111827");
+  fillPixelQuad(ctx, 36, 104, 54, 112, 6, "#243044");
+  // Subtle tactical side stripe & stitched hem
+  fillPixelQuad(ctx, 32, 92, 48, 115, 3, "#475569");
+  px(ctx, 20, 115, 28, 3, "#05070a");
+
+  // 3. Sculpted Multi-Head Deltoid + Peaked Bicep/Tricep + Muscular Forearm Reaching to Handlebars
+  fillPixelEllipse(ctx, 74, 58, 13, 12, SKIN.mid);
+  fillPixelEllipse(ctx, 72, 55, 11, 9, SKIN.light);
+  fillPixelEllipse(ctx, 70, 52, 7, 5, SKIN.hi);
+  px(ctx, 67, 50, 6, 2, SKIN.spec);
+  // Upper arm angling down-right from shoulder (74,58) -> elbow (98,78)
+  fillPixelQuad(ctx, 76, 60, 99, 78, 16, SKIN.light);
+  fillPixelQuad(ctx, 78, 56, 98, 72, 6, SKIN.hi);
+  fillPixelQuad(ctx, 74, 65, 96, 82, 5, SKIN.shade);
+  px(ctx, 82, 66, 14, 2, SKIN.deep); // bicep/tricep split
+  // Muscular forearm angling forward to grip handlebar at (130, 86)
+  fillPixelQuad(ctx, 98, 78, 128, 86, 13, SKIN.light);
+  fillPixelQuad(ctx, 99, 75, 126, 82, 5, SKIN.hi);
+  px(ctx, 104, 79, 16, 1, SKIN.deep);
+  // Gripping hand & knuckles wrapped firmly on handlebar
+  fillPixelEllipse(ctx, 130, 86, 7, 7, SKIN.hi);
+  px(ctx, 127, 83, 6, 2, SKIN.spec);
+  px(ctx, 129, 86, 5, 3, SKIN.shade);
+
+  // 4. Detailed 32-Bit Side-Profile Head Facing Right Toward Console (center ~(86, 30))
+  // Muscular leaning neck
+  fillPixelQuad(ctx, 72, 48, 84, 36, 13, SKIN.mid);
+  px(ctx, 75, 42, 7, 4, SKIN.shade);
+  const hx = 88;
+  const hy = 30;
+  fillPixelEllipse(ctx, hx, hy, 17, 16, SKIN.light);
+  fillPixelEllipse(ctx, hx + 2, hy - 3, 12, 10, SKIN.hi);
+  px(ctx, hx + 5, hy - 6, 6, 3, SKIN.spec);
+  // Sculpted nose profile
+  px(ctx, hx + 14, hy - 3, 6, 6, SKIN.hi);
+  px(ctx, hx + 16, hy, 4, 3, SKIN.spec);
+  // Swept silver-white hair crown
+  fillPixelEllipse(ctx, hx - 4, hy - 12, 17, 8, VZ95_PALETTE.silverBright);
+  fillPixelEllipse(ctx, hx - 3, hy - 15, 14, 5, VZ95_PALETTE.silverPure);
+  px(ctx, hx - 16, hy - 8, 9, 13, VZ95_PALETTE.pepperMid);
+  // Gold-rimmed black aviators with cyan gleam
+  px(ctx, hx - 2, hy - 6, 19, 2, VZ95_PALETTE.goldHi);
+  px(ctx, hx + 2, hy - 4, 14, 7, "#030712");
+  px(ctx, hx + 5, hy - 3, 6, 2, "#00f5d4");
+  px(ctx, hx + 7, hy - 2, 3, 1, "#ffffff");
+  // Full silver mustache & salt-and-pepper beard
+  px(ctx, hx + 3, hy + 5, 16, 5, VZ95_PALETTE.silverPure);
+  px(ctx, hx + 1, hy + 8, 15, 3, VZ95_PALETTE.silverBright);
+  px(ctx, hx - 3, hy + 10, 17, 5, VZ95_PALETTE.pepperMid);
+  px(ctx, hx + 5, hy + 11, 7, 2, "#5c2610");
+
+  applySelectiveOutline(c, ctx, INK);
+  return c;
+}
+
+/**
+ * 32-Bit Full-Body Heroic Czech vz. 95 Uniform Pavel (152x212 native 1px).
+ */
+function buildPavelVz95Full(withWarpaint: boolean): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(152, 212);
+  const cx = 76;
+
+  // vz. 95 Leaf-Camo Combat Trousers (y: 124..180)
+  for (let y = 124; y <= 178; y++) {
+    const spread = Math.round(((y - 124) / 54) * 6);
+    for (const side of [-1, 1]) {
+      const x0 = side < 0 ? cx - 30 - spread : cx + 6 + spread;
+      for (let dx = 0; dx < 24; dx++) {
+        const shade = dx < 4 ? 0.16 : dx > 19 ? -0.22 : 0;
+        ctx.fillStyle = sampleVz95Camo(x0 + dx, y, shade);
+        ctx.fillRect(x0 + dx, y, 1, 1);
+      }
+    }
+  }
+  // Cargo pockets
+  px(ctx, cx - 35, 140, 6, 16, VZ95_PALETTE.pantsMid);
+  px(ctx, cx + 29, 140, 6, 16, VZ95_PALETTE.pantsDark);
+
+  // Molded Tactical Knee Pads with Straps & Edge Specular
+  for (const kx of [cx - 33, cx + 9]) {
+    px(ctx, kx, 149, 24, 14, VZ95_PALETTE.padCol);
+    px(ctx, kx + 2, 151, 20, 4, "#334155");
+    px(ctx, kx + 4, 152, 14, 2, "#64748b");
+    px(ctx, kx + 2, 159, 20, 2, "#0c0d10");
+  }
+
+  // Heavy Laced Czech "Kanady" Combat Boots with Lugged Soles (y: 176..206)
+  for (const [bx, dir] of [
+    [cx - 39, -1],
+    [cx + 11, 1],
+  ] as const) {
+    px(ctx, bx, 176, 28, 24, VZ95_PALETTE.bootMain);
+    px(ctx, bx + (dir < 0 ? 3 : 6), 178, 12, 14, VZ95_PALETTE.bootHi);
+    // Crisp boot laces
+    for (let ly = 180; ly <= 190; ly += 4) {
+      px(ctx, bx + 9, ly, 10, 2, "#0c0d10");
+      px(ctx, bx + 10, ly, 8, 1, "#64748b");
+    }
+    // Thick treaded rubber sole
+    px(ctx, bx - 2, 198, 32, 8, VZ95_PALETTE.soleCol);
+    for (let tx = bx; tx < bx + 28; tx += 6) {
+      px(ctx, tx, 204, 3, 2, "#334155");
+    }
+  }
+
+  // Broad vz. 95 Camo Combat Jacket Torso (y: 62..126)
+  for (let y = 62; y <= 126; y++) {
+    const t = (y - 62) / 64;
+    const half = Math.round(t < 0.28 ? 35 + t * 14 : 39 - (t - 0.28) * 10);
+    for (let x = cx - half; x <= cx + half; x++) {
+      const dxL = x - (cx - half);
+      const dxR = cx + half - x;
+      const shade = dxL < 8 ? 0.22 : dxR < 10 ? -0.25 : 0;
+      ctx.fillStyle = sampleVz95Camo(x, y, shade);
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Center jacket storm flap & tactical utility belt
+  px(ctx, cx - 2, 68, 5, 56, VZ95_PALETTE.camoDark);
+  px(ctx, cx - 32, 120, 64, 7, "#18181b");
+  px(ctx, cx - 7, 119, 14, 9, "#475569");
+  px(ctx, cx - 5, 121, 10, 5, VZ95_PALETTE.goldMid);
+
+  // Articulated vz. 95 Jacket Sleeves & Tactical Gloved Hands
+  for (const side of [-1, 1]) {
+    const ax = side < 0 ? cx - 56 : cx + 38;
+    for (let y = 66; y <= 118; y++) {
+      for (let dx = 0; dx < 18; dx++) {
+        const shade = side < 0 ? (dx < 5 ? 0.2 : -0.1) : dx > 12 ? -0.25 : 0.1;
+        ctx.fillStyle = sampleVz95Camo(ax + dx, y, shade);
+        ctx.fillRect(ax + dx, y, 1, 1);
+      }
+    }
+    // Knuckle-armored charcoal tactical gloves + fingers
+    px(ctx, ax + 2, 118, 14, 14, "#1e293b");
+    px(ctx, ax + 4, 120, 10, 4, "#475569");
+    px(ctx, ax + 3, 128, 12, 6, VZ95_PALETTE.skinLight);
+  }
+
+  // Iconic Red-and-Black Flannel Collar Wink beneath vz. 95 collar!
+  for (let y = 58; y <= 67; y++) {
+    for (let x = cx - 15; x <= cx + 15; x++) {
+      const check = ((Math.floor(x / 4) + Math.floor(y / 4)) & 1) === 0;
+      ctx.fillStyle = check ? VZ95_PALETTE.flannelRed : VZ95_PALETTE.flannelBlack;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Folded vz. 95 collar lapels
+  fillPixelQuad(ctx, cx - 22, 60, cx - 12, 70, 6, VZ95_PALETTE.camoHi);
+  fillPixelQuad(ctx, cx + 22, 60, cx + 12, 70, 6, VZ95_PALETTE.camoDark);
+
+  drawPavelActionHead32Bit(ctx, cx, 6, withWarpaint);
+
+  applySelectiveOutline(c, ctx, INK);
+  return c;
+}
+
+/**
+ * 32-Bit Extreme Sergio Leone Close-Up Portrait (336x288 native 1px) for Beat 10!
+ * Aviator lenses centered at (-46, -24) and (+46, -24) relative to (168, 144).
+ */
+function buildPavelCloseupPortrait(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(336, 288);
+  const cx = 168;
+
+  // Broad vz. 95 Leaf-Camo Shoulders & Tactical Collar (y: 196..288)
+  for (let y = 196; y < 288; y++) {
+    const t = (y - 196) / 92;
+    const half = Math.min(164, Math.round(118 + t * 56));
+    for (let x = cx - half; x <= cx + half; x++) {
+      const dxL = x - (cx - half);
+      const dxR = cx + half - x;
+      const shade = dxL < 24 ? 0.25 : dxR < 28 ? -0.3 : 0;
+      ctx.fillStyle = sampleVz95Camo(Math.floor(x * 0.7), Math.floor(y * 0.7), shade);
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Tactical vest shoulder straps with brass buckles peeking on shoulders
+  px(ctx, cx - 104, 198, 28, 90, VZ95_PALETTE.vestMain);
+  px(ctx, cx - 100, 200, 10, 88, VZ95_PALETTE.vestHi);
+  px(ctx, cx - 96, 234, 14, 10, VZ95_PALETTE.goldMid);
+  px(ctx, cx + 76, 198, 28, 90, VZ95_PALETTE.vestMain);
+  px(ctx, cx + 80, 200, 10, 88, VZ95_PALETTE.vestHi);
+  px(ctx, cx + 82, 234, 14, 10, VZ95_PALETTE.goldMid);
+
+  // Red-and-Black Flannel Collar Wink at Throat
+  for (let y = 192; y <= 218; y++) {
+    for (let x = cx - 46; x <= cx + 46; x++) {
+      const rx = Math.floor((x - (cx - 46)) / 10) % 2 === 0;
+      const ry = Math.floor((y - 192) / 9) % 2 === 0;
+      ctx.fillStyle = rx && ry ? "#ef4444" : rx || ry ? "#991b1b" : "#18181b";
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  // Muscular Weathered Neck
+  for (let y = 166; y <= 200; y++) {
+    for (let x = cx - 38; x <= cx + 38; x++) {
+      const rel = (x - (cx - 38)) / 76;
+      ctx.fillStyle =
+        rel < 0.25
+          ? VZ95_PALETTE.skinLight
+          : rel < 0.75
+            ? VZ95_PALETTE.skinMid
+            : VZ95_PALETTE.skinShade;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Cast shadow beneath jawline
+  px(ctx, cx - 36, 174, 72, 10, "#6e3b24");
+
+  // Sculpted Ears
+  fillPixelEllipse(ctx, cx - 78, 126, 11, 24, VZ95_PALETTE.skinMid);
+  fillPixelEllipse(ctx, cx - 76, 126, 6, 16, VZ95_PALETTE.skinShade);
+  fillPixelEllipse(ctx, cx + 78, 126, 11, 24, VZ95_PALETTE.skinMid);
+  fillPixelEllipse(ctx, cx + 76, 126, 6, 16, VZ95_PALETTE.skinShade);
+
+  // High-Detail Weathered Face (x: cx-74..cx+74, y: 46..182)
+  for (let y = 46; y <= 182; y++) {
+    const jaw = y > 134 ? Math.round(((y - 134) / 48) * 28) : 0;
+    const crown = y < 64 ? Math.round(((64 - y) / 18) * 14) : 0;
+    const half = 72 - jaw - crown;
+    for (let x = cx - half; x <= cx + half; x++) {
+      const rel = (x - (cx - half)) / Math.max(1, half * 2);
+      const browShadow = y > 82 && y < 96 ? -0.15 : 0;
+      let col: string;
+      if (rel + browShadow < 0.28 && y < 130) {
+        col = bayerPick(x, y, Math.max(0, rel / 0.28), "#fde2ce", VZ95_PALETTE.skinHi);
+      } else if (rel < 0.68) {
+        col = bayerPick(x, y, (rel - 0.28) / 0.4, VZ95_PALETTE.skinLight, VZ95_PALETTE.skinMid);
+      } else {
+        col = bayerPick(x, y, (rel - 0.68) / 0.32, VZ95_PALETTE.skinMid, VZ95_PALETTE.skinShade);
+      }
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Brow furrow creases & weathered nose bridge
+  px(ctx, cx - 34, 68, 68, 2, VZ95_PALETTE.skinShade);
+  px(ctx, cx - 24, 75, 48, 2, VZ95_PALETTE.skinMid);
+  px(ctx, cx - 7, 108, 14, 30, VZ95_PALETTE.skinHi);
+  px(ctx, cx - 13, 132, 26, 9, VZ95_PALETTE.skinMid);
+  px(ctx, cx - 10, 139, 7, 3, "#6e3b24");
+  px(ctx, cx + 3, 139, 7, 3, "#6e3b24");
+
+  // Layered Swept Silver-White Hair Crown & Salt-and-Pepper Sideburns
+  for (let y = 10; y <= 76; y++) {
+    const t = (y - 10) / 66;
+    const half = Math.round(t < 0.45 ? 48 + t * 72 : 80 - (t - 0.45) * 10);
+    for (let x = cx - half; x <= cx + half; x++) {
+      if (y > 54 && Math.abs(x - cx) < 62) continue;
+      const strand = (x * 3 + y * 2) % 9 < 2;
+      const col =
+        y < 28
+          ? strand
+            ? "#ffffff"
+            : "#f1f5f9"
+          : y < 50
+            ? strand
+              ? "#e2e8f0"
+              : "#cbd5e1"
+            : strand
+              ? "#94a3b8"
+              : "#64748b";
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  px(ctx, cx - 76, 68, 12, 46, VZ95_PALETTE.pepperMid);
+  px(ctx, cx + 64, 68, 12, 46, VZ95_PALETTE.pepperMid);
+
+  // Dual Tactical Cheek War-Paint Streaks (olive & charcoal)
+  for (const side of [-1, 1]) {
+    const wx = side < 0 ? cx - 64 : cx + 22;
+    px(ctx, wx, 138, 42, 7, "#1a2810");
+    px(ctx, wx + 2, 139, 38, 3, "#365314");
+    px(ctx, wx + 4, 146, 34, 5, "#111a0a");
+  }
+
+  // Iconic Full Silver Mustache & Sculpted Salt-and-Pepper Beard
+  for (let y = 148; y <= 184; y++) {
+    const t = (y - 148) / 36;
+    const half = Math.round(54 - t * 24);
+    for (let x = cx - half; x <= cx + half; x++) {
+      const bristle = ((x * 5 + y * 3) & 7) < 2;
+      ctx.fillStyle = bristle ? "#f8fafc" : t < 0.4 ? "#cbd5e1" : "#94a3b8";
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Thick sculpted silver mustache arch
+  fillPixelEllipse(ctx, cx, 154, 42, 11, VZ95_PALETTE.silverMid);
+  fillPixelEllipse(ctx, cx, 151, 38, 8, VZ95_PALETTE.silverPure);
+  for (let mx = cx - 32; mx <= cx + 32; mx += 6) {
+    px(ctx, mx, 147, 2, 12, "#e2e8f0");
+  }
+  // Determined mouth line & white soul patch
+  px(ctx, cx - 18, 164, 36, 4, "#4a2515");
+  px(ctx, cx - 10, 169, 20, 7, VZ95_PALETTE.silverPure);
+
+  // Oversized Gold-Rimmed Curved Black Aviators (ready for live flame + basket/dumpling reflections!)
+  // Double gold brow bar & bridge
+  px(ctx, cx - 76, 86, 152, 4, VZ95_PALETTE.goldMid);
+  px(ctx, cx - 74, 86, 148, 2, VZ95_PALETTE.goldHi);
+  px(ctx, cx - 10, 94, 20, 5, VZ95_PALETTE.goldHi);
+  // Left curved aviator rim & jet-black glass lens
+  fillPixelEllipse(ctx, cx - 42, 112, 34, 23, VZ95_PALETTE.goldMid);
+  fillPixelEllipse(ctx, cx - 42, 112, 31, 20, "#020408");
+  // Right curved aviator rim & jet-black glass lens
+  fillPixelEllipse(ctx, cx + 42, 112, 34, 23, VZ95_PALETTE.goldMid);
+  fillPixelEllipse(ctx, cx + 42, 112, 31, 20, "#020408");
+  // Subtle curved top glass sheen
+  px(ctx, cx - 64, 96, 20, 2, "#334155");
+  px(ctx, cx + 20, 96, 20, 2, "#334155");
+
+  applySelectiveOutline(c, ctx, INK);
+  return c;
+}
+
+/**
+ * 32-Bit MOLLE Plate Carrier Vest with Czech Flag & Gold Rank Patch (92x80 native 1px).
  */
 function buildTacticalVest(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(52, 44);
-  const s = 2;
-  const r = (x: number, y: number, w: number, h: number, col: string) =>
-    pxRect(ctx, x * s, y * s, w * s, h * s, col);
+  const [c, ctx] = makeCanvas(92, 80);
 
-  r(6, 3, 14, 16, VZ95_PALETTE.vestMain);
-  r(7, 4, 12, 6, VZ95_PALETTE.vestHi);
-  // Shoulder straps & buckles
-  r(7, 1, 3, 3, VZ95_PALETTE.vestDark);
-  r(16, 1, 3, 3, VZ95_PALETTE.vestDark);
-  r(8, 2, 1, 1, VZ95_PALETTE.goldMid);
-  r(17, 2, 1, 1, VZ95_PALETTE.goldMid);
-  // 3 MOLLE mag pouches
-  r(7, 11, 3, 6, VZ95_PALETTE.pouchCol);
-  r(11, 11, 4, 6, VZ95_PALETTE.pouchCol);
-  r(16, 11, 3, 6, VZ95_PALETTE.pouchCol);
-  r(6, 17, 14, 2, VZ95_PALETTE.vestDark);
-  // Czech flag patch on left strap + gold rank patch on right
-  r(1, 5, 4, 3, "#ffffff");
-  r(1, 7, 4, 1, "#dc2626");
-  r(1, 5, 2, 3, "#1d4ed8");
-  r(21, 5, 4, 3, VZ95_PALETTE.goldMid);
-  r(22, 6, 2, 1, VZ95_PALETTE.goldHi);
+  // Padded shoulder straps & brass quick-release buckles
+  px(ctx, 20, 2, 14, 16, VZ95_PALETTE.vestDark);
+  px(ctx, 22, 4, 10, 12, VZ95_PALETTE.vestMain);
+  px(ctx, 24, 7, 6, 5, VZ95_PALETTE.goldMid);
+  px(ctx, 58, 2, 14, 16, VZ95_PALETTE.vestDark);
+  px(ctx, 60, 4, 10, 12, VZ95_PALETTE.vestMain);
+  px(ctx, 62, 7, 6, 5, VZ95_PALETTE.goldMid);
 
-  applyPixelOutline(c, ctx, s);
+  // Armored chest plate body with MOLLE webbing rows
+  px(ctx, 18, 12, 56, 62, VZ95_PALETTE.vestMain);
+  px(ctx, 20, 14, 52, 24, VZ95_PALETTE.vestHi);
+  for (let wy = 18; wy <= 34; wy += 6) {
+    px(ctx, 22, wy, 48, 2, VZ95_PALETTE.vestDark);
+    for (let wx = 26; wx <= 64; wx += 10) {
+      px(ctx, wx, wy - 1, 2, 4, "#4b5e38");
+    }
+  }
+
+  // 3 Dimensional Magazine Pouches with Velcro Flaps & Stitching
+  for (const pxX of [21, 39, 57]) {
+    px(ctx, pxX, 40, 15, 28, VZ95_PALETTE.pouchDark);
+    px(ctx, pxX + 1, 41, 13, 25, VZ95_PALETTE.pouchCol);
+    px(ctx, pxX + 1, 41, 13, 8, "#4c5f38"); // top flap
+    px(ctx, pxX + 5, 49, 5, 3, VZ95_PALETTE.goldMid); // pull tab
+  }
+  px(ctx, 18, 68, 56, 6, VZ95_PALETTE.vestDark);
+
+  // Left Shoulder Czech Tricolor Flag Patch
+  px(ctx, 2, 18, 16, 12, INK);
+  px(ctx, 3, 19, 14, 5, "#ffffff");
+  px(ctx, 3, 24, 14, 5, "#dc2626");
+  for (let dy = 0; dy < 10; dy++) {
+    const tri = Math.min(dy + 1, 10 - dy);
+    px(ctx, 3, 19 + dy, tri, 1, "#1d4ed8");
+  }
+
+  // Right Shoulder General Gold Rank Patch
+  px(ctx, 74, 18, 16, 12, INK);
+  px(ctx, 75, 19, 14, 10, "#1f2d14");
+  px(ctx, 77, 21, 10, 6, VZ95_PALETTE.goldMid);
+  px(ctx, 80, 22, 4, 4, VZ95_PALETTE.goldHi);
+
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 /**
- * Detailed CZ BREN 2 modular assault rifle (108x32, 2px grid) + detachable mag (24x24).
+ * 32-Bit Legendary CZ BREN 2 Modular Assault Rifle (168x50 native 1px).
  */
 function buildCzBren2(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(108, 32);
-  const s = 2;
-  const r = (x: number, y: number, w: number, h: number, col: string) =>
-    pxRect(ctx, x * s, y * s, w * s, h * s, col);
+  const [c, ctx] = makeCanvas(168, 50);
 
-  // Folding stock
-  r(2, 5, 11, 5, "#334155");
-  r(2, 5, 2, 8, "#1e293b");
-  // Upper & lower receiver
-  r(13, 4, 22, 6, "#1e293b");
-  r(14, 5, 20, 2, "#475569");
-  // Picatinny rail + cyan reflex optic
-  r(16, 3, 15, 1, "#64748b");
-  r(21, 1, 6, 2, "#0f172a");
-  r(23, 1, 3, 2, "#00f5d4");
-  // Pistol grip
-  r(17, 10, 4, 5, "#0f172a");
-  // Handguard + barrel + 3-prong flash hider
-  r(35, 5, 9, 4, "#334155");
-  r(44, 6, 7, 2, "#64748b");
-  r(51, 5, 2, 4, "#94a3b8");
+  // Folding Polymer Stock
+  px(ctx, 4, 14, 34, 12, "#1e293b");
+  px(ctx, 6, 15, 30, 4, "#475569");
+  px(ctx, 4, 14, 8, 22, "#0f172a");
+  px(ctx, 10, 26, 20, 4, "#334155");
 
-  applyPixelOutline(c, ctx, s);
+  // Upper & Lower Brushed Steel Receiver
+  px(ctx, 38, 12, 66, 16, "#1e293b");
+  px(ctx, 40, 14, 62, 5, "#475569");
+  px(ctx, 42, 15, 58, 2, "#64748b");
+  // Ejection port & charging handle
+  px(ctx, 64, 16, 16, 5, "#090d16");
+  px(ctx, 84, 14, 6, 4, "#94a3b8");
+
+  // Top Picatinny Rail + Glowing Cyan Holographic Reflex Sight
+  for (let rx = 44; rx <= 118; rx += 5) {
+    px(ctx, rx, 9, 3, 3, "#64748b");
+  }
+  px(ctx, 64, 2, 22, 8, "#0f172a");
+  px(ctx, 66, 3, 18, 2, "#475569");
+  px(ctx, 70, 4, 10, 5, "#00f5d4");
+  px(ctx, 72, 5, 4, 2, "#ffffff");
+
+  // Ergonomic Pistol Grip & Trigger Guard
+  fillPixelQuad(ctx, 52, 28, 46, 44, 10, "#0f172a");
+  fillPixelQuad(ctx, 51, 30, 47, 42, 4, "#334155");
+  px(ctx, 58, 28, 14, 8, "#0f172a");
+  px(ctx, 60, 29, 10, 5, "#1e293b");
+  px(ctx, 64, 28, 2, 6, "#94a3b8"); // trigger
+
+  // Magwell
+  px(ctx, 74, 28, 16, 8, "#0f172a");
+  px(ctx, 76, 29, 12, 5, "#334155");
+
+  // Vented Modular Handguard, Gas Block, Fluted Barrel & 3-Prong Flash Hider
+  px(ctx, 104, 13, 30, 12, "#334155");
+  px(ctx, 106, 14, 26, 3, "#64748b");
+  for (let vx = 108; vx <= 128; vx += 6) {
+    px(ctx, vx, 18, 4, 3, "#090d16");
+  }
+  px(ctx, 134, 16, 22, 5, "#475569");
+  px(ctx, 134, 16, 22, 2, "#94a3b8");
+  // 3-prong flash hider
+  px(ctx, 156, 14, 10, 9, "#64748b");
+  px(ctx, 158, 17, 8, 3, "#090d16");
+
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 function buildCzBren2Mag(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(24, 24);
-  const s = 2;
-  pxRect(ctx, 4 * s, 2 * s, 4 * s, 8 * s, "#0f172a");
-  pxRect(ctx, 5 * s, 3 * s, 2 * s, 6 * s, "#334155");
-  pxRect(ctx, 4 * s, 9 * s, 4 * s, 1 * s, "#64748b");
-  applyPixelOutline(c, ctx, s);
+  const [c, ctx] = makeCanvas(34, 36);
+  fillPixelQuad(ctx, 14, 4, 18, 30, 12, "#0f172a");
+  fillPixelQuad(ctx, 14, 6, 17, 26, 6, "#334155");
+  // Subtle brass 5.56mm cartridge rounds glowing through translucent polymer window
+  for (let ry = 10; ry <= 22; ry += 4) {
+    px(ctx, 13, ry, 7, 2, "#d97706");
+    px(ctx, 14, ry, 3, 1, "#fde047");
+  }
+  px(ctx, 11, 29, 14, 4, "#64748b");
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 /**
- * Ornate Czech Presidential Standard barbell plate (44x56, 2px grid).
+ * 32-Bit Ornate Czech Presidential Standard Barbell Plate (70x90 native 1px).
  */
 function buildPresidentialStandard(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(44, 56);
-  const s = 2;
-  const r = (x: number, y: number, w: number, h: number, col: string) =>
-    pxRect(ctx, x * s, y * s, w * s, h * s, col);
+  const [c, ctx] = makeCanvas(70, 90);
 
-  // Gold pole finial + crossbeam
-  r(10, 1, 2, 4, VZ95_PALETTE.goldHi);
-  r(3, 5, 16, 2, VZ95_PALETTE.goldMid);
-  // White banner cloth with Czech flame triangles
-  r(4, 7, 14, 17, "#f8fafc");
-  for (let i = 0; i < 4; i++) {
-    r(4, 7 + i * 4, 2, 2, "#dc2626");
-    r(16, 9 + i * 4, 2, 2, "#1d4ed8");
+  // Gold spearhead finial & gilded crossbeam
+  px(ctx, 32, 2, 6, 10, VZ95_PALETTE.goldHi);
+  px(ctx, 34, 0, 2, 4, "#ffffff");
+  px(ctx, 8, 12, 54, 5, VZ95_PALETTE.goldMid);
+  px(ctx, 10, 12, 50, 2, VZ95_PALETTE.goldHi);
+
+  // Crisp white silk standard cloth
+  fillBayerVGrad(ctx, 12, 17, 46, 58, ["#ffffff", "#f8fafc", "#e2e8f0"]);
+  // Traditional Czech red-and-blue flame border triangles around all 4 edges
+  for (let i = 0; i < 6; i++) {
+    const col = i % 2 === 0 ? "#dc2626" : "#1d4ed8";
+    px(ctx, 12, 18 + i * 9, 6, 6, col);
+    px(ctx, 52, 22 + i * 9, 6, 6, i % 2 === 0 ? "#1d4ed8" : "#dc2626");
   }
-  // Center heraldic shield & gold lion crest
-  r(7, 10, 8, 9, "#dc2626");
-  r(9, 12, 4, 5, VZ95_PALETTE.goldHi);
-  // Gold bottom fringe
-  r(4, 24, 14, 2, VZ95_PALETTE.goldMid);
+  for (let i = 0; i < 4; i++) {
+    px(ctx, 18 + i * 9, 17, 6, 5, i % 2 === 0 ? "#dc2626" : "#1d4ed8");
+    px(ctx, 18 + i * 9, 70, 6, 5, i % 2 === 0 ? "#1d4ed8" : "#dc2626");
+  }
 
-  applyPixelOutline(c, ctx, s);
+  // Central Bohemian Crimson Shield & Golden Lion Emblem
+  px(ctx, 22, 26, 26, 30, "#991b1b");
+  px(ctx, 24, 28, 22, 26, "#dc2626");
+  // Stylized golden lion silhouette + crown
+  px(ctx, 31, 31, 8, 3, VZ95_PALETTE.goldHi);
+  px(ctx, 29, 35, 12, 12, VZ95_PALETTE.goldHi);
+  px(ctx, 27, 38, 4, 6, VZ95_PALETTE.goldMid);
+  px(ctx, 39, 43, 5, 7, VZ95_PALETTE.goldHi);
+  px(ctx, 28, 47, 14, 4, VZ95_PALETTE.goldMid);
+
+  // Gold bottom fringe tassels
+  for (let fx = 12; fx <= 54; fx += 4) {
+    px(ctx, fx, 75, 2, 10, fx % 8 === 0 ? VZ95_PALETTE.goldHi : VZ95_PALETTE.goldMid);
+  }
+
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 function buildDartboard(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(56, 56);
-  pxEllipse(ctx, 28, 28, 25, 25, "#0f172a");
-  pxEllipse(ctx, 28, 28, 20, 20, "#f8fafc");
-  pxEllipse(ctx, 28, 28, 15, 15, "#1e293b");
-  pxEllipse(ctx, 28, 28, 10, 10, "#16a34a");
-  pxEllipse(ctx, 28, 28, 5, 5, "#dc2626");
-  pxEllipse(ctx, 28, 28, 2, 2, VZ95_PALETTE.goldHi);
+  const [c, ctx] = makeCanvas(84, 84);
+  const cx = 42;
+  const cy = 42;
+  fillPixelEllipse(ctx, cx, cy, 40, 40, "#090d16");
+  // Alternating bristle pie slices & red/green double/treble rings
+  for (let y = 4; y < 80; y++) {
+    for (let x = 4; x < 80; x++) {
+      const dx = x - cx;
+      const dy = y - cy;
+      const r = Math.hypot(dx, dy);
+      if (r > 36) continue;
+      const ang = (Math.atan2(dy, dx) + Math.PI * 2) % (Math.PI * 2);
+      const slice = Math.floor((ang / (Math.PI * 2)) * 20);
+      const odd = slice % 2 === 0;
+      let col: string;
+      if (r <= 4) col = "#dc2626";
+      else if (r <= 8) col = "#16a34a";
+      else if ((r >= 31 && r <= 35) || (r >= 19 && r <= 22)) {
+        col = odd ? "#dc2626" : "#16a34a";
+      } else {
+        col = odd ? "#111827" : "#f5eed6";
+      }
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  // Metallic spider wire rim & bullseye highlight
+  px(ctx, cx - 1, cy - 1, 2, 2, VZ95_PALETTE.goldHi);
   return c;
 }
 
 function buildTinMug(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(28, 28);
-  const s = 2;
-  pxRect(ctx, 3 * s, 3 * s, 7 * s, 8 * s, "#dc2626");
-  pxRect(ctx, 3 * s, 3 * s, 7 * s, 2 * s, "#f8fafc");
-  pxRect(ctx, 4 * s, 5 * s, 2 * s, 5 * s, "#ef4444");
-  pxRect(ctx, 10 * s, 4 * s, 2 * s, 5 * s, "#991b1b");
-  applyPixelOutline(c, ctx, s);
+  const [c, ctx] = makeCanvas(40, 40);
+  // Curved red enamel handle
+  fillPixelEllipse(ctx, 29, 20, 7, 9, "#991b1b");
+  fillPixelEllipse(ctx, 29, 20, 4, 6, "rgba(0,0,0,0)");
+  ctx.clearRect(25, 15, 7, 10);
+  // Enamel body (Plecháček!)
+  px(ctx, 7, 8, 22, 26, "#dc2626");
+  px(ctx, 9, 10, 6, 22, "#ef4444");
+  px(ctx, 11, 12, 2, 18, "#fca5a5");
+  px(ctx, 23, 10, 6, 22, "#991b1b");
+  // Rolled dark-blue/white enamel rim
+  px(ctx, 6, 7, 24, 4, "#f8fafc");
+  px(ctx, 6, 6, 24, 2, "#1e293b");
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 function buildFoilSchnitzel(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(32, 24);
-  const s = 2;
-  pxRect(ctx, 2 * s, 3 * s, 11 * s, 6 * s, "#94a3b8");
-  pxRect(ctx, 3 * s, 2 * s, 9 * s, 6 * s, "#cbd5e1");
-  pxRect(ctx, 4 * s, 4 * s, 4 * s, 2 * s, "#ffffff");
-  pxRect(ctx, 9 * s, 5 * s, 3 * s, 2 * s, "#e2e8f0");
-  applyPixelOutline(c, ctx, s);
+  const [c, ctx] = makeCanvas(48, 34);
+  fillPixelEllipse(ctx, 24, 18, 20, 12, "#64748b");
+  fillPixelEllipse(ctx, 23, 17, 18, 10, "#cbd5e1");
+  // Sharp crinkled aluminum foil facets
+  fillPixelQuad(ctx, 10, 14, 24, 11, 5, "#ffffff");
+  fillPixelQuad(ctx, 22, 18, 36, 14, 4, "#f1f5f9");
+  fillPixelQuad(ctx, 14, 22, 30, 20, 3, "#94a3b8");
+  px(ctx, 18, 12, 6, 3, "#ffffff");
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 function buildParachutePack(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(36, 48);
-  const s = 2;
-  pxRect(ctx, 3 * s, 2 * s, 11 * s, 19 * s, "#0057b7");
-  pxRect(ctx, 3 * s, 12 * s, 11 * s, 9 * s, "#ffd60a");
-  pxRect(ctx, 5 * s, 4 * s, 7 * s, 2 * s, "#38bdf8");
-  pxRect(ctx, 13 * s, 4 * s, 3 * s, 14 * s, "#334155");
-  applyPixelOutline(c, ctx, s);
+  const [c, ctx] = makeCanvas(64, 86);
+  // Ukrainian Blue-and-Gold Contoured Airborne Pack
+  px(ctx, 8, 6, 48, 38, "#0057b7");
+  px(ctx, 10, 8, 44, 10, "#38bdf8");
+  px(ctx, 8, 44, 48, 36, "#ffd60a");
+  px(ctx, 10, 66, 44, 12, "#ca8a04");
+  // Crossed webbing straps & stainless D-ring
+  px(ctx, 16, 6, 6, 74, "#1e293b");
+  px(ctx, 42, 6, 6, 74, "#1e293b");
+  px(ctx, 8, 36, 48, 5, "#334155");
+  px(ctx, 26, 34, 12, 9, "#94a3b8");
+  px(ctx, 28, 36, 8, 5, "#e2e8f0");
+  // Czech roundel patch on top flap
+  fillPixelEllipse(ctx, 32, 22, 7, 7, "#ffffff");
+  fillPixelEllipse(ctx, 32, 22, 5, 5, "#dc2626");
+  fillPixelEllipse(ctx, 32, 22, 2, 2, "#1d4ed8");
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 function buildReflectionBasket(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(24, 22);
-  const s = 2;
-  pxRect(ctx, 3 * s, 1 * s, 6 * s, 4 * s, "#d97706");
-  pxRect(ctx, 4 * s, 2 * s, 4 * s, 3 * s, "#05070a");
-  pxRect(ctx, 2 * s, 5 * s, 8 * s, 5 * s, "#b45309");
-  pxRect(ctx, 3 * s, 6 * s, 6 * s, 2 * s, "#f59e0b");
-  applyPixelOutline(c, ctx, s);
+  const [c, ctx] = makeCanvas(40, 34);
+  for (let a = 0; a <= 16; a++) {
+    const ang = (a / 16) * Math.PI;
+    const bx = Math.round(20 - Math.cos(ang) * 13);
+    const by = Math.round(15 - Math.sin(ang) * 11);
+    px(ctx, bx - 1, by - 1, 3, 3, "#f59e0b");
+  }
+  px(ctx, 5, 14, 30, 16, "#92400e");
+  px(ctx, 7, 14, 26, 5, "#05070a"); // unmistakably empty dark interior!
+  for (let wy = 19; wy <= 27; wy += 4) {
+    for (let wx = 7; wx <= 29; wx += 6) {
+      px(ctx, wx + ((wy / 4) % 2) * 2, wy, 4, 3, "#f59e0b");
+      px(ctx, wx + ((wy / 4) % 2) * 2, wy, 4, 1, "#fde047");
+    }
+  }
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 function buildReflectionDumpling(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(28, 22);
-  const s = 2;
-  pxRect(ctx, 2 * s, 4 * s, 10 * s, 5 * s, "#fef3c7");
-  pxRect(ctx, 4 * s, 2 * s, 6 * s, 2 * s, "#fde68a");
-  pxRect(ctx, 4 * s, 5 * s, 1 * s, 1 * s, INK);
-  pxRect(ctx, 9 * s, 5 * s, 1 * s, 1 * s, INK);
-  pxRect(ctx, 4 * s, 6 * s, 1 * s, 3 * s, "#38bdf8");
-  pxRect(ctx, 9 * s, 6 * s, 1 * s, 3 * s, "#38bdf8");
-  applyPixelOutline(c, ctx, s);
+  const [c, ctx] = makeCanvas(44, 34);
+  fillPixelEllipse(ctx, 22, 18, 18, 11, "#ca8a04");
+  fillPixelEllipse(ctx, 22, 17, 16, 10, "#fde68a");
+  fillPixelEllipse(ctx, 21, 14, 12, 6, "#fef9c3");
+  // Weeping eyes & gleaming blue tears
+  px(ctx, 14, 15, 3, 3, INK);
+  px(ctx, 27, 15, 3, 3, INK);
+  px(ctx, 14, 18, 3, 8, "#38bdf8");
+  px(ctx, 27, 18, 3, 8, "#38bdf8");
+  px(ctx, 15, 19, 1, 5, "#e0f2fe");
+  px(ctx, 28, 19, 1, 5, "#e0f2fe");
+  px(ctx, 19, 22, 6, 2, INK);
+  applySelectiveOutline(c, ctx, INK);
   return c;
 }
 
 export interface DemoMovieAct2Sprites {
+  corridorBackdrop: HTMLCanvasElement;
+  gymBackdrop: HTMLCanvasElement;
+  armoryBackdrop: HTMLCanvasElement;
+  cargoBayBackdrop: HTMLCanvasElement;
+  pavelBackStand: HTMLCanvasElement;
   pavelBackWalk: readonly [
+    HTMLCanvasElement,
+    HTMLCanvasElement,
+    HTMLCanvasElement,
+    HTMLCanvasElement,
     HTMLCanvasElement,
     HTMLCanvasElement,
     HTMLCanvasElement,
     HTMLCanvasElement,
   ];
   pavelMuscularBase: HTMLCanvasElement;
+  pavelSuitRipFlex: HTMLCanvasElement;
+  muscularUpperArm: HTMLCanvasElement;
+  muscularForearmFist: HTMLCanvasElement;
+  pavelPushupBody: HTMLCanvasElement;
+  pavelBikeUpper: HTMLCanvasElement;
   pavelVz95Base: HTMLCanvasElement;
   pavelVz95Warpaint: HTMLCanvasElement;
+  pavelCloseupPortrait: HTMLCanvasElement;
   tacticalVest: HTMLCanvasElement;
   czBren2: HTMLCanvasElement;
   czBren2Mag: HTMLCanvasElement;
@@ -482,15 +1598,30 @@ export interface DemoMovieAct2Sprites {
 
 export function createDemoMovieAct2Sprites(): DemoMovieAct2Sprites {
   return {
+    corridorBackdrop: buildCorridorBackdrop(),
+    gymBackdrop: buildGymBackdrop(),
+    armoryBackdrop: buildArmoryBackdrop(),
+    cargoBayBackdrop: buildCargoBayBackdrop(),
+    pavelBackStand: buildPavelBackPose(null),
     pavelBackWalk: [
-      buildPavelBackWalkFrame(0),
-      buildPavelBackWalkFrame(1),
-      buildPavelBackWalkFrame(2),
-      buildPavelBackWalkFrame(3),
+      buildPavelBackPose(0),
+      buildPavelBackPose(1),
+      buildPavelBackPose(2),
+      buildPavelBackPose(3),
+      buildPavelBackPose(4),
+      buildPavelBackPose(5),
+      buildPavelBackPose(6),
+      buildPavelBackPose(7),
     ],
     pavelMuscularBase: buildPavelMuscularBase(),
+    pavelSuitRipFlex: buildPavelSuitRipFlex(),
+    muscularUpperArm: buildMuscularUpperArm(),
+    muscularForearmFist: buildMuscularForearmFist(),
+    pavelPushupBody: buildPavelPushupBody(),
+    pavelBikeUpper: buildPavelBikeUpper(),
     pavelVz95Base: buildPavelVz95Full(false),
     pavelVz95Warpaint: buildPavelVz95Full(true),
+    pavelCloseupPortrait: buildPavelCloseupPortrait(),
     tacticalVest: buildTacticalVest(),
     czBren2: buildCzBren2(),
     czBren2Mag: buildCzBren2Mag(),

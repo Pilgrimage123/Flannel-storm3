@@ -13,8 +13,8 @@ import {
   collectDemoAudioCues,
   computeDemoMovieState,
   DEMO_MOVIE_DURATION_SEC,
-  DEMO_MOVIE_HEIGHT,
-  DEMO_MOVIE_WIDTH,
+  DEMO_MOVIE_HD_HEIGHT,
+  DEMO_MOVIE_HD_WIDTH,
   formatMovieClock,
   getDemoMovieBeats,
   type DemoAudioCueId,
@@ -397,8 +397,8 @@ export function DemoMovieModal({
         <div className="demo-movie-viewport">
           <canvas
             ref={canvasRef}
-            width={DEMO_MOVIE_WIDTH}
-            height={DEMO_MOVIE_HEIGHT}
+            width={DEMO_MOVIE_HD_WIDTH}
+            height={DEMO_MOVIE_HD_HEIGHT}
             className="demo-movie-canvas"
             data-testid="demo-movie-canvas"
             onClick={togglePlay}

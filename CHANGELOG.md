@@ -2,6 +2,14 @@
 
 All notable changes to **Operation: Flannel Storm** are documented in this file.
 
+## [Unreleased] - 2026-12-08
+
+### Mission 10 — Talk Show Diplomacy & Save v4 (`historianBoss.ts`, `missions.ts`, `save.ts`, `unlocks.ts`, `TerrainSystem.ts`, `EnemySpriteBuilder.ts`, `EnemySystem.ts`, `GameScene.ts`, `GameApp.tsx`)
+
+- **Mission 10 — Talk Show Diplomacy (`TIER X`, `03:00`, `Kremlin Media Tower`)**: Inserted organically between `M9` (_TikTok Suburb_) and `Pán Dlouhého Stolu` (now **`M11`** via automatic `v3 → v4` save migration remapping cleared `10 → 11`).
+- **5-Floor Collapsing Skyscraper & Allied-Nuisance Hotline (`historianBoss.ts`, `TerrainSystem.ts`, `EnemySystem.ts`)**: Battle **Putin Body Double #8 ("Historian Vlad")** across 5 collapsing floors (`80%` / `60%` / `40%` / `20%` HP Phase Gates): Penthouse Diplomatic Suite (Macron's **Marathon Hotline**, `WHIRLPOOL SUMMIT!` Decoy intercept, `CALL DROPPED!` Article 5 Ambush) → Imperial Map & Archive Room → Moscow Broadcast Studio (Tucker Carlson's sweeping **Squinty-Confused Spotlight** & `862 → 1240 → 1654 → 1939` timeline rings) → Moscow Supermarket Atrium (runaway **Grocery Carts**) → Propaganda Lobby & Teleprompter Vault.
+- **New Hostile & Clear Rewards (`EnemySpriteBuilder.ts`, `arenaPickups.ts`, `unlocks.ts`)**: Added **FSO Bodyguard** (`bodyguard`) with armored briefcase shoulder-checks, unlocked **`Élysée Hotline`** as a rare Tactical Pickup across future runs, and awarded the **`862 AD History Binder`** Vanity Trophy.
+
 ## [Unreleased] - 2026-12-07
 
 ### 4× Extended Boss Fights (`bossDurability.ts`, `missions.ts`, `EnemySystem.ts`, `kadyrovBoss.ts`, `vladimirBoss.ts`, `docs/adr/0007-boss-survivability-and-visibility-gates.md`)

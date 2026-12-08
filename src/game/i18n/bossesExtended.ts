@@ -550,7 +550,177 @@ export const KADYROV_COPY = {
 } as const;
 
 // ============================================================================
-// M10: vladimirBoss.ts
+// M10: historianBoss.ts
+// ============================================================================
+
+export type HistorianFloorLocale = 5 | 4 | 3 | 2 | 1;
+
+export const HISTORIAN_COPY = {
+  defeatBanner: {
+    en: "READ PAGE 412! HISTORIAN VLAD FLEES BEHIND THE CURTAIN!",
+    cs: "PŘEČTI SI STRANU 412! HISTORIK VLAD PRCHÁ ZA OPONU!",
+    uk: "ПРОЧИТАЙ СТОРІНКУ 412! ІСТОРИК ВЛАД ТІКАЄ ЗА ЗАВІСУ!",
+  },
+  trophyName: {
+    en: "862 AD HISTORY BINDER",
+    cs: "ŠANON DĚJIN 862 N. L.",
+    uk: "ТЕКА ІСТОРІЇ 862 Р. Н. Е.",
+  },
+  trophyEffect: {
+    en: "+100% BOREDOM · DOES ABSOLUTELY NOTHING",
+    cs: "+100 % NUDY · NEDĚLÁ VŮBEC NIC",
+    uk: "+100% НУДЬГИ · НЕ РОБИТЬ ВЗАГАЛІ НІЧОГО",
+  },
+  trophyFullLore: {
+    en: "862 AD History Binder — +100% boredom, does absolutely nothing",
+    cs: "Šanon dějin 862 n. l. — +100 % nudy, nedělá vůbec nic",
+    uk: "Тека історії 862 р. н. е. — +100% нудьги, не робить взагалі нічого",
+  },
+  barTitles: {
+    whirlpool: {
+      en: "HISTORIAN VLAD · WHIRLPOOL SUMMIT!",
+      cs: "HISTORIK VLAD · PRAČNÍ SUMMIT!",
+      uk: "ІСТОРИК ВЛАД · ПРАЛЬНИЙ САМІТ!",
+    },
+    callDropped: {
+      en: "HISTORIAN VLAD · CALL DROPPED!",
+      cs: "HISTORIK VLAD · HOVOR UKONČEN!",
+      uk: "ІСТОРИК ВЛАД · ДЗВІНОК СКИНУТО!",
+    },
+    hotline: {
+      en: "HISTORIAN VLAD · ON THE PHONE!",
+      cs: "HISTORIK VLAD · NA DRÁTĚ!",
+      uk: "ІСТОРИК ВЛАД · НА ЛІНІЇ!",
+    },
+    floor: {
+      en: "HISTORIAN VLAD · FLOOR {n}/5",
+      cs: "HISTORIK VLAD · PATRO {n}/5",
+      uk: "ІСТОРИК ВЛАД · ПОВЕРХ {n}/5",
+    },
+  },
+  floorLabels: {
+    5: {
+      en: "FLOOR 5 · PENTHOUSE DIPLOMATIC SUITE",
+      cs: "5. PATRO · PENTHOUSE DIPLOMATICKÉ APARTMÁ",
+      uk: "5 ПОВЕРХ · ПЕНТХАУС ДИПЛОМАТИЧНИЙ ЛЮКС",
+    },
+    4: {
+      en: "FLOOR 4 · IMPERIAL MAP & ARCHIVE ROOM",
+      cs: "4. PATRO · CÍSAŘSKÝ ARCHIV A MAPY",
+      uk: "4 ПОВЕРХ · ІМПЕРСЬКИЙ АРХІВ ТА МАПИ",
+    },
+    3: {
+      en: "FLOOR 3 · MOSCOW BROADCAST STUDIO",
+      cs: "3. PATRO · MOSKEVSKÉ VYSÍLACÍ STUDIO",
+      uk: "3 ПОВЕРХ · МОСКОВСЬКА ТЕЛЕСТУДІЯ",
+    },
+    2: {
+      en: "FLOOR 2 · MOSCOW SUPERMARKET ATRIUM",
+      cs: "2. PATRO · MOSKEVSKÝ SUPERMARKET",
+      uk: "2 ПОВЕРХ · МОСКОВСЬКИЙ СУПЕРМАРКЕТ",
+    },
+    1: {
+      en: "FLOOR 1 · PROPAGANDA LOBBY & TELEPROMPTER",
+      cs: "1. PATRO · PROPAGANDA LOBBY A ČTECÍ ZAŘÍZENÍ",
+      uk: "1 ПОВЕРХ · ПРОПАГАНДИСТСЬКЕ ЛОБІ",
+    },
+  } satisfies Record<HistorianFloorLocale, Localized>,
+  floorCollapseBanners: {
+    4: {
+      en: "FLOOR COLLAPSE! CRASHING INTO THE IMPERIAL ARCHIVE!",
+      cs: "PROPAD PATRA! PÁD DO CÍSAŘSKÉHO ARCHIVU!",
+      uk: "ОБВАЛ ПОВЕРХУ! ПАДІННЯ В ІМПЕРСЬКИЙ АРХІВ!",
+    },
+    3: {
+      en: "FLOOR COLLAPSE! STRAIGHT ONTO THE LIVE BROADCAST SET!",
+      cs: "PROPAD PATRA! PŘÍMO DO ŽIVÉHO VYSÍLÁNÍ!",
+      uk: "ОБВАЛ ПОВЕРХУ! ПРЯМО В ПРЯМИЙ ЕФІР!",
+    },
+    2: {
+      en: "FLOOR COLLAPSE! SMASHING INTO THE SUPERMARKET AISLE!",
+      cs: "PROPAD PATRA! PŘISTÁNÍ MEZI REGÁLY SUPERMARKETU!",
+      uk: "ОБВАЛ ПОВЕРХУ! ПАДІННЯ В СУПЕРМАРКЕТ!",
+    },
+    1: {
+      en: "FLOOR COLLAPSE! GROUND LOBBY TELEPROMPTER MELTDOWN!",
+      cs: "PROPAD PATRA! ZÁVĚREČNÝ ZKRAT V PŘÍZEMNÍM LOBBY!",
+      uk: "ОБВАЛ ПОВЕРХУ! КРАХ ТЕЛЕСУФЛЕРА НА 1 ПОВЕРСІ!",
+    },
+  } satisfies Record<4 | 3 | 2 | 1, Localized>,
+  whirlpoolBanner: {
+    en: "WHIRLPOOL SUMMIT! MACRON NEGOTIATES WITH THE WASHING MACHINE!",
+    cs: "PRAČNÍ SUMMIT! MACRON VYJEDNÁVÁ S PRAČKOU!",
+    uk: "ПРАЛЬНИЙ САМІТ! МАКРОН ВЕДЕ ПЕРЕГОВОРИ З ПРАЛКОЮ!",
+  },
+  callDroppedBanner: {
+    en: "NON-DIPLOMATIC SOLUTION! CALL DROPPED!",
+    cs: "NEDIPLOMATICKÉ ŘEŠENÍ! HOVOR PŘERUŠEN!",
+    uk: "НЕДИПЛОМАТИЧНЕ РІШЕННЯ! ДЗВІНОК СКИНУТО!",
+  },
+  macronQuotes: {
+    en: [
+      "ALLO, VLADIMIR? LET'S TALK A FEW MORE HOURS!",
+      "DO NOT HUMILIATE HIM!",
+      "MONSIEUR WHIRLPOOL, PLEASE DE-ESCALATE!",
+      "WE MUST KEEP THE PHONE LINE OPEN!",
+    ],
+    cs: [
+      "ALLÔ, VLADIMÍRE? POJĎME SI JEŠTĚ PÁR HODIN POVÍDAT!",
+      "NESMÍME HO PONÍŽIT!",
+      "MONSIEUR WHIRLPOOL, PROSÍM O DEESKALACI!",
+      "MUSÍME UDRŽET TELEFONNÍ LINKU OTEVŘENOU!",
+    ],
+    uk: [
+      "АЛЛО, ВОЛОДИМИРЕ? ПОГОВОРІМО ЩЕ КІЛЬКА ГОДИН!",
+      "НЕ МОЖНА ЙОГО ПРИНИЖУВАТИ!",
+      "МЕСЬЄ ВІРПУЛ, ПРОШУ ДО ДЕЕСКАЛАЦІЇ!",
+      "ТРЕБА ТРИМАТИ ТЕЛЕФОННУ ЛІНІЮ ВІДКРИТОЮ!",
+    ],
+  },
+  tuckerQuotes: {
+    en: [
+      "WAIT... IS THIS NORMAL?!",
+      "862 AD?! CAN WE GET BACK TO TODAY?",
+      "LOOK AT THIS BREAD! THIS WILL RADICALIZE YOU!",
+      "ARE WE STILL LIVE?!",
+    ],
+    cs: [
+      "POČKAT... TOHLE JE NORMÁLNÍ?!",
+      "ROK 862?! MŮŽEME SE VRÁTIT DO DNEŠKA?",
+      "PODÍVEJTE SE NA TEN CHLEBA! TO VÁS ZRADIKALIZUJE!",
+      "JSME POŘÁD ŽIVĚ?!",
+    ],
+    uk: [
+      "СТІЙТЕ... ЦЕ НОРМАЛЬНО?!",
+      "862 РІК?! МОЖНА ПОВЕРНУТИСЬ У СЬОГОДЕННЯ?",
+      "ПОГЛЯНЬТЕ НА ЦЕЙ ХЛІБ! ЦЕ ВАС РАДИКАЛІЗУЄ!",
+      "МИ ЩЕ В ПРЯМОМУ ЕФІРІ?!",
+    ],
+  },
+  vladQuotes: {
+    en: [
+      "FIRST, LET ME GIVE YOU A BRIEF 30-SECOND HISTORY FROM 862 AD...",
+      "DO NOT HANG UP! WE WERE JUST AT THE RURIK DYNASTY!",
+      "MY TELEPROMPTER IS ON FIRE! READ PAGE 412!",
+      "BODYGUARDS! STOP THAT FLANNEL MAN!",
+    ],
+    cs: [
+      "NEJPRVE KRÁTKÁ TŘICETIVTEŘINOVÁ HISTORIE OD ROKU 862...",
+      "NEZAVĚŠUJTE! BYLI JSME TEPRVE U RURIKOVCŮ!",
+      "ČTECÍ ZAŘÍZENÍ HOŘÍ! PŘEČTI SI STRANU 412!",
+      "OCHRANKO! ZASTAVTE TOHO MUŽE VE FLANELCE!",
+    ],
+    uk: [
+      "СПОЧАТКУ КОРОТКА 30-СЕКУНДНА ІСТОРІЯ З 862 РОКУ...",
+      "НЕ КЛАДІТЬ СЛУХАВКУ! МИ ЩЕ НА РЮРИКОВИЧАХ!",
+      "ТЕЛЕСУФЛЕР ГОРИТЬ! ЧИТАЙ СТОРІНКУ 412!",
+      "ОХОРОНА! ЗУПИНІТЬ ЦЬОГО ЧОЛОВІКА У ФЛАНЕЛІ!",
+    ],
+  },
+} as const;
+
+// ============================================================================
+// M11: vladimirBoss.ts
 // ============================================================================
 
 export const VLADIMIR_COPY = {

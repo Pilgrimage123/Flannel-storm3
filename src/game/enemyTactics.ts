@@ -153,6 +153,7 @@ export const REGULAR_ENEMY_TACTICAL_ROLES: Record<
   turtle: "carrier_mobile_cover",
   riot: "frontline_bruiser",
   bear: "frontline_bruiser",
+  bodyguard: "frontline_bruiser",
   tiktok: "ranged_disruptor",
   mtlb: "ranged_disruptor",
   general: "ranged_disruptor",
@@ -313,6 +314,7 @@ export const SQUAD_RUSH_FORMATIONS: Record<SquadRushKind, SquadFormationShape> =
   turtle_squadron: "armored_column",
   riot_phalanx: "shield_phalanx",
   general_assault: "shield_phalanx",
+  bodyguard_detail: "shield_phalanx",
   cart_motorcade: "crescent_swarm",
   kamikaze_swarm: "crescent_swarm",
 };

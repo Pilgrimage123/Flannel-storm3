@@ -1021,6 +1021,69 @@ export class Synth {
     });
   }
 
+  /** Classic diplomatic rotary phone double-ring ("ALLO?!") */
+  hotlineRing() {
+    if (this.muted || typeof window === "undefined") return;
+    const rings = [0, 95, 240, 335];
+    for (const delay of rings) {
+      const id = window.setTimeout(() => {
+        this.tone(880, 0.06, "triangle", 0.08, 940);
+        this.tone(1120, 0.06, "sine", 0.07, 1180);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, delay);
+      this.timers.push(id);
+    }
+  }
+
+  /** Crisp hang-up click + dial-tone drop ("CALL DROPPED!") */
+  hotlineHangup() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(620, 0.06, "square", 0.1, 240);
+    const id = window.setTimeout(() => {
+      this.tone(350, 0.22, "sawtooth", 0.09, 180);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 75);
+    this.timers.push(id);
+  }
+
+  /** Heavy skyscraper floor-collapse rumble + wind drop */
+  floorCollapse() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.85, 0.24, 920, 120);
+    this.tone(150, 0.55, "sawtooth", 0.14, 52);
+    const id = window.setTimeout(() => {
+      this.noise(0.32, 0.2, 420, 90);
+      this.tone(95, 0.25, "triangle", 0.16, 42);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 520);
+    this.timers.push(id);
+  }
+
+  /** Pompous medieval lecture chime for 862 AD Rurik timeline rings */
+  rurikLectureChime() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(293.66, 0.16, "triangle", 0.09, 293.66);
+    const id = window.setTimeout(() => {
+      this.tone(440, 0.22, "triangle", 0.09, 432);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 110);
+    this.timers.push(id);
+  }
+
+  /** Metallic supermarket grocery-cart clatter */
+  groceryCartRattle() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.18, 0.12, 2600, 1100);
+    this.tone(480, 0.12, "square", 0.07, 640);
+  }
+
+  /** Heavy FSO Bodyguard briefcase shoulder-check thud */
+  bodyguardThud() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(130, 0.18, "triangle", 0.14, 55);
+    this.noise(0.14, 0.13, 520, 160);
+  }
+
   private elevatorStep = 0;
 
   /** Demo Movie: soft 8-bit elevator music loop note */

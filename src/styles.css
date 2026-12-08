@@ -391,7 +391,7 @@
 
 .mission-tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 3px;
 }
 
@@ -402,7 +402,7 @@
 
 @media (max-width: 480px) {
   .mission-tabs {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .mission-tabs.act-one {

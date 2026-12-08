@@ -517,27 +517,67 @@ export const ENEMY_VISUAL_COPY: Record<Kind, Localized<LocalizedEnemyVisualCopy>
         "Розпіарений кремлівською пропагандою як непереможна 200-тонна суперзброя Армата — а насправді блискучий гумовий батут від садової повітродувки під керуванням Двійника №7! Здувається за кілька влучань і підіймає білий прапор капітуляції!",
     },
   },
+  bodyguard: {
+    en: {
+      codeName: "FSO Bodyguard",
+      parodyTitle: "Towering Kremlin VIP Muscle with Armored Briefcase",
+      uniformSummary:
+        "Absurdly broad-shouldered Kremlin VIP bodyguard in a tight black suit, tiny head with dark aviators, coiled earpiece, and an armored tactical briefcase. Steps in front of VIPs to block frontal fire and charges in a telegraphed briefcase shoulder-check.",
+    },
+    cs: {
+      codeName: "FSO Ochranka",
+      parodyTitle: "Obrovitý kremelský bodyguard s pancéřovým kufříkem",
+      uniformSummary:
+        "Absurdně širokoramenný kremelský bodyguard v těsném černém obleku, s malou hlavou, tmavými pilotkami, sluchátkem a pancéřovým kufříkem. Kryje VIP cíle a vyráží na telegrafovaný náraz kufříkem.",
+    },
+    uk: {
+      codeName: "Охоронець ФСО",
+      parodyTitle: "Велетенський кремлівський бодігард із броньованим кейсом",
+      uniformSummary:
+        "Неймовірно широкоплечий кремлівський охоронець у тісному чорному костюмі, з маленькою головою, темними окулярами, гарнітурою та броньованим кейсом. Затуляє VIP-цілі й іде на телеграфований таран кейсом.",
+    },
+  },
+  historian_vlad: {
+    en: {
+      codeName: 'Body Double #8 ("Historian Vlad")',
+      parodyTitle: "Five-Floor Summit & Live Interview Disaster in the Kremlin Media Tower",
+      uniformSummary:
+        "Mission 10 Boss! Starts in the Penthouse on Macron's Marathon Hotline (intercept with a Washing Machine Decoy for WHIRLPOOL SUMMIT! or cut via Article 5 Ambush), then crashes floor-by-floor through the Imperial Archive, Tucker Carlson's 862 AD Broadcast Studio, Moscow Supermarket coin-carts, and the frying Teleprompter Lobby.",
+    },
+    cs: {
+      codeName: 'Dvojník #8 ("Historik Vlad")',
+      parodyTitle: "Pětipatrová katastrofa summitu a rozhovoru v Kremelské mediální věži",
+      uniformSummary:
+        "Boss Mise 10! Začíná v Penthouse na Macronově Maratonské lince (přeruš Návnadou s pračkou pro PRAČNÍ SUMMIT! nebo přepadem Article 5), pak se propadá patro po patru přes Císařský archiv, vysílací studio s přednáškou od roku 862, moskevský supermarket až do zkratovaného lobby.",
+    },
+    uk: {
+      codeName: 'Двійник #8 ("Історик Влад")',
+      parodyTitle: "П'ятиповерхова катастрофа саміту й інтерв'ю у Кремлівській медіавежі",
+      uniformSummary:
+        "Бос Місії 10! Починає в пентхаусі на Марафонській лінії Макрона (перехопи Приманкою-пралкою для ПРАЛЬНОГО САМІТУ! або обірви за Article 5), а потім провалюється крізь 5 поверхів: Імперський архів, телестудію з лекцією з 862 року, супермаркет і фойє з телесуфлером.",
+    },
+  },
   vladimir: {
     en: {
       codeName: "Vladimir, Lord of the Long Table",
       parodyTitle:
         "True Final Boss of the Golden Marble Hall — Endless Table Throne, Mecha-Bear & 5 Bunker Doubles",
       uniformSummary:
-        "Imposing 3-phase Mission 10 Final Boss! Phase 1 (100–60% HP): spins a welded Endless White Table around his golden throne behind 3 destructible Washing Machine shields, shifts empty 'FINAL WARNING!' Red Lines, and lobs 'FAKE' bubbles. Phase 2 (60–30% HP): mounts a diesel-belching Tank-Tread Mecha-Bear under a looping '3 DAYS LEFT' countdown—bait him into the friendly Blue-Yellow Tractor every 12s for massive damage & 3s stun! Phase 3 (<30% HP): splits into 5 bunker figures while Open Windows pull Pavel—hunt the 1 real Vladimir who panics and backs away when approached!",
+        "Imposing 3-phase Mission 11 Final Boss! Phase 1 (100–60% HP): spins a welded Endless White Table around his golden throne behind 3 destructible Washing Machine shields, shifts empty 'FINAL WARNING!' Red Lines, and lobs 'FAKE' bubbles. Phase 2 (60–30% HP): mounts a diesel-belching Tank-Tread Mecha-Bear under a looping '3 DAYS LEFT' countdown—bait him into the friendly Blue-Yellow Tractor every 12s for massive damage & 3s stun! Phase 3 (<30% HP): splits into 5 bunker figures while Open Windows pull Pavel—hunt the 1 real Vladimir who panics and backs away when approached!",
     },
     cs: {
       codeName: "Vladimír, Pán Dlouhého Stolu",
       parodyTitle:
         "Skutečný finální boss Zlatého mramorového sálu — Nekonečný stůl, Mecha-Medvěd a 5 dvojníků",
       uniformSummary:
-        "Velkolepý 3fázový boss Mise 10! 1. fáze (100–60 % HP): točí Nekonečný bílý stůl se 3 štíty z praček, uhýbá Červenými liniemi a hází bubliny FAKE. 2. fáze (60–30 % HP): osedlá čadícího Mecha-Medvěda pod odpočtem ‚ZBÝVÁ: 3 DNY‘ — nalákej ho pod Modro-žlutý traktor! 3. fáze (<30 % HP): rozštěpí se na 5 postav u Otevřených oken — chyť jediného pravého Vladimíra, který v panice couvá!",
+        "Velkolepý 3fázový boss Mise 11! 1. fáze (100–60 % HP): točí Nekonečný bílý stůl se 3 štíty z praček, uhýbá Červenými liniemi a hází bubliny FAKE. 2. fáze (60–30 % HP): osedlá čadícího Mecha-Medvěda pod odpočtem ‚ZBÝVÁ: 3 DNY‘ — nalákej ho pod Modro-žlutý traktor! 3. fáze (<30 % HP): rozštěpí se na 5 postav u Otevřených oken — chyť jediného pravého Vladimíra, který v panice couvá!",
     },
     uk: {
       codeName: "Володимир, Володар Довгого Столу",
       parodyTitle:
         "Справжній фінальний бос Золотої мармурової зали — Нескінченний стіл, Меха-Ведмідь і 5 двійників",
       uniformSummary:
-        "Трифазний фінальний бос Місії 10! Фаза 1 (100–60% HP): крутить Нескінченним білим столом за 3 щитами-пралками, зсуває Червоні лінії та пускає бульбашки ФЕЙК. Фаза 2 (60–30% HP): осідлує димлячого Меха-Ведмедя під таймером «ЛИШИЛОСЬ: 3 ДНІ» — заманіть його під Синьо-жовтий трактор! Фаза 3 (<30% HP): ділиться на 5 фігур біля Відчинених вікон — злови єдиного справжнього Володимира, що тікає в паніці!",
+        "Трифазний фінальний бос Місії 11! Фаза 1 (100–60% HP): крутить Нескінченним білим столом за 3 щитами-пралками, зсуває Червоні лінії та пускає бульбашки ФЕЙК. Фаза 2 (60–30% HP): осідлує димлячого Меха-Ведмедя під таймером «ЛИШИЛОСЬ: 3 ДНІ» — заманіть його під Синьо-жовтий трактор! Фаза 3 (<30% HP): ділиться на 5 фігур біля Відчинених вікон — злови єдиного справжнього Володимира, що тікає в паніці!",
     },
   },
 };

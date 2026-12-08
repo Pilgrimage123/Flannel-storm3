@@ -460,6 +460,21 @@ export const APP_UI_COPY = {
       cs: "ESKALUJÍCÍ FÁZE · DLOUHÝ STŮL · MECHA-MEDVĚD · BUNKR & DVOJNÍCI",
       uk: "ЕСКАЛАЦІЯ ФАЗ · ДОВГИЙ СТІЛ · МЕХА-ВЕДМІДЬ · БУНКЕР І ДВІЙНИКИ",
     },
+    historianAlt: {
+      en: 'Body Double #8 ("Historian Vlad")',
+      cs: 'Dvojník #8 ("Historik Vlad")',
+      uk: 'Двійник #8 ("Історик Влад")',
+    },
+    historianTag1: {
+      en: "★ SUMMIT & LIVE INTERVIEW: HISTORIAN VLAD",
+      cs: "★ SUMMIT & ŽIVÝ ROZHOVOR: HISTORIK VLAD",
+      uk: "★ САМІТ І ПРЯМИЙ ЕФІР: ІСТОРИК ВЛАД",
+    },
+    historianTag2: {
+      en: "MARATHON HOTLINE · COLLAPSING TOWER · HISTORY LECTURE & CART RUSH",
+      cs: "MARATONSKÁ LINKA · PROPADAJÍCÍ VĚŽ · PŘEDNÁŠKA & NÁKUPNÍ VOZÍKY",
+      uk: "МАРАФОНСЬКА ЛІНІЯ · ВЕЖА ОБВАЛІВ · ЛЕКЦІЯ І ВІЗКИ",
+    },
   },
   deployBtn: {
     en: "DEPLOY · {code}",
@@ -761,6 +776,7 @@ export const APP_UI_COPY = {
     babayaga: { en: "★ BABA YAGA!", cs: "★ BABA JAGA!", uk: "★ БАБА ЯГА!" },
     catherine: { en: "★ CARS-BOT!", cs: "★ CARS-BOT!", uk: "★ CARS-BOT!" },
     kadyrov: { en: "★ KADYROV!", cs: "★ KADYROV!", uk: "★ КАДИРОВ!" },
+    historian_vlad: { en: "★ ON AIR!", cs: "★ ŽIVĚ!", uk: "★ В ЕФІРІ!" },
     balloonSurrender: { en: "★ SURRENDER!", cs: "★ KAPITULACE!", uk: "★ КАПІТУЛЯЦІЯ!" },
     balloon: { en: "★ TSAR-TANK!", cs: "★ CAR-TANK!", uk: "★ ЦАР-ТАНК!" },
     vladimir: { en: "★ VLADIMIR!", cs: "★ VLADIMÍR!", uk: "★ ВОЛОДИМИР!" },
@@ -857,6 +873,31 @@ export const APP_UI_COPY = {
     en: "★ GOLDEN MARBLE HALL · CAMPAIGN FINAL BOSS ★",
     cs: "★ ZLATÝ MRAMOROVÝ SÁL · FINÁLNÍ BOSS KAMPANĚ ★",
     uk: "★ ЗОЛОТА МАРМУРОВА ЗАЛА · ФІНАЛЬНИЙ БОС КАМПАНІЇ ★",
+  },
+  bossCrestHistorian: {
+    en: "★ KREMLIN MEDIA TOWER · LIVE BROADCAST ★",
+    cs: "★ KREMELSKÁ MEDIÁLNÍ VĚŽ · ŽIVÝ PŘENOS ★",
+    uk: "★ КРЕМЛІВСЬКА МЕДІАВЕЖА · ПРЯМИЙ ЕФІР ★",
+  },
+  historianHotlineTag: {
+    en: "ALLO! CALL {s}s (-40% DMG)",
+    cs: "ALLÔ! HOVOR {s}s (-40% ŠKODY)",
+    uk: "АЛЛО! ДЗВІНОК {s}с (-40% ШКОДИ)",
+  },
+  historianWhirlpoolTag: {
+    en: "WHIRLPOOL SUMMIT! +55% DMG",
+    cs: "PRAČNÍ SUMMIT! +55% ŠKODY",
+    uk: "ПРАЛЬНИЙ САМІТ! +55% ШКОДИ",
+  },
+  historianSpotlightTag: {
+    en: "ON AIR · SQUINTY SPOTLIGHT",
+    cs: "ŽIVĚ · ZMATENÝ REFLEKTOR",
+    uk: "В ЕФІРІ · ЗБЕНТЕЖЕНИЙ ПРОЖЕКТОР",
+  },
+  historianCollapsingTag: {
+    en: "FLOOR COLLAPSING!",
+    cs: "PATRO SE PROPADA!",
+    uk: "ПОВЕРХ ПРОВАЛЮЄТЬСЯ!",
   },
   bossExtraMore: {
     en: " (+{count} MORE)",

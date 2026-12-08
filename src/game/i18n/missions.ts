@@ -686,17 +686,95 @@ export const MISSION_COPY: Record<MissionId, Localized<LocalizedMissionCopy>> = 
   },
   10: {
     en: {
+      title: "TALK SHOW DIPLOMACY",
+      shortObjective: "CRASH THE SUMMIT & LIVE INTERVIEW",
+      description:
+        "Storm the Kremlin Media Tower from the top-floor Penthouse down! Intercept Macron's Marathon Hotline with a Washing Machine Decoy for WHIRLPOOL SUMMIT! or cut the line with Article 5 Ambush, survive collapsing floors through the Rurik history interview and Moscow supermarket aisles, and dodge FSO Bodyguards!",
+      objectiveLabel: "HISTORIAN VLAD",
+      targetNames: ['BODY DOUBLE #8 ("HISTORIAN VLAD")'],
+      deployBanner: "MISSION 10: KREMLIN MEDIA TOWER! CRASH THE MARATHON CALL & LIVE INTERVIEW!",
+      victoryTitle: "BROADCAST OFF THE AIR!",
+      victoryNote:
+        "Historian Vlad fled behind the curtain! Ready for Mission 11: Lord of the Long Table.",
+      threatTier: "TIER X",
+      tacticalTwist: "COLLAPSING TOWER & MARATHON CALL",
+      newlyDeployedUnits: ["FSO BODYGUARD", "MARATHON HOTLINE", "COLLAPSING FLOORS"],
+      vanguardSquads: [
+        {
+          name: "VIP PRESS ESCORT",
+          banner: "[!] VANGUARD SQUAD: FSO BODYGUARD & PRESS ESCORT!",
+        },
+        {
+          name: "ARCHIVE SECURITY DETAIL",
+          banner: "[!] VANGUARD SQUAD: IMPERIAL ARCHIVE SECURITY DETAIL!",
+        },
+      ],
+      sectorName: "KREMLIN MEDIA TOWER · PENTHOUSE",
+    },
+    cs: {
+      title: "TALKSHOW DIPLOMACIE",
+      shortObjective: "PŘEKAZ SUMMIT A ŽIVÝ ROZHOVOR",
+      description:
+        "Vtrhni do Kremelské mediální věže od nejvyššího Penthouse! Přeruš Macronovu Maratonskou linku Návnadou s pračkou pro PRAČNÍ SUMMIT! nebo přepadni Article 5, přežij propadající se patra přes přednášku o Rurikovcích i uličky moskevského supermarketu a uhýbej FSO Ochrance!",
+      objectiveLabel: "HISTORIK VLAD",
+      targetNames: ['DVOJNÍK #8 ("HISTORIK VLAD")'],
+      deployBanner: "MISE 10: KREMELSKÁ MEDIÁLNÍ VĚŽ! PŘEKAZ MARATONSKÝ HOVOR A ŽIVÝ ROZHOVOR!",
+      victoryTitle: "VYSÍLÁNÍ UKONČENO!",
+      victoryNote: "Historik Vlad uprchl za oponu! Připraven na Misi 11: Pán Dlouhého Stolu.",
+      threatTier: "STUPEŇ X",
+      tacticalTwist: "PROPADAJÍCÍ SE PATRA & MARATONSKÝ HOVOR",
+      newlyDeployedUnits: ["FSO OCHRANKA", "MARATONSKÁ LINKA", "PROPADAJÍCÍ PATRA"],
+      vanguardSquads: [
+        {
+          name: "VIP TISKOVÝ DOPROVOD",
+          banner: "[!] PŘEDVOJ: FSO OCHRANKA A TISKOVÝ DOPROVOD!",
+        },
+        {
+          name: "ARCHIVNÍ BEZPEČNOSTNÍ ESKORTA",
+          banner: "[!] PŘEDVOJ: BEZPEČNOSTNÍ ESKORTA ARCHIVU!",
+        },
+      ],
+      sectorName: "KREMELSKÁ MEDIÁLNÍ VĚŽ · PENTHOUSE",
+    },
+    uk: {
+      title: "ТОК-ШОУ ДИПЛОМАТІЯ",
+      shortObjective: "ЗІРВИ САМІТ І ПРЯМИЙ ЕФІР",
+      description:
+        "Штурмуй Кремлівську медіавежу з верхнього пентхауса! Перехопи Марафонську лінію Макрона Приманкою-пралкою для ПРАЛЬНОГО САМІТУ! або обірви дзвінок за Article 5, переживи обвали поверхів крізь історичну лекцію про Рюриковичів та московський супермаркет і стережися Охорони ФСО!",
+      objectiveLabel: "ІСТОРИК ВЛАД",
+      targetNames: ['ДВІЙНИК #8 ("ІСТОРИК ВЛАД")'],
+      deployBanner: "МІСІЯ 10: КРЕМЛІВСЬКА МЕДІАВЕЖА! ЗІРВИ МАРАФОНСЬКИЙ ДЗВІНОК І ЕФІР!",
+      victoryTitle: "ЕФІР ЗІРВАНО!",
+      victoryNote: "Історик Влад утік за завісу! Готовий до Місії 11: Володар Довгого Столу.",
+      threatTier: "РІВЕНЬ X",
+      tacticalTwist: "ОБВАЛ ПОВЕРХІВ І МАРАФОНСЬКИЙ ДЗВІНОК",
+      newlyDeployedUnits: ["ОХОРОНА ФСО", "МАРАФОНСЬКА ЛІНІЯ", "ОБВАЛ ПОВЕРХІВ"],
+      vanguardSquads: [
+        {
+          name: "VIP ПРЕС-ЕСКОРТ",
+          banner: "[!] АВАНГАРД: ОХОРОНА ФСО ТА ПРЕС-ЕСКОРТ!",
+        },
+        {
+          name: "АРХІВНА ОХОРОНА",
+          banner: "[!] АВАНГАРД: ОХОРОНА ІМПЕРСЬКОГО АРХІВУ!",
+        },
+      ],
+      sectorName: "КРЕМЛІВСЬКА МЕДІАВЕЖА · ПЕНТХАУС",
+    },
+  },
+  11: {
+    en: {
       title: "LORD OF THE LONG TABLE",
       shortObjective: "DEFEAT VLADIMIR IN THE GOLDEN HALL",
       description:
         "Breach the Kremlin's Golden Marble Hall for the true multi-phase final showdown! Orbit Vladimir's rotating Endless Table, shatter his orbiting Washing Machine shields, and laugh off shifting Red Lines & FAKE bubbles. Survive the looping Special Operation countdown and bait Mecha-Bear into the friendly Blue-Yellow Tractor for a heavy stun! Resist Open Windows and hunt down the real panicking Vladimir hiding among his decoy body doubles!",
       objectiveLabel: "VLADIMIR",
       targetNames: ["VLADIMIR, LORD OF THE LONG TABLE"],
-      deployBanner: "MISSION 10: GOLDEN MARBLE HALL! FINAL BOSS VLADIMIR, LORD OF THE LONG TABLE!",
+      deployBanner: "MISSION 11: GOLDEN MARBLE HALL! FINAL BOSS VLADIMIR, LORD OF THE LONG TABLE!",
       victoryTitle: "GRAND CAMPAIGN VICTORY!",
       victoryNote:
-        "Successful repositioning to more favorable positions! Vladimir rocketed straight through the Kremlin roof and dropped a Golden Chest containing the Red Button (No Batteries) — ALL 10 LIBERATION SECTORS ARE FREE!",
-      threatTier: "FINAL TIER X",
+        "Successful repositioning to more favorable positions! Vladimir rocketed straight through the Kremlin roof and dropped a Golden Chest containing the Red Button (No Batteries) — ALL LIBERATION SECTORS ARE FREE!",
+      threatTier: "FINAL TIER XI",
       tacticalTwist: "MULTI-PHASE GOLDEN HALL FINALE",
       newlyDeployedUnits: ["LONG TABLE", "MECHA-BEAR", "DOUBLES & WINDOWS"],
       vanguardSquads: [
@@ -718,11 +796,11 @@ export const MISSION_COPY: Record<MissionId, Localized<LocalizedMissionCopy>> = 
         "Vtrhni do Zlatého mramorového sálu v Kremlu na skutečné vícefázové finále! Obíhej Vladimírův otáčející se Nekonečný stůl, rozbíjej obíhající štíty z praček a vysměj se uhýbajícím Červeným liniím i bublinám FAKE. Přežij nekonečný odpočet Speciální operace a nalákej Mecha-Medvěda do přátelského Modro-žlutého traktoru! Odolej Otevřeným oknům a dopadni pravého panikařícího Vladimíra mezi dvojníky!",
       objectiveLabel: "VLADIMÍR",
       targetNames: ["VLADIMÍR, PÁN DLOUHÉHO STOLU"],
-      deployBanner: "MISE 10: ZLATÝ MRAMOROVÝ SÁL! FINÁLNÍ BOSS VLADIMÍR, PÁN DLOUHÉHO STOLU!",
+      deployBanner: "MISE 11: ZLATÝ MRAMOROVÝ SÁL! FINÁLNÍ BOSS VLADIMÍR, PÁN DLOUHÉHO STOLU!",
       victoryTitle: "VELKÉ VÍTĚZSTVÍ KAMPANĚ!",
       victoryNote:
-        "Úspěšný přesun na výhodnější pozice! Vladimír vyletěl raketou skrz střechu Kremlu a zanechal Zlatou truhlu s Červeným tlačítkem (bez baterek) — VŠECH 10 SEKTORŮ JE OSVOBOZENO!",
-      threatTier: "FINÁLE STUPEŇ X",
+        "Úspěšný přesun na výhodnější pozice! Vladimír vyletěl raketou skrz střechu Kremlu a zanechal Zlatou truhlu s Červeným tlačítkem (bez baterek) — VŠECHNY SEKTORY JSOU OSVOBOZENY!",
+      threatTier: "FINÁLE STUPEŇ XI",
       tacticalTwist: "VÍCEFÁZOVÉ FINÁLE ZLATÉHO SÁLU",
       newlyDeployedUnits: ["DLOUHÝ STŮL", "MECHA-MEDVĚD", "DVOJNÍCI A OKNA"],
       vanguardSquads: [
@@ -745,11 +823,11 @@ export const MISSION_COPY: Record<MissionId, Localized<LocalizedMissionCopy>> = 
       objectiveLabel: "ВОЛОДИМИР",
       targetNames: ["ВОЛОДИМИР, ВОЛОДАР ДОВГОГО СТОЛУ"],
       deployBanner:
-        "МІСІЯ 10: ЗОЛОТА МАРМУРОВА ЗАЛА! ФІНАЛЬНИЙ БОС ВОЛОДИМИР, ВОЛОДАР ДОВГОГО СТОЛУ!",
+        "МІСІЯ 11: ЗОЛОТА МАРМУРОВА ЗАЛА! ФІНАЛЬНИЙ БОС ВОЛОДИМИР, ВОЛОДАР ДОВГОГО СТОЛУ!",
       victoryTitle: "ВЕЛИКА ПЕРЕМОГА КАМПАНІЇ!",
       victoryNote:
-        "Успішний відступ на вигідніші позиції! Володимир вилетів ракетою крізь дах Кремля, лишивши Золоту скриню з Червоною кнопкою (без батарейок) — УСІ 10 СЕКТОРІВ ЗВІЛЬНЕНО!",
-      threatTier: "ФІНАЛ РІВЕНЬ X",
+        "Успішний відступ на вигідніші позиції! Володимир вилетів ракетою крізь дах Кремля, лишивши Золоту скриню з Червоною кнопкою (без батарейок) — УСІ СЕКТОРИ ЗВІЛЬНЕНО!",
+      threatTier: "ФІНАЛ РІВЕНЬ XI",
       tacticalTwist: "БАГАТОФАЗНИЙ ФІНАЛ У ЗОЛОТІЙ ЗАЛІ",
       newlyDeployedUnits: ["ДОВГИЙ СТІЛ", "МЕХА-ВЕДМІДЬ", "ДВІЙНИКИ І ВІКНА"],
       vanguardSquads: [
@@ -782,5 +860,6 @@ export const HUD_OBJECTIVE_CUE_LABELS: Record<MissionObjectiveKind, Localized> =
   catherine: { en: "CARS-BOT", cs: "CARS-BOT", uk: "CARS-BOT" },
   kadyrov: { en: "DON KADYROV", cs: "DON KADYROV", uk: "ДОН КАДИРОВ" },
   balloon_tank: { en: "TSAR-TANK", cs: "CAR-TANK", uk: "ЦАР-ТАНК" },
+  historian_vlad: { en: "HISTORIAN VLAD", cs: "HISTORIK VLAD", uk: "ІСТОРИК ВЛАД" },
   vladimir: { en: "VLADIMIR", cs: "VLADIMÍR", uk: "ВОЛОДИМИР" },
 };

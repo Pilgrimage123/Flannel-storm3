@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { getLocale, pick } from "../i18n";
 import { RALLY_FLAG_NAMES, TERRAIN_ZONE_COPY } from "../i18n/gameplay";
+import type { HistorianFloor } from "../historianBoss";
 import type { MissionTerrainPreset } from "../missions";
 import { ROSNEFT_STATION_CORNERS } from "../kadyrovBoss";
 import { RALLY_FLAG_RADIUS, type RallyFlagState } from "../rules";
@@ -104,6 +105,8 @@ export interface TerrainBlueprint {
   isTikTokSuburb: boolean;
   isParadeGround: boolean;
   isGoldenHall: boolean;
+  isMediaTower: boolean;
+  mediaTowerFloor: HistorianFloor;
   curbs: CurbStripSpec[];
   zones: TerrainZone[];
   ewRoad: RoadNode[];
@@ -186,6 +189,7 @@ export function generateTerrainBlueprint(
   const isTikTokSuburb = options?.sectorId === "tiktok_suburb";
   const isParadeGround = options?.sectorId === "parade_ground";
   const isGoldenHall = options?.sectorId === "golden_hall";
+  const isMediaTower = options?.sectorId === "media_tower";
   const curbs: CurbStripSpec[] = [];
 
   const locale = getLocale();
@@ -254,20 +258,35 @@ export function generateTerrainBlueprint(
                   radius: 960,
                 },
               ]
-            : [
-                {
-                  id: "crossroads",
-                  ...zoneCopy(
-                    "crossroads",
-                    "PAVEL'S FLANNEL CROSSROADS",
-                    "CENTRAL STEPPE MUSTER POINT",
-                  ),
-                  color: "#ffd60a",
-                  cx: center,
-                  cy: center,
-                  radius: 560,
-                },
-              ]),
+            : isMediaTower
+              ? [
+                  {
+                    id: "media_tower",
+                    ...zoneCopy(
+                      "media_tower",
+                      "KREMLIN MEDIA TOWER",
+                      "FIVE-FLOOR SUMMIT & LIVE BROADCAST DESCENT",
+                    ),
+                    color: "#38bdf8",
+                    cx: center,
+                    cy: center,
+                    radius: 960,
+                  },
+                ]
+              : [
+                  {
+                    id: "crossroads",
+                    ...zoneCopy(
+                      "crossroads",
+                      "PAVEL'S FLANNEL CROSSROADS",
+                      "CENTRAL STEPPE MUSTER POINT",
+                    ),
+                    color: "#ffd60a",
+                    cx: center,
+                    cy: center,
+                    radius: 560,
+                  },
+                ]),
     ...(isBirchForest
       ? [
           {
@@ -913,6 +932,8 @@ export function generateTerrainBlueprint(
     isTikTokSuburb,
     isParadeGround,
     isGoldenHall,
+    isMediaTower,
+    mediaTowerFloor: 5,
     curbs,
     zones,
     ewRoad,
@@ -1828,8 +1849,118 @@ export function renderStaticTerrainArt(
     }
   }
 
+  // Kremlin Media Tower 5-Floor Collapsing Skyscraper Arena (Mission 10)
+  if (bp.isMediaTower) {
+    const towerHalfW = 720;
+    const towerHalfH = 540;
+    const left = cx - towerHalfW;
+    const top = cy - towerHalfH;
+    const floor = bp.mediaTowerFloor;
+    const tile = 90;
+
+    if (floor === 5) {
+      // Floor 5: Penthouse Diplomatic Suite (navy skyline, velvet drapes, Elysee phone booth)
+      gfx.fillStyle(0x0f172a, 0.94);
+      gfx.fillRect(left - 24, top - 24, towerHalfW * 2 + 48, towerHalfH * 2 + 48);
+      for (let tx = left; tx < cx + towerHalfW; tx += tile) {
+        for (let ty = top; ty < cy + towerHalfH; ty += tile) {
+          const alt = ((Math.floor((tx - left) / tile) + Math.floor((ty - top) / tile)) & 1) === 0;
+          gfx.fillStyle(alt ? 0x1e293b : 0x263549, 0.95);
+          gfx.fillRect(tx, ty, tile, tile);
+        }
+      }
+      gfx.fillStyle(0x7f1d1d, 0.85);
+      gfx.fillRect(cx - 120, top + 30, 240, towerHalfH * 2 - 60);
+      gfx.lineStyle(4, 0xfacc15, 0.85);
+      gfx.strokeRect(left, top, towerHalfW * 2, towerHalfH * 2);
+      // North Élysée Phone Booth landmark
+      gfx.fillStyle(0x1d4ed8, 0.95);
+      gfx.fillRect(cx - 34, top + 28, 68, 56);
+      gfx.lineStyle(3, 0xfacc15, 0.95);
+      gfx.strokeRect(cx - 34, top + 28, 68, 56);
+    } else if (floor === 4) {
+      // Floor 4: Imperial Map & Archive Room (sepia parchment map inlays, archival cabinets)
+      gfx.fillStyle(0x271c12, 0.95);
+      gfx.fillRect(left - 24, top - 24, towerHalfW * 2 + 48, towerHalfH * 2 + 48);
+      for (let tx = left; tx < cx + towerHalfW; tx += tile) {
+        for (let ty = top; ty < cy + towerHalfH; ty += tile) {
+          const alt = ((Math.floor((tx - left) / tile) + Math.floor((ty - top) / tile)) & 1) === 0;
+          gfx.fillStyle(alt ? 0x452f1c : 0x573b23, 0.94);
+          gfx.fillRect(tx, ty, tile, tile);
+        }
+      }
+      gfx.fillStyle(0xd6be8a, 0.28);
+      gfx.fillCircle(cx, cy, 240);
+      gfx.lineStyle(3, 0x92400e, 0.7);
+      gfx.strokeCircle(cx, cy, 240);
+      gfx.lineStyle(4, 0xd97706, 0.85);
+      gfx.strokeRect(left, top, towerHalfW * 2, towerHalfH * 2);
+    } else if (floor === 3) {
+      // Floor 3: Moscow Broadcast Studio (golden-hour parquet, ON AIR red tally border, dolly tracks)
+      gfx.fillStyle(0x18181b, 0.96);
+      gfx.fillRect(left - 24, top - 24, towerHalfW * 2 + 48, towerHalfH * 2 + 48);
+      for (let tx = left; tx < cx + towerHalfW; tx += tile) {
+        for (let ty = top; ty < cy + towerHalfH; ty += tile) {
+          const alt = ((Math.floor((tx - left) / tile) + Math.floor((ty - top) / tile)) & 1) === 0;
+          gfx.fillStyle(alt ? 0x3b2416 : 0x4a2e1b, 0.94);
+          gfx.fillRect(tx, ty, tile, tile);
+        }
+      }
+      gfx.lineStyle(5, 0x94a3b8, 0.72);
+      gfx.lineBetween(left + 90, cy - 170, cx + towerHalfW - 90, cy - 170);
+      gfx.lineBetween(left + 90, cy + 170, cx + towerHalfW - 90, cy + 170);
+      gfx.fillStyle(0x9a3412, 0.78);
+      gfx.fillEllipse(cx, cy, 340, 200);
+      gfx.lineStyle(6, 0xef4444, 0.92);
+      gfx.strokeRect(left, top, towerHalfW * 2, towerHalfH * 2);
+    } else if (floor === 2) {
+      // Floor 2: Moscow Supermarket Atrium (bright checkered grocery tiles, aisle runners)
+      gfx.fillStyle(0x1e293b, 0.94);
+      gfx.fillRect(left - 24, top - 24, towerHalfW * 2 + 48, towerHalfH * 2 + 48);
+      for (let tx = left; tx < cx + towerHalfW; tx += tile) {
+        for (let ty = top; ty < cy + towerHalfH; ty += tile) {
+          const alt = ((Math.floor((tx - left) / tile) + Math.floor((ty - top) / tile)) & 1) === 0;
+          gfx.fillStyle(alt ? 0xe2e8f0 : 0xcbd5e1, 0.88);
+          gfx.fillRect(tx, ty, tile, tile);
+        }
+      }
+      gfx.fillStyle(0x16a34a, 0.78);
+      gfx.fillRect(cx - 420, cy - 230, 260, 42);
+      gfx.fillRect(cx + 160, cy - 230, 260, 42);
+      gfx.fillStyle(0xf59e0b, 0.78);
+      gfx.fillRect(cx - 420, cy + 190, 260, 42);
+      gfx.fillRect(cx + 160, cy + 190, 260, 42);
+      gfx.lineStyle(5, 0x22c55e, 0.88);
+      gfx.strokeRect(left, top, towerHalfW * 2, towerHalfH * 2);
+    } else {
+      // Floor 1: Propaganda Lobby & Teleprompter Vault (cracked marble, sparking racks, smashed payphone)
+      gfx.fillStyle(0x090d16, 0.96);
+      gfx.fillRect(left - 24, top - 24, towerHalfW * 2 + 48, towerHalfH * 2 + 48);
+      for (let tx = left; tx < cx + towerHalfW; tx += tile) {
+        for (let ty = top; ty < cy + towerHalfH; ty += tile) {
+          const alt = ((Math.floor((tx - left) / tile) + Math.floor((ty - top) / tile)) & 1) === 0;
+          gfx.fillStyle(alt ? 0x1e293b : 0x334155, 0.92);
+          gfx.fillRect(tx, ty, tile, tile);
+        }
+      }
+      gfx.lineStyle(3, 0x38bdf8, 0.45);
+      gfx.strokeCircle(cx, cy, 220);
+      gfx.lineStyle(2, 0xf43f5e, 0.55);
+      gfx.lineBetween(left + 40, top + 40, cx + towerHalfW - 40, cy + towerHalfH - 40);
+      gfx.lineBetween(cx + towerHalfW - 40, top + 40, left + 40, cy + towerHalfH - 40);
+      gfx.lineStyle(6, 0x38bdf8, 0.85);
+      gfx.strokeRect(left, top, towerHalfW * 2, towerHalfH * 2);
+    }
+  }
+
   // Central Crossroads cobbled muster circle & pixel directional signpost
-  if (!bp.isRussianCity && !bp.isTikTokSuburb && !bp.isParadeGround && !bp.isGoldenHall) {
+  if (
+    !bp.isRussianCity &&
+    !bp.isTikTokSuburb &&
+    !bp.isParadeGround &&
+    !bp.isGoldenHall &&
+    !bp.isMediaTower
+  ) {
     gfx.fillStyle(0x6e5d3e, 0.26);
     gfx.fillCircle(cx, cy, 170);
     gfx.lineStyle(3, 0x8c7853, 0.32);
@@ -1846,7 +1977,11 @@ export function renderStaticTerrainArt(
 
   // 2. Organic Multi-Lobed Rasputitsa Mud Bogs (dark glossy bog clusters with water sheen & reed tufts)
   for (const mud of bp.mudHazards) {
-    if (bp.isGoldenHall && Math.abs(mud.x - cx) < 900 && Math.abs(mud.y - cy) < 700) {
+    if (
+      (bp.isGoldenHall || bp.isMediaTower) &&
+      Math.abs(mud.x - cx) < 900 &&
+      Math.abs(mud.y - cy) < 700
+    ) {
       continue;
     }
     // Outer damp earth halo (3 overlapping lobes so it looks natural, never a single bullseye oval!)

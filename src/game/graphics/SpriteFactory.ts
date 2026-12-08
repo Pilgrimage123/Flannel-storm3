@@ -1210,6 +1210,8 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerEnemy("kadyrov_cybertruck", true);
   registerEnemy("balloon_tank", true);
   registerEnemy("balloon_tank_surrender", false);
+  registerEnemy("bodyguard", true);
+  registerEnemy("historian_vlad", true);
   registerEnemy("vladimir", true);
   registerEnemy("vladimir_bear", true);
   registerEnemy("vladimir_bunker", true);
@@ -1274,6 +1276,7 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerCanvas(tex, "flannel_shirt", buildFlannelShirtTexture());
   registerCanvas(tex, "pickle_jar", buildPickleJarTexture());
   registerCanvas(tex, "tractor_keys", buildTractorKeysTexture());
+  registerCanvas(tex, "elysee_hotline", buildElyseeHotlineTexture());
   registerCanvas(tex, "piggy_bank", buildPiggyBankTexture());
   registerCanvas(tex, "bonk_squad", buildBonkSquadTexture());
   registerCanvas(tex, "klid_megaphone", buildKlidMegaphoneTexture());
@@ -1545,6 +1548,34 @@ function buildTractorKeysTexture(): HTMLCanvasElement {
 }
 
 /**
+ * Élysée Hotline Pickup (`elysee_hotline`, 44x44)
+ * Golden-and-tricolor rotary phone handset.
+ */
+function buildElyseeHotlineTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(44, 44);
+  const pen = new PixelPen(ctx, 2);
+
+  pen.ellipse(11, 14, 9, 6, "rgba(56, 189, 248, 0.24)", null);
+  // Tricolor ribbon base
+  pen.rect(5, 14, 4, 5, "#2563eb");
+  pen.rect(9, 14, 4, 5, "#f8fafc");
+  pen.rect(13, 14, 4, 5, "#dc2626");
+  // Golden rotary phone body + dial
+  pen.rect(5, 9, 12, 6, INK);
+  pen.rect(6, 10, 10, 4, "#f59e0b");
+  pen.rect(9, 10, 4, 4, "#fef3c7");
+  // Classic golden handset on top
+  pen.rect(3, 4, 16, 4, INK);
+  pen.rect(4, 5, 14, 2, "#facc15");
+  pen.rect(3, 6, 4, 3, INK);
+  pen.rect(15, 6, 4, 3, INK);
+  pen.rect(4, 6, 2, 2, "#fde047");
+  pen.rect(16, 6, 2, 2, "#fde047");
+
+  return c;
+}
+
+/**
  * Golden Crowdfund Piggy Bank Jackpot Pickup (`piggy_bank`, 48x48)
  */
 function buildPiggyBankTexture(): HTMLCanvasElement {
@@ -1780,6 +1811,7 @@ export type FactoryItemSpriteKey =
   | "flannel_shirt"
   | "pickle_jar"
   | "tractor_keys"
+  | "elysee_hotline"
   | "piggy_bank"
   | "bonk_squad"
   | "klid_megaphone";
@@ -1878,6 +1910,8 @@ export function buildFactoryItemSpriteCanvas(key: FactoryItemSpriteKey): HTMLCan
       return buildPickleJarTexture();
     case "tractor_keys":
       return buildTractorKeysTexture();
+    case "elysee_hotline":
+      return buildElyseeHotlineTexture();
     case "piggy_bank":
       return buildPiggyBankTexture();
     case "bonk_squad":

@@ -44,14 +44,15 @@ describe("progressive campaign unlocks", () => {
     expect(getUpgradeUnlockRequirement("logistics")).toEqual({ missionId: 8, elite: true });
     expect(getUpgradeUnlockRequirement("vera")).toEqual({ missionId: 9, elite: false });
     expect(getUpgradeUnlockRequirement("lasereyes")).toEqual({ missionId: 9, elite: true });
-    expect(getUpgradeUnlockRequirement("sunflower")).toEqual({ missionId: 10, elite: false });
+    expect(getUpgradeUnlockRequirement("sunflower")).toEqual({ missionId: 11, elite: false });
 
     expect(getPickupUnlockRequirement("flannel_shirt")).toEqual({ missionId: 1, elite: false });
     expect(getPickupUnlockRequirement("pickle_jar")).toEqual({ missionId: 3, elite: false });
     expect(getPickupUnlockRequirement("tractor_keys")).toEqual({ missionId: 5, elite: false });
+    expect(getPickupUnlockRequirement("elysee_hotline")).toEqual({ missionId: 10, elite: false });
     expect(getPickupUnlockRequirement("bonk_squad")).toEqual({ missionId: 3, elite: true });
     expect(getPickupUnlockRequirement("piggy_bank")).toEqual({ missionId: 6, elite: true });
-    expect(getPickupUnlockRequirement("klid_megaphone")).toEqual({ missionId: 10, elite: true });
+    expect(getPickupUnlockRequirement("klid_megaphone")).toEqual({ missionId: 11, elite: true });
 
     const afterM1Normal = computeUnlockedUpgrades([1]);
     expect(afterM1Normal.has("drone")).toBe(true);
@@ -60,12 +61,12 @@ describe("progressive campaign unlocks", () => {
     const afterM1Elite = computeUnlockedUpgrades([1], [1]);
     expect(afterM1Elite.has("optics")).toBe(true);
 
-    const allNormal = computeUnlockedUpgrades([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const allNormal = computeUnlockedUpgrades([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(allNormal.size).toBe(16);
 
     const allNormalAndElite = computeUnlockedUpgrades(
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     );
     expect(allNormalAndElite.size).toBe(22);
 
@@ -74,8 +75,8 @@ describe("progressive campaign unlocks", () => {
     expect(m1Pickups.has("flannel_shirt")).toBe(true);
     expect(m1Pickups.has("bonk_squad")).toBe(false);
 
-    const allPickups = computeUnlockedPickups([1, 3, 5], [3, 6, 10]);
-    expect(allPickups.size).toBe(6);
+    const allPickups = computeUnlockedPickups([1, 3, 5, 10], [3, 6, 11]);
+    expect(allPickups.size).toBe(7);
   });
 
   it("enforces the M4 Plot-Twist Spoiler Guard on first-time M4 victory and keeps M4 Elite as an encore", () => {
@@ -129,8 +130,14 @@ describe("progressive campaign unlocks", () => {
 
     const m10 = computeFirstClearUnlocks(10, [1, 2, 3, 4, 5, 6, 7, 8, 9], true, "en");
     expect(m10.isFirstClear).toBe(true);
-    expect(m10.unlockedNextMissionId).toBeNull();
-    expect(m10.hostiles).toEqual([]);
+    expect(m10.unlockedNextMissionId).toBe(11);
+    expect(m10.pickups.map((p) => p.id)).toEqual(["elysee_hotline"]);
+    expect(m10.hostiles).toEqual(["LONG TABLE", "MECHA-BEAR", "DOUBLES & WINDOWS"]);
+
+    const m11 = computeFirstClearUnlocks(11, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], true, "en");
+    expect(m11.isFirstClear).toBe(true);
+    expect(m11.unlockedNextMissionId).toBeNull();
+    expect(m11.hostiles).toEqual([]);
   });
 
   it("grows Endless Patrol regular hostiles monotonically and reaches all 16 by M8", () => {

@@ -65,6 +65,7 @@ import {
   ARENA_PICKUP_MAGNET_RADIUS,
   BONK_SQUAD_COUNT,
   BONK_SQUAD_DURATION_SEC,
+  ELYSEE_HOTLINE_DURATION_SEC,
   computeBrineSlickSlowMul,
   computeFlannelShirtEffect,
   computeTractorSweepCorridor,
@@ -174,6 +175,11 @@ import {
   getAllPickupIdsSet,
   getAllUpgradeIdsSet,
 } from "./unlocks";
+import {
+  getHistorianTrophyItem,
+  HISTORIAN_FLOOR_COLLAPSE_SEC,
+  type HistorianAttackKind,
+} from "./historianBoss";
 import { getVladimirChestItem } from "./vladimirBoss";
 
 const WORLD = 3600;
@@ -302,6 +308,8 @@ export class GameScene extends Phaser.Scene {
   beerRage = 0;
   brainRotT = 0;
   selfieFlashT = 0;
+  elyseeHotlineActiveT = 0;
+  historianFloorCollapseT = 0;
   private hitstopT = 0;
   private hitstopCd = 0;
   private stridePhase = 0;
@@ -497,6 +505,9 @@ export class GameScene extends Phaser.Scene {
     this.comboTimer = 0;
     this.beerRage = 0;
     this.brainRotT = 0;
+    this.selfieFlashT = 0;
+    this.elyseeHotlineActiveT = 0;
+    this.historianFloorCollapseT = 0;
     this.selfieFlashT = 0;
     this.hitstopT = 0;
     this.hitstopCd = 0;
@@ -874,6 +885,11 @@ export class GameScene extends Phaser.Scene {
         recycle: (s) => this.recycle(s),
         spawnGem: (x, y, val, keg) => this.lootSystem.spawnGem(x, y, val, keg),
         onFinaleVictory: () => this.triggerVictory(),
+        onMediaTowerFloorCollapse: (floor) => {
+          this.terrainBlueprint.mediaTowerFloor = floor;
+          renderStaticTerrainArt(this.terrainGfx, this.waterGfx, this.terrainBlueprint);
+          this.historianFloorCollapseT = HISTORIAN_FLOOR_COLLAPSE_SEC;
+        },
         onKilled: (x, y, kind) => {
           this.kills += 1;
           this.combo += 1;
@@ -945,6 +961,7 @@ export class GameScene extends Phaser.Scene {
                 kind === "catherine" ||
                 kind === "kadyrov" ||
                 kind === "balloon_tank" ||
+                kind === "historian_vlad" ||
                 kind === "vladimir";
               this.fxSystem.floater(
                 entry.flag.x,
@@ -1445,6 +1462,8 @@ export class GameScene extends Phaser.Scene {
 
     if (this.brainRotT > 0) {
       this.brainRotT = Math.max(0, this.brainRotT - dt);
+      this.elyseeHotlineActiveT = Math.max(0, this.elyseeHotlineActiveT - dt);
+      this.historianFloorCollapseT = Math.max(0, this.historianFloorCollapseT - dt);
     }
     if (this.selfieFlashT > 0) {
       this.selfieFlashT = Math.max(0, this.selfieFlashT - dt);
@@ -1859,6 +1878,38 @@ export class GameScene extends Phaser.Scene {
         return ok;
       },
       getBalloonTankState: () => this.enemySystem.getBalloonTankState(),
+      spawnHistorianVlad: () => {
+        this.timeSurvived = Math.max(this.timeSurvived, 180);
+        this.enemySystem.historianSpawned = true;
+        this.enemySystem.spawnHistorianVlad(true);
+        this.pushStats();
+      },
+      setHistorianHpRatio: (ratio: number) => {
+        const ok = this.enemySystem.setHistorianHpRatio(ratio);
+        this.pushStats();
+        return ok;
+      },
+      triggerHistorianAttack: (kind: HistorianAttackKind) => {
+        const ok = this.enemySystem.triggerHistorianAttack(kind);
+        this.pushStats();
+        return ok;
+      },
+      triggerHistorianWhirlpool: () => {
+        const ok = this.enemySystem.triggerHistorianWhirlpool();
+        this.pushStats();
+        return ok;
+      },
+      triggerHistorianCallDrop: () => {
+        const ok = this.enemySystem.triggerHistorianCallDrop();
+        this.pushStats();
+        return ok;
+      },
+      getHistorianState: () => this.enemySystem.getHistorianState(),
+      spawnBodyguard: () => {
+        const s = this.enemySystem.birth("bodyguard", this.player.x + 240, this.player.y);
+        this.pushStats();
+        return Boolean(s);
+      },
       spawnVladimir: () => {
         this.timeSurvived = Math.max(this.timeSurvived, 180);
         this.enemySystem.vladimirSpawned = true;
@@ -2770,17 +2821,19 @@ export class GameScene extends Phaser.Scene {
           ? pick(SCENE_COPY.pickleDropFloater, loc)
           : kind === "tractor_keys"
             ? pick(SCENE_COPY.tractorKeysDropFloater, loc)
-            : kind === "piggy_bank"
-              ? pick(SCENE_COPY.piggyDropFloater, loc)
-              : kind === "bonk_squad"
-                ? pick(SCENE_COPY.bonkDropFloater, loc)
-                : pick(SCENE_COPY.klidDropFloater, loc);
+            : kind === "elysee_hotline"
+              ? pick(SCENE_COPY.elyseeHotlineDropFloater, loc)
+              : kind === "piggy_bank"
+                ? pick(SCENE_COPY.piggyDropFloater, loc)
+                : kind === "bonk_squad"
+                  ? pick(SCENE_COPY.bonkDropFloater, loc)
+                  : pick(SCENE_COPY.klidDropFloater, loc);
     const color =
       kind === "flannel_shirt"
         ? "#00f5d4"
         : kind === "pickle_jar"
           ? "#2dd4bf"
-          : kind === "tractor_keys"
+          : kind === "tractor_keys" || kind === "elysee_hotline"
             ? "#38bdf8"
             : "#ffd60a";
     this.fxSystem.sparks(sx, sy, 12, [0x00f5d4, 0xffd60a, 0x38bdf8], 55, 175);
@@ -2920,6 +2973,19 @@ export class GameScene extends Phaser.Scene {
         this.player.x,
         this.player.y,
         pick(SCENE_COPY.tractorKeysPickupBanner, loc),
+        "#38bdf8",
+      );
+      return;
+    }
+
+    if (kind === "elysee_hotline") {
+      this.elyseeHotlineActiveT = ELYSEE_HOTLINE_DURATION_SEC;
+      this.enemySystem.applyElyseeHotlinePickup();
+      this.fxSystem.sparks(x, y, 16, [0x2563eb, 0xf8fafc, 0xdc2626], 75, 210);
+      this.fxSystem.banner(
+        this.player.x,
+        this.player.y,
+        pick(SCENE_COPY.elyseeHotlinePickupBanner, loc),
         "#38bdf8",
       );
       return;
@@ -4121,6 +4187,7 @@ export class GameScene extends Phaser.Scene {
       computeSunflowerDiplomacyBonus(this.sunflowerTempoT > 0, this.lootSystem.ranks.sunflower)
         .moveSpeedMul *
       computeSandalsMoveSpeedMul(this.lootSystem.ranks.sandals) *
+      this.enemySystem.getHistorianPlayerSlowMul() *
       (1 + Math.min(0.32, this.combo * 0.0038));
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
@@ -4929,9 +4996,11 @@ export class GameScene extends Phaser.Scene {
                           ? td.balloonTankSurrendering
                             ? "WHITE FLAG"
                             : "TSAR-TANK"
-                          : tk === "vladimir"
-                            ? "VLADIMÍR"
-                            : "S400";
+                          : tk === "historian_vlad"
+                            ? "VLAD #8"
+                            : tk === "vladimir"
+                              ? "VLADIMÍR"
+                              : "S400";
         const label = `${prefix} ${targetDistM}m`;
         if (this.lastTargetLabel !== label) {
           this.lastTargetLabel = label;
@@ -5637,12 +5706,17 @@ export class GameScene extends Phaser.Scene {
       missionProgress: mission.targetCount,
       missionTarget: mission.targetCount,
       goldenChestItem:
-        this.missionId === 10 || this.enemySystem.vladimirChestCollected
+        mission.objectiveKind === "vladimir" || this.enemySystem.vladimirChestCollected
           ? (() => {
               const chest = getVladimirChestItem();
               return { name: chest.name, effect: chest.effect };
             })()
-          : undefined,
+          : mission.objectiveKind === "historian_vlad"
+            ? (() => {
+                const trophy = getHistorianTrophyItem();
+                return { name: trophy.name, effect: trophy.effect };
+              })()
+            : undefined,
     });
     this.physics.pause();
     this.scene.pause();
@@ -5717,6 +5791,11 @@ export class GameScene extends Phaser.Scene {
       sunflowerSeedsNeed: SUNFLOWER_SEEDS_PER_SHIELD,
       cyberTractorActive: this.enemySystem.isCyberTractorActive(),
       vladimirOpenWindows: this.enemySystem.getActiveVladimirWindowCount(),
+      historianFloor: this.terrainBlueprint.isMediaTower
+        ? this.terrainBlueprint.mediaTowerFloor
+        : undefined,
+      historianFloorCollapseT: Math.max(0, this.historianFloorCollapseT),
+      elyseeHotlineActiveT: Math.max(0, this.elyseeHotlineActiveT),
       ghostPhase: this.ghostPhase,
       ghostCooldown: Math.max(0, this.ghostCooldown),
       ghostMaxCooldown:
@@ -5820,6 +5899,13 @@ declare global {
       triggerBalloonTankAttack: (kind: BalloonTankAttackKind) => boolean;
       hitBalloonTank: (isAmbushOrStealth?: boolean) => boolean;
       getBalloonTankState: () => ReturnType<EnemySystem["getBalloonTankState"]>;
+      spawnHistorianVlad: () => void;
+      setHistorianHpRatio: (ratio: number) => boolean;
+      triggerHistorianAttack: (kind: HistorianAttackKind) => boolean;
+      triggerHistorianWhirlpool: () => boolean;
+      triggerHistorianCallDrop: () => boolean;
+      getHistorianState: () => ReturnType<EnemySystem["getHistorianState"]>;
+      spawnBodyguard: () => boolean;
       spawnVladimir: () => void;
       setVladimirHpRatio: (ratio: number) => boolean;
       triggerVladimirTractor: (alignToBoss?: boolean) => boolean;

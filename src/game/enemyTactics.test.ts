@@ -40,9 +40,9 @@ describe("Crowd Attack Token Pool", () => {
   });
 });
 
-describe("6 Tactical Enemy Roles across all 17 Regular Hostiles", () => {
+describe("6 Tactical Enemy Roles across all 18 Regular Hostiles", () => {
   it("assigns every single regular hostile (including matryoshka_mini) to one of the 6 tactical roles", () => {
-    expect(ALL_REGULAR_HOSTILES).toHaveLength(16);
+    expect(ALL_REGULAR_HOSTILES).toHaveLength(17);
     const seenRoles = new Set<string>();
     for (const kind of [...ALL_REGULAR_HOSTILES, "matryoshka_mini" as const]) {
       const role = getEnemyTacticalRole(kind);

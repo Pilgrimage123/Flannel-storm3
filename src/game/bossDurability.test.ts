@@ -17,6 +17,7 @@ describe("bossDurability", () => {
     expect(isMissionBossKind("general", false)).toBe(false);
     expect(isMissionBossKind("general", true)).toBe(true);
     expect(isMissionBossKind("volokov", false)).toBe(true);
+    expect(isMissionBossKind("historian_vlad", false)).toBe(true);
     expect(isMissionBossKind("conscript", false)).toBe(false);
   });
 
@@ -65,6 +66,7 @@ describe("bossDurability", () => {
   it("clamps incoming damage at phase gates so stages cannot be skipped", () => {
     const thresholds = getBossPhaseThresholds("catherine");
     expect(thresholds).toEqual([0.66, 0.33]);
+    expect(getBossPhaseThresholds("historian_vlad")).toEqual([0.8, 0.6, 0.4, 0.2]);
 
     const res = clampDamageToPhaseGate({
       currentHp: 7000,

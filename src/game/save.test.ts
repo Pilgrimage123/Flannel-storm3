@@ -30,9 +30,9 @@ describe("save system", () => {
     }
   });
 
-  it("returns default v3 save data with M1 unlocked when localStorage is empty", () => {
+  it("returns default v4 save data with M1 unlocked when localStorage is empty", () => {
     const save = loadSave();
-    expect(save.version).toBe(3);
+    expect(save.version).toBe(4);
     expect(save.unlockedMission).toBe(1);
     expect(save.bestTime).toBe(0);
     expect(save.totalKills).toBe(0);
@@ -44,7 +44,7 @@ describe("save system", () => {
 
   it("persists and reloads save data accurately", () => {
     const customSave: SaveData = {
-      version: 3,
+      version: 4,
       bestTime: 245.5,
       totalKills: 890,
       bestLevel: 14,
@@ -230,7 +230,7 @@ describe("save system", () => {
     localStorage.setItem(
       "flannel-storm-v1",
       JSON.stringify({
-        version: 3,
+        version: 4,
         bestTime: 10,
         totalKills: 10,
         bestLevel: 2,
@@ -238,12 +238,12 @@ describe("save system", () => {
         muted: false,
         shake: true,
         unlockedMission: 99,
-        completedMissions: [1, -4, "bad", 2, 2, 7, 9, 10, 99],
+        completedMissions: [1, -4, "bad", 2, 2, 7, 9, 11, 99],
       }),
     );
     const loaded = loadSave();
-    expect(loaded.unlockedMission).toBe(10);
-    expect(loaded.completedMissions).toEqual([1, 2, 7, 9, 10]);
+    expect(loaded.unlockedMission).toBe(11);
+    expect(loaded.completedMissions).toEqual([1, 2, 7, 9, 11]);
     expect(loaded.eliteCompletedMissions).toEqual([]);
   });
 
@@ -295,13 +295,13 @@ describe("save system", () => {
       }),
     );
     const migratedV2 = loadSave();
-    expect(migratedV2.version).toBe(3);
-    // Old v2 M4 (Volokov) -> v3 M5, old v2 M8 (Kadyrov) -> v3 M9, old v2 M9 (Balloon Tank) -> v3 M4
+    expect(migratedV2.version).toBe(4);
+    // Old v2 M4 (Volokov) -> v4 M5, old v2 M8 (Kadyrov) -> v4 M9, old v2 M9 (Balloon Tank) -> v4 M4
     expect(migratedV2.completedMissions).toEqual([1, 4, 5, 9]);
     expect(migratedV2.unlockedMission).toBe(10);
 
     const persistedV2 = JSON.parse(localStorage.getItem("flannel-storm-v1")!) as SaveData;
-    expect(persistedV2.version).toBe(3);
+    expect(persistedV2.version).toBe(4);
     expect(persistedV2.completedMissions).toEqual([1, 4, 5, 9]);
 
     // Pre-M4 v2 save (only M1..M3 cleared) keeps Act II hidden upon v3 upgrade
@@ -317,7 +317,7 @@ describe("save system", () => {
     expect(actOneOnly.unlockedMission).toBe(4);
   });
 
-  it("migrates version 1 saves through v2 to version 3 accurately", () => {
+  it("migrates version 1 saves through v2 and v3 to version 4 accurately", () => {
     localStorage.setItem(
       "flannel-storm-v1",
       JSON.stringify({
@@ -335,7 +335,7 @@ describe("save system", () => {
       }),
     );
     const migrated = loadSave();
-    expect(migrated.version).toBe(3);
+    expect(migrated.version).toBe(4);
     expect(migrated.bestTime).toBe(312);
     expect(migrated.totalKills).toBe(640);
     expect(migrated.muted).toBe(true);
@@ -345,8 +345,29 @@ describe("save system", () => {
     expect(migrated.unlockedMission).toBe(7);
 
     const persisted = JSON.parse(localStorage.getItem("flannel-storm-v1")!) as SaveData;
-    expect(persisted.version).toBe(3);
+    expect(persisted.version).toBe(4);
     expect(persisted.completedMissions).toEqual([1, 3, 6]);
+  });
+
+  it("migrates version 3 saves to version 4 and remaps M10 (Vladimir) to M11", () => {
+    localStorage.setItem(
+      "flannel-storm-v1",
+      JSON.stringify({
+        version: 3,
+        unlockedMission: 10,
+        completedMissions: [1, 4, 9, 10],
+        eliteCompletedMissions: [10],
+      }),
+    );
+    const migrated = loadSave();
+    expect(migrated.version).toBe(4);
+    expect(migrated.completedMissions).toEqual([1, 4, 9, 11]);
+    expect(migrated.eliteCompletedMissions).toEqual([11]);
+    expect(migrated.unlockedMission).toBe(11);
+
+    const persisted = JSON.parse(localStorage.getItem("flannel-storm-v1")!) as SaveData;
+    expect(persisted.version).toBe(4);
+    expect(persisted.completedMissions).toEqual([1, 4, 9, 11]);
 
     localStorage.setItem(
       "flannel-storm-v1",

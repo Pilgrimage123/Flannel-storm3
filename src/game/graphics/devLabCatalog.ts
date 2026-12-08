@@ -1,3 +1,4 @@
+import { HISTORIAN_DISPLAY_HEIGHT } from "../historianBoss";
 import { BABA_HUT_DISPLAY_HEIGHT, BABA_MORTAR_DISPLAY_HEIGHT } from "../babaYagaBoss";
 import {
   BALLOON_TANK_DISPLAY_HEIGHT,
@@ -634,6 +635,28 @@ const ENEMY_SHEET_SPECS: readonly EnemyDimensionSpec[] = [
     extraTags: ["m4", "putin", "double", "white-flag", "surrender", "deflated"],
   },
   {
+    key: "bodyguard",
+    nameOverride: "FSO Bodyguard (M10 VIP Muscle)",
+    subGroup: "Wave Invader",
+    width: 64,
+    height: 74,
+    worldHeight: 102,
+    specKind: "bodyguard",
+    hasDamaged: true,
+    extraTags: ["m10", "bodyguard", "fso", "vip", "briefcase"],
+  },
+  {
+    key: "historian_vlad",
+    nameOverride: 'Body Double #8 ("Historian Vlad", M10 Boss)',
+    subGroup: "Boss & Named Target",
+    width: 144,
+    height: 148,
+    worldHeight: HISTORIAN_DISPLAY_HEIGHT,
+    specKind: "historian_vlad",
+    hasDamaged: true,
+    extraTags: ["m10", "boss", "historian_vlad", "macron", "tucker", "862"],
+  },
+  {
     key: "vladimir",
     nameOverride: "Vladimír, Pán Dlouhého Stolu (Fáze 1 · Trůn)",
     subGroup: "Boss & Named Target",
@@ -955,6 +978,27 @@ function makeItemEntries(): DevLabSpriteEntry[] {
       textureKeys: ["tractor_keys"],
       tags: ["item", "pickup", "tractor", "ally", "armor"],
       source: { kind: "factory", key: "tractor_keys" },
+    },
+    {
+      id: "item-elysee-hotline",
+      name: "Elysee Hotline",
+      category: "item",
+      subGroup: "Pickup & Cache",
+      code: "PICKUP · HOTLINE",
+      description:
+        "Golden tricolor rotary phone that stalls a Boss/Elite until Ambush drops the call.",
+      width: 44,
+      height: 44,
+      logicalWidth: 22,
+      logicalHeight: 22,
+      supportsPoses: false,
+      supportsFrames: false,
+      supportsFacing: false,
+      supportsDamaged: false,
+      animFps: 0,
+      textureKeys: ["elysee_hotline"],
+      tags: ["item", "pickup", "elysee", "hotline", "macron", "m10"],
+      source: { kind: "factory", key: "elysee_hotline" },
     },
     {
       id: "item-piggy-bank",

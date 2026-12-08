@@ -25,7 +25,8 @@ export const MISSION_ARSENAL_UNLOCKS: Record<MissionId, readonly (WeaponId | Pas
   7: ["cz75"],
   8: ["viktor"],
   9: ["vera"],
-  10: ["sunflower"],
+  10: [],
+  11: ["sunflower"],
 };
 
 export const MISSION_ELITE_ARSENAL_UNLOCKS: Record<MissionId, readonly (WeaponId | PassiveId)[]> = {
@@ -39,6 +40,7 @@ export const MISSION_ELITE_ARSENAL_UNLOCKS: Record<MissionId, readonly (WeaponId
   8: ["logistics"],
   9: ["lasereyes"],
   10: [],
+  11: [],
 };
 
 export const MISSION_PICKUP_UNLOCKS: Record<MissionId, readonly ArenaPickupKind[]> = {
@@ -51,7 +53,8 @@ export const MISSION_PICKUP_UNLOCKS: Record<MissionId, readonly ArenaPickupKind[
   7: [],
   8: [],
   9: [],
-  10: [],
+  10: ["elysee_hotline"],
+  11: [],
 };
 
 export const MISSION_ELITE_PICKUP_UNLOCKS: Record<MissionId, readonly ArenaPickupKind[]> = {
@@ -64,7 +67,8 @@ export const MISSION_ELITE_PICKUP_UNLOCKS: Record<MissionId, readonly ArenaPicku
   7: [],
   8: [],
   9: [],
-  10: ["klid_megaphone"],
+  10: [],
+  11: ["klid_megaphone"],
 };
 
 export interface ArsenalUnlockEntry {

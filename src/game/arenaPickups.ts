@@ -1,7 +1,7 @@
 import type { Kind } from "./types";
 import { ARTICLE5_MAX_STACKS } from "./upgradeBalance";
 
-export type TacticalPickupKind = "flannel_shirt" | "pickle_jar" | "tractor_keys";
+export type TacticalPickupKind = "flannel_shirt" | "pickle_jar" | "tractor_keys" | "elysee_hotline";
 export type JackpotPickupKind = "piggy_bank" | "bonk_squad" | "klid_megaphone";
 export type ArenaPickupKind = TacticalPickupKind | JackpotPickupKind;
 
@@ -9,6 +9,7 @@ export const TACTICAL_PICKUP_KINDS: readonly TacticalPickupKind[] = [
   "flannel_shirt",
   "pickle_jar",
   "tractor_keys",
+  "elysee_hotline",
 ] as const;
 
 export const JACKPOT_PICKUP_KINDS: readonly JackpotPickupKind[] = [
@@ -25,6 +26,7 @@ export const ARENA_PICKUP_KINDS: readonly ArenaPickupKind[] = [
 export const FLANNEL_SHIRT_DISPLAY_H = 38;
 export const PICKLE_JAR_DISPLAY_H = 34;
 export const TRACTOR_KEYS_DISPLAY_H = 36;
+export const ELYSEE_HOTLINE_DISPLAY_H = 38;
 export const PIGGY_BANK_DISPLAY_H = 44;
 export const BONK_SQUAD_DISPLAY_H = 44;
 export const KLID_MEGAPHONE_DISPLAY_H = 44;
@@ -119,6 +121,11 @@ export const TRACTOR_SWEEP_BOSS_TUG_SEC = 3.0;
 export const TRACTOR_SWEEP_BOSS_TUG_SLOW_MUL = 0.65;
 export const TRACTOR_SWEEP_DOG_TAG_INTERVAL_SEC = 0.26;
 
+export const ELYSEE_HOTLINE_DURATION_SEC = 5.5;
+export const ELYSEE_HOTLINE_SLOW_MUL = 0.45;
+export const ELYSEE_HOTLINE_AMBUSHCUT_STUN_SEC = 2.6;
+export const ELYSEE_HOTLINE_AMBUSHCUT_DMG_MUL = 1.5;
+
 export interface BrineSlickSpec {
   x: number;
   y: number;
@@ -146,6 +153,8 @@ export function getArenaPickupDisplayHeight(kind: ArenaPickupKind): number {
       return PICKLE_JAR_DISPLAY_H;
     case "tractor_keys":
       return TRACTOR_KEYS_DISPLAY_H;
+    case "elysee_hotline":
+      return ELYSEE_HOTLINE_DISPLAY_H;
     case "piggy_bank":
       return PIGGY_BANK_DISPLAY_H;
     case "bonk_squad":

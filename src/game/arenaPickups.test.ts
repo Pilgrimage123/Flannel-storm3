@@ -5,6 +5,7 @@ import {
   computeBrineSlickSlowMul,
   computeFlannelShirtEffect,
   computeTractorSweepCorridor,
+  ELYSEE_HOTLINE_DISPLAY_H,
   FLANNEL_BOOST_DECOY_RADIUS_MUL,
   FLANNEL_SHIRT_DISPLAY_H,
   getArenaPickupDisplayHeight,
@@ -28,6 +29,7 @@ describe("arenaPickups", () => {
     expect(getArenaPickupDisplayHeight("flannel_shirt")).toBe(FLANNEL_SHIRT_DISPLAY_H);
     expect(getArenaPickupDisplayHeight("pickle_jar")).toBe(PICKLE_JAR_DISPLAY_H);
     expect(getArenaPickupDisplayHeight("tractor_keys")).toBe(TRACTOR_KEYS_DISPLAY_H);
+    expect(getArenaPickupDisplayHeight("elysee_hotline")).toBe(ELYSEE_HOTLINE_DISPLAY_H);
     expect(getArenaPickupDisplayHeight("piggy_bank")).toBe(PIGGY_BANK_DISPLAY_H);
     expect(getArenaPickupDisplayHeight("bonk_squad")).toBe(BONK_SQUAD_DISPLAY_H);
     expect(getArenaPickupDisplayHeight("klid_megaphone")).toBe(KLID_MEGAPHONE_DISPLAY_H);
@@ -79,7 +81,7 @@ describe("arenaPickups", () => {
         activeCount: ARENA_PICKUP_MAX_ACTIVE,
         rng: () => 0.5,
       }),
-    ).toBe("pickle_jar");
+    ).toBe("tractor_keys");
   });
 
   it("computes Freshly Pressed Flannel effects for loud and stealth collection", () => {

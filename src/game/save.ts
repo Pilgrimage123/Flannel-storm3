@@ -17,7 +17,7 @@ import {
 const KEY = "flannel-storm-v1";
 
 const empty = (): SaveData => ({
-  version: 3,
+  version: 4,
   bestTime: 0,
   totalKills: 0,
   bestLevel: 0,
@@ -68,6 +68,19 @@ const V2_TO_V3_MISSION_MAP: Record<number, number> = {
   9: 4,
 };
 
+const V3_TO_V4_MISSION_MAP: Record<number, number> = {
+  1: 1,
+  2: 2,
+  3: 3,
+  4: 4,
+  5: 5,
+  6: 6,
+  7: 7,
+  8: 8,
+  9: 9,
+  10: 11,
+};
+
 export function migrateV1CompletedMissions(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
   const validIds = new Set<number>(MISSIONS.map((m) => m.id));
@@ -98,22 +111,53 @@ export function migrateV2CompletedMissions(raw: unknown): number[] {
   return Array.from(out).sort((a, b) => a - b);
 }
 
+export function migrateV3CompletedMissions(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  const validIds = new Set<number>(MISSIONS.map((m) => m.id));
+  const out = new Set<number>();
+  for (const item of raw) {
+    if (typeof item === "number" && Number.isInteger(item)) {
+      const mapped = V3_TO_V4_MISSION_MAP[item];
+      if (mapped !== undefined && validIds.has(mapped)) {
+        out.add(mapped);
+      }
+    }
+  }
+  return Array.from(out).sort((a, b) => a - b);
+}
+
 export function loadSave(): SaveData {
   if (typeof localStorage === "undefined") return empty();
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return empty();
     const parsed = JSON.parse(raw) as Partial<Omit<SaveData, "version">> & { version?: number };
-    if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3) return empty();
-    const completedMissions =
-      parsed.version === 1
-        ? migrateV2CompletedMissions(migrateV1CompletedMissions(parsed.completedMissions))
-        : parsed.version === 2
-          ? migrateV2CompletedMissions(parsed.completedMissions)
-          : sanitizeCompletedMissions(parsed.completedMissions);
+    if (
+      parsed.version !== 1 &&
+      parsed.version !== 2 &&
+      parsed.version !== 3 &&
+      parsed.version !== 4
+    )
+      return empty();
+    const migrateMissions = (rawList: unknown): number[] => {
+      if (parsed.version === 1) {
+        return migrateV3CompletedMissions(
+          migrateV2CompletedMissions(migrateV1CompletedMissions(rawList)),
+        );
+      }
+      if (parsed.version === 2) {
+        return migrateV3CompletedMissions(migrateV2CompletedMissions(rawList));
+      }
+      if (parsed.version === 3) {
+        return migrateV3CompletedMissions(rawList);
+      }
+      return sanitizeCompletedMissions(rawList);
+    };
+    const completedMissions = migrateMissions(parsed.completedMissions);
+    const eliteCompletedMissions = migrateMissions(parsed.eliteCompletedMissions);
     const unlockedMission = computeUnlockedMission(completedMissions);
     const data: SaveData = {
-      version: 3,
+      version: 4,
       bestTime: sanitizeNum(parsed.bestTime, 0),
       totalKills: sanitizeNum(parsed.totalKills, 0),
       bestLevel: sanitizeNum(parsed.bestLevel, 0),
@@ -125,10 +169,10 @@ export function loadSave(): SaveData {
       locale: sanitizeLocale(parsed.locale),
       unlockedMission,
       completedMissions,
-      eliteCompletedMissions: sanitizeCompletedMissions(parsed.eliteCompletedMissions),
+      eliteCompletedMissions,
       vanity: sanitizeVanityProfile(parsed.vanity),
     };
-    if (parsed.version === 1 || parsed.version === 2) {
+    if (parsed.version === 1 || parsed.version === 2 || parsed.version === 3) {
       writeSave(data);
     }
     return data;

@@ -50,6 +50,7 @@ import {
 import { APP_UI_COPY, META_DESCRIPTION } from "@/game/i18n/ui";
 import { getCatherinePhaseLabel } from "@/game/catherineBoss";
 import { getKadyrovPhaseLabel } from "@/game/kadyrovBoss";
+import { getHistorianTrophyItem } from "@/game/historianBoss";
 import { getVladimirChestItem, getVladimirPhaseLabel } from "@/game/vladimirBoss";
 import {
   ACT_ONE_MISSION_COUNT,
@@ -739,6 +740,7 @@ function Menu({
   const catherinePreview = useMemo(() => buildEnemyPreviewDataUrl("catherine"), []);
   const kadyrovPreview = useMemo(() => buildEnemyPreviewDataUrl("kadyrov"), []);
   const balloonTankPreview = useMemo(() => buildEnemyPreviewDataUrl("balloon_tank"), []);
+  const historianPreview = useMemo(() => buildEnemyPreviewDataUrl("historian_vlad"), []);
   const vladimirPreview = useMemo(() => buildEnemyPreviewDataUrl("vladimir"), []);
 
   return (
@@ -952,6 +954,23 @@ function Menu({
                 <div className="mission-boss-tags">
                   <span>{pick(APP_UI_COPY.spotlights.balloonTag1, locale)}</span>
                   <span>{pick(APP_UI_COPY.spotlights.balloonTag2, locale)}</span>
+                </div>
+              </div>
+            ) : activeMission.objectiveKind === "historian_vlad" ? (
+              <div
+                className="mission-boss-spotlight vladimir-spotlight"
+                data-testid="historian-spotlight"
+              >
+                {historianPreview ? (
+                  <img
+                    src={historianPreview}
+                    alt={pick(APP_UI_COPY.spotlights.historianAlt, locale)}
+                    className="mission-boss-thumb"
+                  />
+                ) : null}
+                <div className="mission-boss-tags">
+                  <span>{pick(APP_UI_COPY.spotlights.historianTag1, locale)}</span>
+                  <span>{pick(APP_UI_COPY.spotlights.historianTag2, locale)}</span>
                 </div>
               </div>
             ) : activeMission.objectiveKind === "vladimir" ? (
@@ -1225,6 +1244,8 @@ const ACT_TWO_INTEL_KINDS = new Set<string>([
   "matryoshka_mini",
   "catherine",
   "kadyrov",
+  "bodyguard",
+  "historian_vlad",
   "vladimir",
 ]);
 
@@ -1759,9 +1780,11 @@ function PlayChrome({
                                   ? stats.activeBoss.balloonTankSurrendering
                                     ? pick(APP_UI_COPY.hudBossActive.balloonSurrender, locale)
                                     : pick(APP_UI_COPY.hudBossActive.balloon, locale)
-                                  : stats.activeBoss.kind === "vladimir"
-                                    ? pick(APP_UI_COPY.hudBossActive.vladimir, locale)
-                                    : pick(APP_UI_COPY.hudBossActive.default, locale)}
+                                  : stats.activeBoss.kind === "historian_vlad"
+                                    ? pick(APP_UI_COPY.hudBossActive.historian_vlad, locale)
+                                    : stats.activeBoss.kind === "vladimir"
+                                      ? pick(APP_UI_COPY.hudBossActive.vladimir, locale)
+                                      : pick(APP_UI_COPY.hudBossActive.default, locale)}
                   </>
                 ) : stats?.nextBoss !== null && stats?.nextBoss !== undefined ? (
                   <>
@@ -2080,6 +2103,10 @@ function PlayChrome({
                 {stats.activeBoss.balloonTankCrest ??
                   "*** OMEGA SUPER-WEAPON · 999,999 HP (CLAIMED) ***"}
               </div>
+            ) : stats.activeBoss.kind === "historian_vlad" ? (
+              <div className="vladimir-ornate-crest" aria-hidden="true">
+                {pick(APP_UI_COPY.bossCrestHistorian, locale)}
+              </div>
             ) : stats.activeBoss.kind === "vladimir" ? (
               <div className="vladimir-ornate-crest" aria-hidden="true">
                 {pick(APP_UI_COPY.bossCrestVladimir, locale)}
@@ -2130,6 +2157,12 @@ function PlayChrome({
                     alt="Supreme Tsar-Tank MK-9000 (Putin Body Double #7)"
                     className="boss-bar-avatar balloon-tank-avatar"
                   />
+                ) : stats.activeBoss.kind === "historian_vlad" ? (
+                  <img
+                    src={buildEnemyPreviewDataUrl("historian_vlad")}
+                    alt='Body Double #8 ("Historian Vlad")'
+                    className="boss-bar-avatar"
+                  />
                 ) : stats.activeBoss.kind === "vladimir" ? (
                   <img
                     src={buildEnemyPreviewDataUrl(
@@ -2174,35 +2207,37 @@ function PlayChrome({
                   width: `${Math.max(0, Math.min(100, (stats.activeBoss.hp / Math.max(1, stats.activeBoss.maxHp)) * 100))}%`,
                   background: stats.activeBoss.staggered
                     ? "linear-gradient(90deg, #00f5d4, #38bdf8)"
-                    : stats.activeBoss.kind === "vladimir"
-                      ? stats.activeBoss.vladimirPhase === 3
-                        ? "linear-gradient(90deg, #0ea5e9, #38bdf8, #ffd60a)"
-                        : stats.activeBoss.vladimirPhase === 2
-                          ? "linear-gradient(90deg, #b91c1c, #ff5400, #ffd60a)"
-                          : "linear-gradient(90deg, #a16207, #eab308, #fef08a)"
-                      : stats.activeBoss.kind === "balloon_tank"
-                        ? stats.activeBoss.balloonTankStage === "inflated"
-                          ? "linear-gradient(90deg, #991b1b, #ff2e42, #ffd60a)"
-                          : "linear-gradient(90deg, #0284c7, #38bdf8, #bae6fd)"
-                        : stats.activeBoss.kind === "babayaga"
-                          ? stats.activeBoss.babaStage === "hut_mech"
-                            ? "linear-gradient(90deg, #ff5400, #facc15)"
-                            : "linear-gradient(90deg, #16a34a, #4ade80)"
-                          : stats.activeBoss.kind === "catherine"
-                            ? stats.activeBoss.catherinePhase === "phase3"
-                              ? "linear-gradient(90deg, #b91c1c, #ff4500, #ffd60a)"
-                              : stats.activeBoss.catherinePhase === "phase2"
-                                ? "linear-gradient(90deg, #991b1b, #e11d48, #f59e0b)"
-                                : "linear-gradient(90deg, #7f1d1d, #dc2626, #ffd60a)"
-                            : stats.activeBoss.kind === "kadyrov"
-                              ? stats.activeBoss.kadyrovHologramActive
-                                ? "linear-gradient(90deg, #15803d, #22c55e, #86efac)"
-                                : stats.activeBoss.kadyrovPhase === "phase3"
-                                  ? "linear-gradient(90deg, #b45309, #f59e0b, #fde047)"
-                                  : stats.activeBoss.kadyrovPhase === "phase2"
-                                    ? "linear-gradient(90deg, #475569, #94a3b8, #e2e8f0)"
-                                    : "linear-gradient(90deg, #991b1b, #f43f5e, #ffd60a)"
-                              : undefined,
+                    : stats.activeBoss.kind === "historian_vlad"
+                      ? "linear-gradient(90deg, #2563eb, #38bdf8, #facc15)"
+                      : stats.activeBoss.kind === "vladimir"
+                        ? stats.activeBoss.vladimirPhase === 3
+                          ? "linear-gradient(90deg, #0ea5e9, #38bdf8, #ffd60a)"
+                          : stats.activeBoss.vladimirPhase === 2
+                            ? "linear-gradient(90deg, #b91c1c, #ff5400, #ffd60a)"
+                            : "linear-gradient(90deg, #a16207, #eab308, #fef08a)"
+                        : stats.activeBoss.kind === "balloon_tank"
+                          ? stats.activeBoss.balloonTankStage === "inflated"
+                            ? "linear-gradient(90deg, #991b1b, #ff2e42, #ffd60a)"
+                            : "linear-gradient(90deg, #0284c7, #38bdf8, #bae6fd)"
+                          : stats.activeBoss.kind === "babayaga"
+                            ? stats.activeBoss.babaStage === "hut_mech"
+                              ? "linear-gradient(90deg, #ff5400, #facc15)"
+                              : "linear-gradient(90deg, #16a34a, #4ade80)"
+                            : stats.activeBoss.kind === "catherine"
+                              ? stats.activeBoss.catherinePhase === "phase3"
+                                ? "linear-gradient(90deg, #b91c1c, #ff4500, #ffd60a)"
+                                : stats.activeBoss.catherinePhase === "phase2"
+                                  ? "linear-gradient(90deg, #991b1b, #e11d48, #f59e0b)"
+                                  : "linear-gradient(90deg, #7f1d1d, #dc2626, #ffd60a)"
+                              : stats.activeBoss.kind === "kadyrov"
+                                ? stats.activeBoss.kadyrovHologramActive
+                                  ? "linear-gradient(90deg, #15803d, #22c55e, #86efac)"
+                                  : stats.activeBoss.kadyrovPhase === "phase3"
+                                    ? "linear-gradient(90deg, #b45309, #f59e0b, #fde047)"
+                                    : stats.activeBoss.kadyrovPhase === "phase2"
+                                      ? "linear-gradient(90deg, #475569, #94a3b8, #e2e8f0)"
+                                      : "linear-gradient(90deg, #991b1b, #f43f5e, #ffd60a)"
+                                : undefined,
                 }}
               />
               {stats.activeBoss.kind === "catherine" ? (
@@ -2215,6 +2250,13 @@ function PlayChrome({
                   <i className="boss-phase-tick" style={{ left: "30%" }} />
                   <i className="boss-phase-tick" style={{ left: "65%" }} />
                 </>
+              ) : stats.activeBoss.kind === "historian_vlad" ? (
+                <>
+                  <i className="boss-phase-tick" style={{ left: "20%" }} />
+                  <i className="boss-phase-tick" style={{ left: "40%" }} />
+                  <i className="boss-phase-tick" style={{ left: "60%" }} />
+                  <i className="boss-phase-tick" style={{ left: "80%" }} />
+                </>
               ) : stats.activeBoss.kind === "vladimir" ? (
                 <>
                   <i className="boss-phase-tick" style={{ left: "30%" }} />
@@ -2222,7 +2264,31 @@ function PlayChrome({
                 </>
               ) : null}
             </div>
-            {stats.activeBoss.kind === "vladimir" ? (
+            {stats.activeBoss.kind === "historian_vlad" ? (
+              <div className="catherine-phase-row" data-testid="historian-phase-row">
+                <span className="catherine-phase-label">
+                  {stats.activeBoss.historianFloorLabel ??
+                    `FLOOR ${stats.activeBoss.historianFloor ?? 5}/5`}
+                </span>
+                <span className="catherine-status-tags">
+                  {stats.activeBoss.historianCollapsing ? (
+                    <em className="tag-stun">{pick(APP_UI_COPY.historianCollapsingTag, locale)}</em>
+                  ) : null}
+                  {stats.activeBoss.historianWhirlpoolActive ? (
+                    <em className="tag-stun">{pick(APP_UI_COPY.historianWhirlpoolTag, locale)}</em>
+                  ) : stats.activeBoss.historianHotlineActive ? (
+                    <em className="tag-tractor">
+                      {interpolate(pick(APP_UI_COPY.historianHotlineTag, locale), {
+                        s: stats.activeBoss.historianCallDurationSec ?? 0,
+                      })}
+                    </em>
+                  ) : null}
+                  {stats.activeBoss.historianSpotlightActive ? (
+                    <em className="tag-gears">{pick(APP_UI_COPY.historianSpotlightTag, locale)}</em>
+                  ) : null}
+                </span>
+              </div>
+            ) : stats.activeBoss.kind === "vladimir" ? (
               <div className="catherine-phase-row" data-testid="vladimir-phase-row">
                 <span className="catherine-phase-label">
                   {stats.activeBoss.vladimirPhaseLabel ??
@@ -2509,7 +2575,11 @@ function PlayChrome({
       {over && (!ceremonyOpen || !vanityResult)
         ? (() => {
             const overMission = getMissionDef(over.missionId, locale);
-            const localizedChest = over.goldenChestItem ? getVladimirChestItem(locale) : null;
+            const localizedChest = over.goldenChestItem
+              ? overMission.objectiveKind === "historian_vlad"
+                ? getHistorianTrophyItem(locale)
+                : getVladimirChestItem(locale)
+              : null;
             if (fakeEndingPhase === "fake_victory") {
               return (
                 <div className="overlay-center">

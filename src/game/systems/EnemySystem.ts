@@ -49,6 +49,7 @@ import {
   canSpawnBabaYaga,
   canSpawnBalloonTank,
   canSpawnCatherine,
+  canSpawnHistorianVlad,
   canSpawnKadyrov,
   canSpawnPrigozhin,
   canSpawnPutinMech,
@@ -86,6 +87,29 @@ import {
   TRACTOR_SWEEP_BOSS_TUG_SLOW_MUL,
   TRACTOR_SWEEP_INFANTRY_DMG,
 } from "../arenaPickups";
+import {
+  computeHistorianMaxHp,
+  getHistorianBossTitle,
+  getHistorianDefeatBanner,
+  getHistorianFloor,
+  getHistorianFloorCollapseBanner,
+  getHistorianFloorLabel,
+  getHistorianIncomingDamageMul,
+  getHistorianMoveSpeed,
+  HISTORIAN_BATTERY_REFUND,
+  HISTORIAN_CALL_DROPPED_STUN_SEC,
+  HISTORIAN_DISPLAY_HEIGHT,
+  HISTORIAN_HOTLINE_DURATION_SEC,
+  HISTORIAN_HOTLINE_REDIAL_SEC,
+  HISTORIAN_SPOTLIGHT_RADIUS,
+  HISTORIAN_SPOTLIGHT_SLOW_MUL,
+  HISTORIAN_TIMELINE_YEARS,
+  HISTORIAN_WHIRLPOOL_STUN_SEC,
+  selectHistorianAttack,
+  type HistorianAttackKind,
+  type HistorianFloor,
+} from "../historianBoss";
+import { HISTORIAN_COPY } from "../i18n/bossesExtended";
 import {
   advanceRedLineBluff,
   computeLongTableSweepHit,
@@ -512,6 +536,7 @@ export interface EnemyContext {
   spawnGem(x: number, y: number, value: number, keg?: boolean): void;
   onKilled(x: number, y: number, kind: Kind): void;
   onFinaleVictory?(): void;
+  onMediaTowerFloorCollapse?(floor: HistorianFloor): void;
   getGhostContrailSlowMul?(x: number, y: number): number;
   getBrineSlickSlowMul?(x: number, y: number): number;
   isEliteMode?(): boolean;
@@ -544,6 +569,8 @@ const KIND_TEX: Record<Kind, string> = {
   catherine: "catherine",
   kadyrov: "kadyrov",
   balloon_tank: "balloon_tank",
+  bodyguard: "bodyguard",
+  historian_vlad: "historian_vlad",
   vladimir: "vladimir",
 };
 
@@ -588,6 +615,7 @@ export class EnemySystem {
   catherineSpawned = false;
   kadyrovSpawned = false;
   balloonTankSpawned = false;
+  historianSpawned = false;
   vladimirSpawned = false;
   private prigozhinSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private mechSprite: Phaser.Physics.Arcade.Sprite | null = null;
@@ -596,6 +624,7 @@ export class EnemySystem {
   private catherineSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private kadyrovSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private balloonTankSprite: Phaser.Physics.Arcade.Sprite | null = null;
+  private historianSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private vladimirSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private balloonTankHypeTriggered = 0;
   private currentBossSprite: Phaser.Physics.Arcade.Sprite | null = null;
@@ -813,6 +842,7 @@ export class EnemySystem {
     this.catherineSpawned = false;
     this.kadyrovSpawned = false;
     this.balloonTankSpawned = false;
+    this.historianSpawned = false;
     this.vladimirSpawned = false;
     this.prigozhinSprite = null;
     this.mechSprite = null;
@@ -821,6 +851,7 @@ export class EnemySystem {
     this.catherineSprite = null;
     this.kadyrovSprite = null;
     this.balloonTankSprite = null;
+    this.historianSprite = null;
     this.vladimirSprite = null;
     this.balloonTankHypeTriggered = 0;
     this.currentBossSprite = null;
@@ -1020,6 +1051,35 @@ export class EnemySystem {
 
   getActiveBoss(): BossInfo | null {
     const loc = getLocale();
+    if (this.historianSprite?.active) {
+      const e = this.ed(this.historianSprite);
+      const floor = e.historianFloor ?? getHistorianFloor(e.hp / Math.max(1, e.max));
+      const staggered = (e.historianStaggerT ?? 0) > 0;
+      const whirlpoolActive = (e.historianWhirlpoolT ?? 0) > 0;
+      const hotlineActive = Boolean(e.historianHotlineActive);
+      return {
+        name: getHistorianBossTitle({
+          floor,
+          staggered,
+          whirlpoolStagger: whirlpoolActive,
+          hotlineActive,
+          locale: loc,
+        }),
+        kind: "historian_vlad",
+        hp: Math.max(0, Math.round(e.hp)),
+        maxHp: Math.max(1, Math.round(e.max)),
+        isFinale: false,
+        staggered,
+        staggerLabel: e.historianStaggerLabel,
+        historianFloor: floor,
+        historianFloorLabel: getHistorianFloorLabel(floor, loc),
+        historianHotlineActive: hotlineActive,
+        historianCallDurationSec: Math.round(e.historianCallTimer ?? 0),
+        historianWhirlpoolActive: whirlpoolActive,
+        historianSpotlightActive: (e.historianSpotlightT ?? 0) > 0,
+        historianCollapsing: (e.historianCollapseT ?? 0) > 0,
+      };
+    }
     if (this.vladimirSprite?.active) {
       const e = this.ed(this.vladimirSprite);
       const phase: VladimirPhase = e.vladimirPhase ?? getVladimirPhase(e.hp, e.max);
@@ -1412,7 +1472,8 @@ export class EnemySystem {
     else if (e.kind === "babayaga") stageOrPhase = e.babaStage ?? "mortar";
     else if (e.kind === "kadyrov") {
       stageOrPhase = e.kadyrovCybertruckActive ? "cybertruck" : (e.kadyrovPhase ?? 1);
-    } else if (e.kind === "vladimir") stageOrPhase = e.vladimirPhase ?? 1;
+    } else if (e.kind === "historian_vlad") stageOrPhase = e.historianFloor ?? 5;
+    else if (e.kind === "vladimir") stageOrPhase = e.vladimirPhase ?? 1;
     return {
       kind: e.kind,
       stageOrPhase,
@@ -3171,6 +3232,7 @@ export class EnemySystem {
     counteredKadyrov: boolean;
     clearedFallout: number;
     puncturedBalloonTank: boolean;
+    counteredHistorian: boolean;
     counteredVladimir: boolean;
   } {
     // 1. M1 Target Generals & Field Generals ("PARADE DISGRACE!" + 2.5s Command Aura suppression)
@@ -3197,6 +3259,11 @@ export class EnemySystem {
       } else if (e.kind === "turtle" && dist <= blastRadius + 75) {
         e.turtleArmorCrackedT = TURTLE_AMBUSH_CRACK_SEC;
         this.ctx.floater(s.x, s.y - 38, pick(ENEMY_COPY.barnArmorCracked, getLocale()), "#00f5d4");
+      } else if (e.kind === "bodyguard" && dist <= blastRadius + 85) {
+        e.bodyguardChargeWindup = 0;
+        e.bodyguardChargeLeft = 0;
+        e.roleStunT = Math.max(e.roleStunT ?? 0, 2.2);
+        this.ctx.floater(s.x, s.y - 46, "VIP DOWN!", "#38bdf8");
       }
     }
     for (let i = this.redTapeZones.length - 1; i >= 0; i--) {
@@ -3493,6 +3560,15 @@ export class EnemySystem {
       }
     }
 
+    let counteredHistorian = false;
+    if (this.historianSprite?.active) {
+      const hs = this.historianSprite;
+      const dist = Math.hypot(hs.x - blastX, hs.y - blastY);
+      if (dist <= blastRadius + 220) {
+        counteredHistorian = this.triggerHistorianCallDrop();
+      }
+    }
+
     let counteredVladimir = false;
     if (this.vladimirSprite?.active) {
       const vs = this.vladimirSprite;
@@ -3556,6 +3632,7 @@ export class EnemySystem {
       staggeredMech,
       clearedFallout,
       puncturedBalloonTank,
+      counteredHistorian,
       counteredVladimir,
     };
   }
@@ -6694,6 +6771,355 @@ export class EnemySystem {
     };
   }
 
+  spawnHistorianVlad(force = false): Phaser.Physics.Arcade.Sprite | null {
+    if (!force && !this.endlessMode && !canSpawnHistorianVlad(this.ctx.getMissionId())) {
+      return null;
+    }
+    if (this.historianSprite?.active) return this.historianSprite;
+    const angle = Math.random() * Math.PI * 2;
+    const pt = computeSafeBossSpawnPoint(
+      this.ctx.player.x,
+      this.ctx.player.y,
+      360,
+      angle,
+      3600,
+      200,
+      300,
+    );
+    const s = this.birth("historian_vlad", pt.x, pt.y);
+    if (!s) return null;
+    const e = this.ed(s);
+    e.missionTarget = true;
+    e.historianFloor = 5;
+    e.historianAttackCd = 1.6;
+    e.historianActiveAttack = null;
+    e.historianWindup = 0;
+    e.historianWindupMax = 0;
+    e.historianAttackIndex = 0;
+    e.historianLastAttack = null;
+    e.historianHotlineActive = true;
+    e.historianHotlineCd = HISTORIAN_HOTLINE_DURATION_SEC;
+    e.historianCallTimer = 0;
+    e.historianWhirlpoolT = 0;
+    e.historianCollapseT = 0;
+    e.historianStaggerT = 0;
+    e.historianSpotlightT = 0;
+    e.historianSpotlightAng = 0;
+    e.historianQuoteIdx = 0;
+    e.historianQuoteCd = 5.5;
+    this.historianSprite = s;
+    this.historianSpawned = true;
+    this.ctx.banner?.(pick(HISTORIAN_COPY.floorLabels[5], getLocale()), "#38bdf8");
+    synth.hotlineRing();
+    return s;
+  }
+
+  setHistorianHpRatio(ratio: number): boolean {
+    if (!this.historianSprite?.active) return false;
+    const s = this.historianSprite;
+    const e = this.ed(s);
+    const clamped = Math.max(0.01, Math.min(1, ratio));
+    const targetHp = Math.max(1, Math.round(e.max * clamped));
+    const prevFloor = e.historianFloor ?? 5;
+    e.hp = targetHp;
+    const nextFloor = getHistorianFloor(e.hp / Math.max(1, e.max));
+    if (nextFloor < prevFloor) {
+      this.triggerHistorianFloorCollapse(s, e, nextFloor as 4 | 3 | 2 | 1);
+    }
+    return true;
+  }
+
+  private triggerHistorianFloorCollapse(
+    s: Phaser.Physics.Arcade.Sprite,
+    e: EData,
+    nextFloor: 4 | 3 | 2 | 1,
+  ) {
+    e.historianFloor = nextFloor;
+    e.historianCollapseT = 1.0;
+    e.historianActiveAttack = null;
+    e.historianWindup = 0;
+    e.historianSpotlightT = 0;
+    e.phaseGateInvulnT = Math.max(e.phaseGateInvulnT ?? 0, 1.0);
+    this.ctx.clearHostileBulletsInRadius?.(s.x, s.y, 1200);
+    this.ctx.onMediaTowerFloorCollapse?.(nextFloor);
+    this.ctx.shakeCam(360, 0.022);
+    synth.floorCollapse();
+    this.ctx.banner?.(getHistorianFloorCollapseBanner(nextFloor, getLocale()), "#facc15");
+    this.ctx.spawnGem(s.x - 56, s.y + 42, 18, true);
+    this.ctx.spawnGem(s.x + 56, s.y + 42, 20, false);
+    if (nextFloor === 3 || nextFloor === 2) {
+      const tq = pick(HISTORIAN_COPY.tuckerQuotes, getLocale());
+      this.ctx.comic?.(s.x + 70, s.y - 90, tq[nextFloor === 3 ? 0 : 2] ?? tq[0]!, "#facc15");
+    }
+    if (nextFloor === 4 || nextFloor === 1) {
+      e.historianHotlineActive = true;
+      e.historianHotlineCd = HISTORIAN_HOTLINE_DURATION_SEC;
+      synth.hotlineRing();
+    }
+  }
+
+  triggerHistorianWhirlpool(): boolean {
+    if (!this.historianSprite?.active) return false;
+    const s = this.historianSprite;
+    const e = this.ed(s);
+    e.historianHotlineActive = false;
+    e.historianHotlineCd = HISTORIAN_HOTLINE_REDIAL_SEC;
+    e.historianWhirlpoolT = HISTORIAN_WHIRLPOOL_STUN_SEC;
+    e.historianStaggerT = HISTORIAN_WHIRLPOOL_STUN_SEC;
+    e.historianStaggerLabel = "WHIRLPOOL SUMMIT!";
+    e.historianActiveAttack = null;
+    e.historianWindup = 0;
+    synth.hotlineHangup();
+    this.ctx.onBossCounterplayRefund?.(s.x, s.y, HISTORIAN_BATTERY_REFUND);
+    this.ctx.banner?.(pick(HISTORIAN_COPY.whirlpoolBanner, getLocale()), "#00f5d4");
+    this.ctx.floater(s.x, s.y - 96, "WHIRLPOOL SUMMIT!", "#00f5d4");
+    return true;
+  }
+
+  triggerHistorianCallDrop(): boolean {
+    if (!this.historianSprite?.active) return false;
+    const s = this.historianSprite;
+    const e = this.ed(s);
+    e.historianHotlineActive = false;
+    e.historianHotlineCd = HISTORIAN_HOTLINE_REDIAL_SEC;
+    e.historianSpotlightT = 0;
+    e.historianWhirlpoolT = 0;
+    e.historianStaggerT = HISTORIAN_CALL_DROPPED_STUN_SEC;
+    e.historianStaggerLabel = "CALL DROPPED!";
+    e.historianActiveAttack = null;
+    e.historianWindup = 0;
+    synth.hotlineHangup();
+    this.ctx.onBossCounterplayRefund?.(s.x, s.y, HISTORIAN_BATTERY_REFUND);
+    this.ctx.banner?.(pick(HISTORIAN_COPY.callDroppedBanner, getLocale()), "#38bdf8");
+    this.ctx.floater(s.x, s.y - 96, "CALL DROPPED!", "#38bdf8");
+    return true;
+  }
+
+  triggerHistorianAttack(kind: HistorianAttackKind): boolean {
+    if (!this.historianSprite?.active) return false;
+    const s = this.historianSprite;
+    const e = this.ed(s);
+    this.executeHistorianAttack(s, e, kind, this.ctx.player.x, this.ctx.player.y);
+    return true;
+  }
+
+  getHistorianState(): {
+    active: boolean;
+    hp: number;
+    maxHp: number;
+    floor: HistorianFloor | null;
+    hotlineActive: boolean;
+    callDurationSec: number;
+    staggered: boolean;
+    whirlpoolActive: boolean;
+    spotlightActive: boolean;
+    collapsing: boolean;
+    x: number;
+    y: number;
+  } {
+    if (!this.historianSprite?.active) {
+      return {
+        active: false,
+        hp: 0,
+        maxHp: 0,
+        floor: null,
+        hotlineActive: false,
+        callDurationSec: 0,
+        staggered: false,
+        whirlpoolActive: false,
+        spotlightActive: false,
+        collapsing: false,
+        x: 0,
+        y: 0,
+      };
+    }
+    const s = this.historianSprite;
+    const e = this.ed(s);
+    return {
+      active: true,
+      hp: Math.max(0, Math.round(e.hp)),
+      maxHp: Math.max(1, Math.round(e.max)),
+      floor: e.historianFloor ?? getHistorianFloor(e.hp / Math.max(1, e.max)),
+      hotlineActive: Boolean(e.historianHotlineActive),
+      callDurationSec: Math.round(e.historianCallTimer ?? 0),
+      staggered: (e.historianStaggerT ?? 0) > 0,
+      whirlpoolActive: (e.historianWhirlpoolT ?? 0) > 0,
+      spotlightActive: (e.historianSpotlightT ?? 0) > 0,
+      collapsing: (e.historianCollapseT ?? 0) > 0,
+      x: Math.round(s.x),
+      y: Math.round(s.y),
+    };
+  }
+
+  getHistorianPlayerSlowMul(): number {
+    if (!this.historianSprite?.active) return 1;
+    const s = this.historianSprite;
+    const e = this.ed(s);
+    if ((e.historianSpotlightT ?? 0) <= 0) return 1;
+    const ang = e.historianSpotlightAng ?? 0;
+    const sx = s.x + Math.cos(ang) * 210;
+    const sy = s.y + Math.sin(ang) * 210;
+    const d = Math.hypot(this.ctx.player.x - sx, this.ctx.player.y - sy);
+    return d <= HISTORIAN_SPOTLIGHT_RADIUS ? HISTORIAN_SPOTLIGHT_SLOW_MUL : 1;
+  }
+
+  applyElyseeHotlinePickup(): boolean {
+    let best: Phaser.Physics.Arcade.Sprite | null = null;
+    let bestDist = Infinity;
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    for (let i = 0; i < this.activeEnemies.length; i++) {
+      const s = this.activeEnemies[i]!;
+      if (!s.active || !this.isEnemyVisibleOnScreen(s)) continue;
+      const e = this.ed(s);
+      if (
+        this.isMissionBossSprite(e) ||
+        e.kind === "general" ||
+        e.kind === "mtlb" ||
+        e.kind === "turtle"
+      ) {
+        const d = Math.hypot(s.x - px, s.y - py);
+        if (d < bestDist) {
+          bestDist = d;
+          best = s;
+        }
+      }
+    }
+    if (!best) return false;
+    const be = this.ed(best);
+    be.roleStunT = Math.max(be.roleStunT ?? 0, 2.2);
+    synth.hotlineRing();
+    this.ctx.floater(best.x, best.y - 68, "ALLO?! ELYSEE HOTLINE!", "#38bdf8");
+    return true;
+  }
+
+  private executeHistorianAttack(
+    s: Phaser.Physics.Arcade.Sprite,
+    e: EData,
+    kind: HistorianAttackKind,
+    px: number,
+    py: number,
+  ) {
+    e.historianLastAttack = kind;
+    e.historianAttackIndex = (e.historianAttackIndex ?? 0) + 1;
+    const dmgScale = this.damageScale();
+    const baseAng = Math.atan2(py - s.y, px - s.x);
+
+    if (kind === "hotline_rings") {
+      synth.hotlineRing();
+      this.ctx.shockwave?.(s.x, s.y, 1.8, "ring_flannel");
+      for (let k = 0; k < 10; k++) {
+        const a = baseAng + (k / 10) * Math.PI * 2;
+        const b = this.ctx.shoot(
+          s.x,
+          s.y,
+          a,
+          210,
+          12 * dmgScale,
+          1,
+          false,
+          "bullet",
+          2.8,
+          0,
+          false,
+        );
+        b?.setTint(k % 2 === 0 ? 0x38bdf8 : 0xfacc15);
+      }
+    } else if (kind === "binder_carts") {
+      synth.rurikLectureChime();
+      for (let k = -2; k <= 2; k++) {
+        const b = this.ctx.shoot(
+          s.x,
+          s.y,
+          baseAng + k * 0.22,
+          245,
+          14 * dmgScale,
+          1,
+          false,
+          "ammocrate",
+          2.6,
+          0,
+          false,
+        );
+        b?.setTint(0xd97706);
+      }
+      if (this._activeCount < 320) {
+        const bg = this.birth("bodyguard", s.x + (Math.random() < 0.5 ? -90 : 90), s.y + 40);
+        if (bg) this.ctx.puff?.(bg.x, bg.y, "smoke", 0.5, bg.y + 2);
+      }
+    } else if (kind === "rurik_timeline") {
+      synth.rurikLectureChime();
+      const yrIdx = (e.historianAttackIndex ?? 0) % HISTORIAN_TIMELINE_YEARS.length;
+      const yr = HISTORIAN_TIMELINE_YEARS[yrIdx] ?? "862";
+      this.ctx.floater(s.x, s.y - 96, `${yr} AD - RURIK!`, "#facc15");
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2 + yrIdx * 0.25;
+        const b = this.ctx.shoot(
+          s.x,
+          s.y,
+          a,
+          225,
+          13 * dmgScale,
+          1,
+          false,
+          "bullet",
+          3.1,
+          0,
+          false,
+        );
+        b?.setTint(0xfacc15);
+      }
+    } else if (kind === "squinty_spotlight") {
+      e.historianSpotlightT = 4.2;
+      e.historianSpotlightAng = baseAng;
+      const tq = pick(HISTORIAN_COPY.tuckerQuotes, getLocale());
+      this.ctx.comic?.(s.x + 60, s.y - 84, tq[0] ?? "WAIT... WHAT?!", "#facc15");
+    } else if (kind === "grocery_stampede") {
+      synth.groceryCartRattle();
+      this.ctx.floater(s.x, s.y - 88, "COIN CART! BREAD!", "#4ade80");
+      for (let lane = -1; lane <= 1; lane++) {
+        const sy = py + lane * 110;
+        const dir = lane % 2 === 0 ? 1 : -1;
+        const sx = dir > 0 ? s.x - 420 : s.x + 420;
+        const cart = this.ctx.shoot(
+          sx,
+          sy,
+          dir > 0 ? 0 : Math.PI,
+          360,
+          16 * dmgScale,
+          2,
+          false,
+          "ammocrate",
+          2.6,
+          0,
+          false,
+        );
+        cart?.setTint(0x4ade80);
+      }
+    } else {
+      // teleprompter_meltdown
+      synth.rurikLectureChime();
+      this.ctx.floater(s.x, s.y - 92, "READ PAGE 412!", "#f43f5e");
+      for (let k = 0; k < 14; k++) {
+        const a = baseAng + (k / 14) * Math.PI * 2;
+        const b = this.ctx.shoot(
+          s.x,
+          s.y,
+          a,
+          260,
+          14 * dmgScale,
+          1,
+          false,
+          "bullet",
+          3.0,
+          0,
+          false,
+        );
+        b?.setTint(k % 2 === 0 ? 0xf43f5e : 0x38bdf8);
+      }
+    }
+  }
+
   birth(rawKind: Kind, x: number, y: number): Phaser.Physics.Arcade.Sprite | null {
     const kind: Kind =
       (rawKind as string) === "k9" ? "dog" : KIND_TEX[rawKind] ? rawKind : "conscript";
@@ -6711,55 +7137,59 @@ export class EnemySystem {
     const rawHp =
       kind === "vladimir"
         ? computeVladimirMaxHp(pressure)
-        : kind === "balloon_tank"
-          ? BALLOON_TANK_BASE_HP
-          : kind === "kadyrov"
-            ? Math.round(KADYROV_BASE_HP * pressure)
-            : kind === "catherine"
-              ? Math.round(17600 * pressure)
-              : kind === "babayaga"
-                ? Math.round(20240 * pressure)
-                : kind === "volokov"
-                  ? Math.round(22400 * pressure)
-                  : kind === "mech"
-                    ? Math.round(19440 * pressure)
-                    : kind === "prigozhin"
-                      ? Math.round(14960 * pressure)
-                      : kind === "boss"
-                        ? Math.round((460 + this.bossCount * 260) * 7.2 * pressure)
-                        : kind === "general"
-                          ? computeGeneralHp(pressure)
-                          : kind === "turtle"
-                            ? 48 * pressure
-                            : kind === "mtlb"
-                              ? 42 * pressure
-                              : kind === "riot"
-                                ? 34 * pressure
-                                : kind === "bear"
-                                  ? 36 * pressure
-                                  : kind === "bukhanka"
-                                    ? 32 * pressure
-                                    : kind === "matryoshka"
-                                      ? 28 * pressure
-                                      : kind === "cossack"
-                                        ? 24 * pressure
-                                        : kind === "matryoshka_mini"
-                                          ? 11 * pressure
-                                          : kind === "sapling"
+        : kind === "historian_vlad"
+          ? computeHistorianMaxHp(pressure)
+          : kind === "balloon_tank"
+            ? BALLOON_TANK_BASE_HP
+            : kind === "kadyrov"
+              ? Math.round(KADYROV_BASE_HP * pressure)
+              : kind === "catherine"
+                ? Math.round(17600 * pressure)
+                : kind === "babayaga"
+                  ? Math.round(20240 * pressure)
+                  : kind === "volokov"
+                    ? Math.round(22400 * pressure)
+                    : kind === "mech"
+                      ? Math.round(19440 * pressure)
+                      : kind === "prigozhin"
+                        ? Math.round(14960 * pressure)
+                        : kind === "boss"
+                          ? Math.round((460 + this.bossCount * 260) * 7.2 * pressure)
+                          : kind === "general"
+                            ? computeGeneralHp(pressure)
+                            : kind === "turtle"
+                              ? 48 * pressure
+                              : kind === "mtlb"
+                                ? 42 * pressure
+                                : kind === "riot"
+                                  ? 34 * pressure
+                                  : kind === "bodyguard"
+                                    ? 52 * pressure
+                                    : kind === "bear"
+                                      ? 36 * pressure
+                                      : kind === "bukhanka"
+                                        ? 32 * pressure
+                                        : kind === "matryoshka"
+                                          ? 28 * pressure
+                                          : kind === "cossack"
                                             ? 24 * pressure
-                                            : kind === "cart"
-                                              ? 21 * pressure
-                                              : kind === "scooter"
-                                                ? 17 * pressure
-                                                : kind === "kamikaze"
-                                                  ? 13 * pressure
-                                                  : kind === "dog"
-                                                    ? 18 * pressure
-                                                    : kind === "ninja"
-                                                      ? 16 * pressure
-                                                      : kind === "tiktok"
-                                                        ? 19 * pressure
-                                                        : 14 * pressure;
+                                            : kind === "matryoshka_mini"
+                                              ? 11 * pressure
+                                              : kind === "sapling"
+                                                ? 24 * pressure
+                                                : kind === "cart"
+                                                  ? 21 * pressure
+                                                  : kind === "scooter"
+                                                    ? 17 * pressure
+                                                    : kind === "kamikaze"
+                                                      ? 13 * pressure
+                                                      : kind === "dog"
+                                                        ? 18 * pressure
+                                                        : kind === "ninja"
+                                                          ? 16 * pressure
+                                                          : kind === "tiktok"
+                                                            ? 19 * pressure
+                                                            : 14 * pressure;
     const hp =
       kind === "balloon_tank"
         ? rawHp
@@ -6769,55 +7199,59 @@ export class EnemySystem {
     const height =
       kind === "vladimir"
         ? VLADIMIR_THRONE_DISPLAY_HEIGHT
-        : kind === "balloon_tank"
-          ? BALLOON_TANK_DISPLAY_HEIGHT
-          : kind === "kadyrov"
-            ? KADYROV_DISPLAY_HEIGHT
-            : kind === "catherine"
-              ? CATHERINE_DISPLAY_HEIGHT
-              : kind === "babayaga"
-                ? BABA_MORTAR_DISPLAY_HEIGHT
-                : kind === "volokov"
-                  ? VOLOKOV_DISPLAY_HEIGHT
-                  : kind === "mech"
-                    ? MECH_DISPLAY_HEIGHT
-                    : kind === "prigozhin"
-                      ? 172
-                      : kind === "boss"
-                        ? 168
-                        : kind === "general"
-                          ? 112
-                          : kind === "mtlb"
-                            ? 132
-                            : kind === "turtle"
-                              ? 142
-                              : kind === "bear"
-                                ? 114
-                                : kind === "bukhanka"
-                                  ? 116
-                                  : kind === "cart"
-                                    ? 104
-                                    : kind === "riot"
-                                      ? 88
-                                      : kind === "scooter"
-                                        ? 84
-                                        : kind === "cossack"
-                                          ? 82
-                                          : kind === "matryoshka"
-                                            ? 82
-                                            : kind === "matryoshka_mini"
-                                              ? 40
-                                              : kind === "sapling"
-                                                ? 58
-                                                : kind === "kamikaze"
-                                                  ? 52
-                                                  : kind === "dog"
-                                                    ? 52
-                                                    : kind === "ninja"
-                                                      ? 82
-                                                      : kind === "tiktok"
-                                                        ? 82
-                                                        : 82;
+        : kind === "historian_vlad"
+          ? HISTORIAN_DISPLAY_HEIGHT
+          : kind === "balloon_tank"
+            ? BALLOON_TANK_DISPLAY_HEIGHT
+            : kind === "kadyrov"
+              ? KADYROV_DISPLAY_HEIGHT
+              : kind === "catherine"
+                ? CATHERINE_DISPLAY_HEIGHT
+                : kind === "babayaga"
+                  ? BABA_MORTAR_DISPLAY_HEIGHT
+                  : kind === "volokov"
+                    ? VOLOKOV_DISPLAY_HEIGHT
+                    : kind === "mech"
+                      ? MECH_DISPLAY_HEIGHT
+                      : kind === "prigozhin"
+                        ? 172
+                        : kind === "boss"
+                          ? 168
+                          : kind === "general"
+                            ? 112
+                            : kind === "mtlb"
+                              ? 132
+                              : kind === "turtle"
+                                ? 142
+                                : kind === "bear"
+                                  ? 114
+                                  : kind === "bukhanka"
+                                    ? 116
+                                    : kind === "cart"
+                                      ? 104
+                                      : kind === "riot"
+                                        ? 88
+                                        : kind === "bodyguard"
+                                          ? 102
+                                          : kind === "scooter"
+                                            ? 84
+                                            : kind === "cossack"
+                                              ? 82
+                                              : kind === "matryoshka"
+                                                ? 82
+                                                : kind === "matryoshka_mini"
+                                                  ? 40
+                                                  : kind === "sapling"
+                                                    ? 58
+                                                    : kind === "kamikaze"
+                                                      ? 52
+                                                      : kind === "dog"
+                                                        ? 52
+                                                        : kind === "ninja"
+                                                          ? 82
+                                                          : kind === "tiktok"
+                                                            ? 82
+                                                            : 82;
     const baseTex = KIND_TEX[kind];
     const initDir = kind === "boss" ? "l" : "r";
     const initTex = s.scene.textures.exists(`${baseTex}_${initDir}_0`)
@@ -6829,31 +7263,33 @@ export class EnemySystem {
       height,
       kind === "vladimir"
         ? 0.46
-        : kind === "balloon_tank"
-          ? 0.48
-          : kind === "kadyrov"
-            ? KADYROV_HITBOX_RATIO
-            : kind === "catherine"
-              ? CATHERINE_HITBOX_RATIO
-              : kind === "babayaga"
-                ? BABA_MORTAR_HITBOX_RATIO
-                : kind === "volokov"
-                  ? VOLOKOV_HITBOX_RATIO
-                  : kind === "mech"
-                    ? MECH_HITBOX_RATIO
-                    : kind === "prigozhin"
-                      ? 0.46
-                      : kind === "boss"
-                        ? 0.42
-                        : kind === "kamikaze"
-                          ? 0.5
-                          : kind === "general"
-                            ? 0.4
-                            : kind === "sapling"
-                              ? 0.38
-                              : kind === "mtlb" || kind === "turtle"
-                                ? 0.34
-                                : 0.36,
+        : kind === "historian_vlad"
+          ? 0.45
+          : kind === "balloon_tank"
+            ? 0.48
+            : kind === "kadyrov"
+              ? KADYROV_HITBOX_RATIO
+              : kind === "catherine"
+                ? CATHERINE_HITBOX_RATIO
+                : kind === "babayaga"
+                  ? BABA_MORTAR_HITBOX_RATIO
+                  : kind === "volokov"
+                    ? VOLOKOV_HITBOX_RATIO
+                    : kind === "mech"
+                      ? MECH_HITBOX_RATIO
+                      : kind === "prigozhin"
+                        ? 0.46
+                        : kind === "boss"
+                          ? 0.42
+                          : kind === "kamikaze"
+                            ? 0.5
+                            : kind === "general"
+                              ? 0.4
+                              : kind === "sapling"
+                                ? 0.38
+                                : kind === "mtlb" || kind === "turtle"
+                                  ? 0.34
+                                  : 0.36,
     );
     const e = this.ed(s);
     e.kind = kind;
@@ -6862,57 +7298,61 @@ export class EnemySystem {
     e.speed =
       kind === "vladimir"
         ? 24
-        : kind === "balloon_tank"
-          ? BALLOON_TANK_BASE_SPEED
-          : kind === "kadyrov"
-            ? KADYROV_BASE_SPEED
-            : kind === "catherine"
-              ? 58
-              : kind === "babayaga"
-                ? 148
-                : kind === "volokov"
-                  ? 68
-                  : kind === "mech"
-                    ? 56
-                    : kind === "prigozhin"
-                      ? 64
-                      : kind === "boss"
-                        ? 44
-                        : kind === "general"
-                          ? 50
-                          : kind === "turtle"
-                            ? 48
-                            : kind === "mtlb"
-                              ? 52
-                              : kind === "riot"
-                                ? 42
-                                : kind === "bukhanka"
-                                  ? 88
-                                  : kind === "bear"
-                                    ? 118
-                                    : kind === "cossack"
-                                      ? 144
-                                      : kind === "matryoshka"
-                                        ? 96
-                                        : kind === "matryoshka_mini"
-                                          ? 156
-                                          : kind === "sapling"
-                                            ? 116
-                                            : kind === "cart"
-                                              ? 140
-                                              : kind === "scooter"
-                                                ? 146
-                                                : kind === "kamikaze"
-                                                  ? 158
-                                                  : kind === "dog"
-                                                    ? 126
-                                                    : kind === "ninja"
-                                                      ? 148
-                                                      : kind === "tiktok"
-                                                        ? 68
-                                                        : 78;
+        : kind === "historian_vlad"
+          ? 78
+          : kind === "balloon_tank"
+            ? BALLOON_TANK_BASE_SPEED
+            : kind === "kadyrov"
+              ? KADYROV_BASE_SPEED
+              : kind === "catherine"
+                ? 58
+                : kind === "babayaga"
+                  ? 148
+                  : kind === "volokov"
+                    ? 68
+                    : kind === "mech"
+                      ? 56
+                      : kind === "prigozhin"
+                        ? 64
+                        : kind === "boss"
+                          ? 44
+                          : kind === "general"
+                            ? 50
+                            : kind === "turtle"
+                              ? 48
+                              : kind === "mtlb"
+                                ? 52
+                                : kind === "riot"
+                                  ? 42
+                                  : kind === "bodyguard"
+                                    ? 64
+                                    : kind === "bukhanka"
+                                      ? 88
+                                      : kind === "bear"
+                                        ? 118
+                                        : kind === "cossack"
+                                          ? 144
+                                          : kind === "matryoshka"
+                                            ? 96
+                                            : kind === "matryoshka_mini"
+                                              ? 156
+                                              : kind === "sapling"
+                                                ? 116
+                                                : kind === "cart"
+                                                  ? 140
+                                                  : kind === "scooter"
+                                                    ? 146
+                                                    : kind === "kamikaze"
+                                                      ? 158
+                                                      : kind === "dog"
+                                                        ? 126
+                                                        : kind === "ninja"
+                                                          ? 148
+                                                          : kind === "tiktok"
+                                                            ? 68
+                                                            : 78;
     const touchBase =
-      kind === "vladimir"
+      kind === "vladimir" || kind === "historian_vlad"
         ? 28
         : kind === "balloon_tank"
           ? BALLOON_TANK_TOUCH_DMG
@@ -6936,21 +7376,23 @@ export class EnemySystem {
                             ? 17
                             : kind === "bukhanka" || kind === "riot" || kind === "cart"
                               ? 15
-                              : kind === "cossack" || kind === "matryoshka" || kind === "sapling"
-                                ? 14
-                                : kind === "matryoshka_mini"
-                                  ? 11
-                                  : kind === "scooter"
-                                    ? 13
-                                    : kind === "kamikaze"
-                                      ? 24
-                                      : kind === "dog"
-                                        ? 15
-                                        : kind === "ninja"
-                                          ? 14
-                                          : kind === "tiktok"
-                                            ? 10
-                                            : 11;
+                              : kind === "bodyguard"
+                                ? 19
+                                : kind === "cossack" || kind === "matryoshka" || kind === "sapling"
+                                  ? 14
+                                  : kind === "matryoshka_mini"
+                                    ? 11
+                                    : kind === "scooter"
+                                      ? 13
+                                      : kind === "kamikaze"
+                                        ? 24
+                                        : kind === "dog"
+                                          ? 15
+                                          : kind === "ninja"
+                                            ? 14
+                                            : kind === "tiktok"
+                                              ? 10
+                                              : 11;
     e.touch = kind === "balloon_tank" ? BALLOON_TANK_TOUCH_DMG : touchBase * dmgScale;
     e.id = this.eid++;
     e.axis = Math.random() < 0.5 ? "h" : "v";
@@ -7564,6 +8006,7 @@ export class EnemySystem {
         else if (bossKind === "babayaga") this.spawnBabaYaga();
         else if (bossKind === "catherine") this.spawnCatherine();
         else if (bossKind === "kadyrov") this.spawnKadyrov();
+        else if (bossKind === "historian_vlad") this.spawnHistorianVlad();
         else if (bossKind === "vladimir") this.spawnVladimir();
         else this.spawnBoss();
       }
@@ -7628,6 +8071,9 @@ export class EnemySystem {
         } else if (mission.objectiveKind === "balloon_tank" && !this.balloonTankSpawned) {
           this.balloonTankSpawned = true;
           this.spawnBalloonTank();
+        } else if (mission.objectiveKind === "historian_vlad" && !this.historianSpawned) {
+          this.historianSpawned = true;
+          this.spawnHistorianVlad();
         } else if (mission.objectiveKind === "vladimir" && !this.vladimirSpawned) {
           this.vladimirSpawned = true;
           this.spawnVladimir();
@@ -10374,6 +10820,67 @@ export class EnemySystem {
           }
           e.face = px < s.x ? -1 : 1;
         }
+      } else if (e.kind === "historian_vlad") {
+        // MISSION 10 BOSS: BODY DOUBLE #8 ("HISTORIAN VLAD") — 5-Floor Collapsing Skyscraper
+        if ((e.historianCollapseT ?? 0) > 0) {
+          e.historianCollapseT = Math.max(0, (e.historianCollapseT ?? 0) - dt);
+          vx = 0;
+          vy = 0;
+        } else if ((e.historianStaggerT ?? 0) > 0) {
+          e.historianStaggerT = Math.max(0, (e.historianStaggerT ?? 0) - dt);
+          e.historianWhirlpoolT = Math.max(0, (e.historianWhirlpoolT ?? 0) - dt);
+          vx = 0;
+          vy = 0;
+        } else {
+          const floor = e.historianFloor ?? getHistorianFloor(e.hp / Math.max(1, e.max));
+          e.historianFloor = floor;
+          if (e.historianHotlineActive) {
+            e.historianCallTimer = (e.historianCallTimer ?? 0) + dt;
+            e.historianHotlineCd = Math.max(0, (e.historianHotlineCd ?? 0) - dt);
+            // Check Washing Machine Decoy intercept ("WHIRLPOOL SUMMIT!")
+            const decoy = this.ctx.decoy.active
+              ? { x: this.ctx.decoy.x, y: this.ctx.decoy.y }
+              : null;
+            if (decoy && Math.hypot(decoy.x - s.x, decoy.y - s.y) <= 260) {
+              this.triggerHistorianWhirlpool();
+            } else if (e.historianHotlineCd <= 0) {
+              e.historianHotlineActive = false;
+              e.historianHotlineCd = HISTORIAN_HOTLINE_REDIAL_SEC;
+            }
+          } else {
+            e.historianHotlineCd = Math.max(0, (e.historianHotlineCd ?? 0) - dt);
+            if (e.historianHotlineCd <= 0 && (floor === 5 || floor === 4 || floor === 1)) {
+              e.historianHotlineActive = true;
+              e.historianHotlineCd = HISTORIAN_HOTLINE_DURATION_SEC;
+              synth.hotlineRing();
+              const mq = pick(HISTORIAN_COPY.macronQuotes, getLocale());
+              this.ctx.floater(s.x, s.y - 102, mq[0] ?? "ALLO?!", "#38bdf8");
+            }
+          }
+          if ((e.historianSpotlightT ?? 0) > 0) {
+            e.historianSpotlightT = Math.max(0, (e.historianSpotlightT ?? 0) - dt);
+            e.historianSpotlightAng = (e.historianSpotlightAng ?? 0) + dt * 1.15;
+          }
+          const spd = getHistorianMoveSpeed({
+            floor,
+            hotlineActive: Boolean(e.historianHotlineActive),
+            staggered: false,
+          });
+          const ang = Math.atan2(py - s.y, px - s.x);
+          vx = Math.cos(ang) * spd;
+          vy = Math.sin(ang) * spd;
+          e.historianAttackCd = (e.historianAttackCd ?? 1.8) - dt;
+          if (e.historianAttackCd <= 0) {
+            e.historianAttackCd = Math.max(1.8, 3.0 - (5 - floor) * 0.25);
+            const nextAtk = selectHistorianAttack({
+              floor,
+              attackIndex: e.historianAttackIndex ?? 0,
+              lastAttack: e.historianLastAttack ?? null,
+            });
+            this.executeHistorianAttack(s, e, nextAtk, px, py);
+          }
+        }
+        e.face = px < s.x ? -1 : 1;
       } else if (e.kind === "vladimir") {
         // MISSION 10 FINAL BOSS: VLADIMÍR, PÁN DLOUHÉHO STOLU (3-Phase Encounter + Clones + Rocket Escape)
         if (e.vladimirEscaping) {
@@ -11027,6 +11534,39 @@ export class EnemySystem {
         vx = Math.cos(e.aim) * e.speed * pace;
         vy = Math.sin(e.aim) * e.speed * pace;
         e.face = vx < 0 ? -1 : 1;
+      } else if (e.kind === "bodyguard") {
+        // FSO Bodyguard: steps toward VIPs or Pavel, charges in a telegraphed Briefcase Shoulder-Check
+        if ((e.bodyguardChargeLeft ?? 0) > 0) {
+          e.bodyguardChargeLeft = Math.max(0, (e.bodyguardChargeLeft ?? 0) - dt);
+          vx = e.bodyguardChargeVx ?? 0;
+          vy = e.bodyguardChargeVy ?? 0;
+        } else if ((e.bodyguardChargeWindup ?? 0) > 0) {
+          e.bodyguardChargeWindup = Math.max(0, (e.bodyguardChargeWindup ?? 0) - dt);
+          vx = 0;
+          vy = 0;
+          if (e.bodyguardChargeWindup <= 0) {
+            const cAng = Math.atan2(dy, dx);
+            e.bodyguardChargeVx = Math.cos(cAng) * 280;
+            e.bodyguardChargeVy = Math.sin(cAng) * 280;
+            e.bodyguardChargeLeft = 0.55;
+            synth.bodyguardThud();
+          }
+        } else {
+          const desired = Math.atan2(dy, dx);
+          e.aim = this.turnToward(e.aim, desired, 1.25 * dt);
+          vx = Math.cos(e.aim) * e.speed * speedScale;
+          vy = Math.sin(e.aim) * e.speed * speedScale;
+          e.roleCd = Math.max(0, (e.roleCd ?? 2.8) - dt);
+          if (
+            e.roleCd <= 0 &&
+            distSq < 340 * 340 &&
+            tryAcquireAttackToken(this.tokenPool, "armored_brawler")
+          ) {
+            e.bodyguardChargeWindup = 0.65;
+            e.roleCd = 4.2;
+          }
+        }
+        e.face = vx < -8 ? -1 : vx > 8 ? 1 : dx < 0 ? -1 : 1;
       } else if (e.kind === "dog") {
         const pDx = px - s.x;
         const pDy = py - s.y;
@@ -13020,6 +13560,39 @@ export class EnemySystem {
       hudGfx.strokeCircle(ch.x, ch.y + 6, 70 + vPulse * 8);
     }
 
+    if (this.historianSprite?.active) {
+      const hs = this.historianSprite;
+      const he = this.ed(hs);
+      // Friendly tricolor Marathon Hotline tether (ADR-0013) from north Élysée booth to Vlad or Decoy
+      if (he.historianHotlineActive || (he.historianWhirlpoolT ?? 0) > 0) {
+        const decoy =
+          (he.historianWhirlpoolT ?? 0) > 0 && this.ctx.decoy.active
+            ? { x: this.ctx.decoy.x, y: this.ctx.decoy.y }
+            : null;
+        const endX = decoy ? decoy.x : hs.x;
+        const endY = decoy ? decoy.y : hs.y - 12;
+        const boothX = 1800;
+        const boothY = Math.max(180, hs.y - 360);
+        hudGfx.lineStyle(5, 0x2563eb, 0.85);
+        hudGfx.lineBetween(boothX - 3, boothY, endX - 3, endY);
+        hudGfx.lineStyle(3, 0xf8fafc, 0.9);
+        hudGfx.lineBetween(boothX, boothY, endX, endY);
+        hudGfx.lineStyle(3, 0xdc2626, 0.85);
+        hudGfx.lineBetween(boothX + 3, boothY, endX + 3, endY);
+        hudGfx.fillStyle(0xfacc15, 0.95);
+        hudGfx.fillCircle(endX, endY, 8 + vPulse * 4);
+      }
+      // Tucker's sweeping yellow Squinty-Confused Spotlight cone
+      if ((he.historianSpotlightT ?? 0) > 0) {
+        const ang = he.historianSpotlightAng ?? 0;
+        const sx = hs.x + Math.cos(ang) * 210;
+        const sy = hs.y + Math.sin(ang) * 210;
+        shadowGfx.fillStyle(0xfacc15, 0.22 + vPulse * 0.08);
+        shadowGfx.fillCircle(sx, sy, HISTORIAN_SPOTLIGHT_RADIUS);
+        hudGfx.lineStyle(3, 0xfef08a, 0.85);
+        hudGfx.strokeCircle(sx, sy, HISTORIAN_SPOTLIGHT_RADIUS);
+      }
+    }
     if (this.vladimirSprite?.active) {
       const vs = this.vladimirSprite;
       const ve = this.ed(vs);
@@ -13420,6 +13993,16 @@ export class EnemySystem {
       this.ctx.floater(enemy.x, enemy.y - 42, "BEAR HONEY-TRAP!", "#00f5d4");
       return;
     }
+    if (
+      e.kind === "bodyguard" &&
+      ((e.bodyguardChargeLeft ?? 0) > 0 || (e.bodyguardChargeWindup ?? 0) > 0)
+    ) {
+      e.bodyguardChargeLeft = 0;
+      e.bodyguardChargeWindup = 0;
+      e.roleStunT = 2.4;
+      this.ctx.floater(enemy.x, enemy.y - 48, "BRIEFCASE JAM!", "#00f5d4");
+      return;
+    }
     if (e.kind !== "cart" && e.kind !== "kamikaze") return;
     this.killEnemy(enemy, false);
   }
@@ -13518,6 +14101,13 @@ export class EnemySystem {
     const turtleMul =
       e.kind === "turtle" && (e.turtleArmorCrackedT ?? 0) > 0 ? TURTLE_AMBUSH_CRACK_VULN_MULT : 1;
     const bearMul = e.kind === "bear" && (e.roleStunT ?? 0) > 0 ? BEAR_HONEY_TRAP_VULN_MULT : 1;
+    const historianMul =
+      e.kind === "historian_vlad"
+        ? getHistorianIncomingDamageMul({
+            hotlineActive: Boolean(e.historianHotlineActive),
+            staggered: (e.historianStaggerT ?? 0) > 0,
+          })
+        : 1;
     const vulnMul =
       computePanickedDamageMultiplier(isPanicked) *
       (isVolokovStaggered ? VOLOKOV_STAGGER_DAMAGE_MUL : 1) *
@@ -13527,6 +14117,7 @@ export class EnemySystem {
       prigMul *
       mechMul *
       vladimirMul *
+      historianMul *
       turtleMul *
       bearMul;
 
@@ -13745,6 +14336,14 @@ export class EnemySystem {
       return;
     }
 
+    if (e.kind === "historian_vlad" && e.hp > 0) {
+      const prevFloor = e.historianFloor ?? 5;
+      const nextFloor = getHistorianFloor(e.hp / Math.max(1, e.max));
+      if (nextFloor < prevFloor) {
+        this.triggerHistorianFloorCollapse(enemy, e, nextFloor as 4 | 3 | 2 | 1);
+      }
+    }
+
     if (e.hp <= 0) this.killEnemy(enemy, false);
   }
 
@@ -13773,6 +14372,9 @@ export class EnemySystem {
 
     if (kind === "vladimir" && !e.vladimirClone) {
       this.vladimirSprite = null;
+    } else if (kind === "historian_vlad") {
+      this.historianSprite = null;
+      this.ctx.banner?.(getHistorianDefeatBanner(getLocale()), "#facc15");
     } else if (kind === "balloon_tank") {
       this.balloonTankSprite = null;
     } else if (kind === "kadyrov") {
@@ -13811,6 +14413,7 @@ export class EnemySystem {
     const isCatherine = kind === "catherine";
     const isKadyrov = kind === "kadyrov";
     const isBalloonTank = kind === "balloon_tank";
+    const isHistorian = kind === "historian_vlad";
     const isVladimir = kind === "vladimir" && !e.vladimirClone;
     const isBoss =
       kind === "boss" ||
@@ -13821,6 +14424,7 @@ export class EnemySystem {
       isCatherine ||
       isKadyrov ||
       isBalloonTank ||
+      isHistorian ||
       isVladimir;
     const isArmor = kind === "turtle" || kind === "mtlb";
     const isVeh = kind === "bukhanka" || kind === "cart" || kind === "scooter";

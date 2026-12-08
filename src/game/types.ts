@@ -16,6 +16,7 @@ import type { MechAttackKind, MechPhase, MechStaggerKind } from "./mechBoss";
 import type { Locale } from "./i18n/types";
 import type { MissionId } from "./missions";
 import type { VanityProfile } from "./vanityProgression";
+import type { HistorianAttackKind, HistorianFloor } from "./historianBoss";
 import type { VladimirAttackKind, VladimirPhase } from "./vladimirBoss";
 import type { GhostStrikePhase } from "./ghostOfKyiv";
 import type { VolokovAttackKind, VolokovPhase, VolokovStage } from "./volokovBoss";
@@ -74,6 +75,7 @@ export type BossInfo = {
     | "catherine"
     | "kadyrov"
     | "balloon_tank"
+    | "historian_vlad"
     | "vladimir";
   hp: number;
   maxHp: number;
@@ -113,6 +115,13 @@ export type BossInfo = {
   vladimirTractorIncoming?: boolean;
   vladimirClonesAlive?: number;
   vladimirEscaping?: boolean;
+  historianFloor?: HistorianFloor;
+  historianFloorLabel?: string;
+  historianHotlineActive?: boolean;
+  historianCallDurationSec?: number;
+  historianWhirlpoolActive?: boolean;
+  historianSpotlightActive?: boolean;
+  historianCollapsing?: boolean;
 };
 
 export type Stats = {
@@ -173,8 +182,13 @@ export type Stats = {
   cyberTractorActive?: boolean;
   /** Remaining seconds of Ztráta mozkových buněk (reversed movement controls) from Kadyrov's DON! shout */
   brainRotT?: number;
-  /** Number of active Open Windows pulling Pavel in M10 Phase 3 */
+  /** Number of active Open Windows pulling Pavel in M11 Phase 3 */
   vladimirOpenWindows?: number;
+  /** Active Historian Vlad tower floor (5..1) and floor-collapse transition timer */
+  historianFloor?: HistorianFloor;
+  historianFloorCollapseT?: number;
+  /** Remaining duration of unlocked Élysée Hotline tactical pickup */
+  elyseeHotlineActiveT?: number;
   /** Ghost of Kyiv active strike phase, sortie countdown, emergency status & Kyiv Morale buff */
   ghostPhase?: GhostStrikePhase;
   ghostCooldown?: number;
@@ -206,7 +220,7 @@ export type RunResult = {
 };
 
 export type SaveData = {
-  version: 2 | 3;
+  version: 2 | 3 | 4;
   bestTime: number;
   totalKills: number;
   bestLevel: number;
@@ -248,6 +262,8 @@ export type Kind =
   | "catherine"
   | "kadyrov"
   | "balloon_tank"
+  | "bodyguard"
+  | "historian_vlad"
   | "vladimir";
 
 export type EData = {
@@ -503,6 +519,29 @@ export type EData = {
   vladimirCloneHitsLeft?: number;
   vladimirQuoteIdx?: number;
   vladimirQuoteCd?: number;
+  // M10 FSO Bodyguard & Historian Vlad (Putin Body Double #8) state
+  bodyguardChargeWindup?: number;
+  bodyguardChargeLeft?: number;
+  bodyguardChargeVx?: number;
+  bodyguardChargeVy?: number;
+  historianFloor?: HistorianFloor;
+  historianAttackCd?: number;
+  historianActiveAttack?: HistorianAttackKind | null;
+  historianWindup?: number;
+  historianWindupMax?: number;
+  historianAttackIndex?: number;
+  historianLastAttack?: HistorianAttackKind | null;
+  historianHotlineActive?: boolean;
+  historianHotlineCd?: number;
+  historianCallTimer?: number;
+  historianWhirlpoolT?: number;
+  historianCollapseT?: number;
+  historianStaggerT?: number;
+  historianStaggerLabel?: string;
+  historianSpotlightT?: number;
+  historianSpotlightAng?: number;
+  historianQuoteIdx?: number;
+  historianQuoteCd?: number;
   // TikTok prapor summon poser flag (never attacks Pavel; blocks center & blinds with selfie flashes)
   tiktokPoserOnly?: boolean;
   tiktokPoseX?: number;

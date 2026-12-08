@@ -180,9 +180,9 @@ describe("i18n core & localization integrity", () => {
     }
   });
 
-  it("keeps English M8-M10 mission & boss copy free of leftover Czech strings", () => {
+  it("keeps English M8-M11 mission & boss copy free of leftover Czech strings", () => {
     const czechLeakPattern = /Kateřina|Veliká|Ničitel|Dlouhého|Stolu|Zbývá|Speciální/i;
-    for (const id of [8, 9, 10] as const) {
+    for (const id of [8, 9, 10, 11] as const) {
       const m = getMissionDef(id, "en");
       expect(m.title).not.toMatch(czechLeakPattern);
       expect(m.description).not.toMatch(czechLeakPattern);
@@ -191,6 +191,7 @@ describe("i18n core & localization integrity", () => {
     }
     expect(bossesExtended.CATHERINE_COPY.phaseLabels.phase1.en).not.toMatch(czechLeakPattern);
     expect(bossesExtended.KADYROV_COPY.phaseLabels.phase1.en).not.toMatch(czechLeakPattern);
+    expect(bossesExtended.HISTORIAN_COPY.floorLabels[5].en).not.toMatch(czechLeakPattern);
     expect(bossesExtended.VLADIMIR_COPY.phaseLabels[1].en).not.toMatch(czechLeakPattern);
   });
 });

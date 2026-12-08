@@ -34,6 +34,8 @@ const ALL_KEYS: EnemySpriteKey[] = [
   "kadyrov_cybertruck",
   "balloon_tank",
   "balloon_tank_surrender",
+  "bodyguard",
+  "historian_vlad",
   "vladimir",
   "vladimir_bear",
   "vladimir_bunker",

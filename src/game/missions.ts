@@ -1,7 +1,7 @@
 import { getLocale, pick, type Locale } from "./i18n";
 import { HUD_CUE_LABELS, HUD_OBJECTIVE_CUE_LABELS, MISSION_COPY } from "./i18n/missions";
 
-export type MissionId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type MissionId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 
 export type MissionObjectiveKind =
   | "generals"
@@ -13,6 +13,7 @@ export type MissionObjectiveKind =
   | "catherine"
   | "kadyrov"
   | "balloon_tank"
+  | "historian_vlad"
   | "vladimir";
 
 export type RegularHostileKind =
@@ -31,7 +32,8 @@ export type RegularHostileKind =
   | "turtle"
   | "sapling"
   | "cossack"
-  | "matryoshka";
+  | "matryoshka"
+  | "bodyguard";
 
 export const ALL_REGULAR_HOSTILES: readonly RegularHostileKind[] = [
   "conscript",
@@ -50,6 +52,7 @@ export const ALL_REGULAR_HOSTILES: readonly RegularHostileKind[] = [
   "sapling",
   "cossack",
   "matryoshka",
+  "bodyguard",
 ];
 
 export type SectorId =
@@ -62,6 +65,7 @@ export type SectorId =
   | "imperial_city"
   | "tiktok_suburb"
   | "parade_ground"
+  | "media_tower"
   | "golden_hall";
 
 export type SquadRushKind =
@@ -75,10 +79,19 @@ export type SquadRushKind =
   | "shock_column"
   | "mtlb_column"
   | "sapling_ambush"
-  | "cossack_matryoshka_charge";
+  | "cossack_matryoshka_charge"
+  | "bodyguard_detail";
 
 export type EndlessBossKind =
-  "boss" | "prigozhin" | "volokov" | "mech" | "babayaga" | "catherine" | "kadyrov" | "vladimir";
+  | "boss"
+  | "prigozhin"
+  | "volokov"
+  | "mech"
+  | "babayaga"
+  | "catherine"
+  | "kadyrov"
+  | "historian_vlad"
+  | "vladimir";
 
 export interface VanguardSquadUnit {
   kind: RegularHostileKind;
@@ -150,7 +163,8 @@ export const MISSION6_MECH_SPAWN_SEC = 240;
 export const MISSION7_BABA_YAGA_SPAWN_SEC = 240;
 export const MISSION8_CATHERINE_SPAWN_SEC = 180;
 export const MISSION9_KADYROV_SPAWN_SEC = 180;
-export const MISSION10_VLADIMIR_SPAWN_SEC = 180;
+export const MISSION10_HISTORIAN_SPAWN_SEC = 180;
+export const MISSION11_VLADIMIR_SPAWN_SEC = 180;
 
 export const MISSIONS: readonly MissionDef[] = [
   {
@@ -885,6 +899,93 @@ export const MISSIONS: readonly MissionDef[] = [
   {
     id: 10,
     code: "M10",
+    title: "TALK SHOW DIPLOMACY",
+    shortObjective: "CRASH THE SUMMIT & LIVE INTERVIEW",
+    description:
+      "Storm the Kremlin Media Tower from the top-floor Penthouse down! Intercept Macron's Marathon Hotline with a Washing Machine Decoy for WHIRLPOOL SUMMIT! or cut the line with Article 5 Ambush, survive collapsing floors through the Rurik history interview and Moscow supermarket aisles, and dodge FSO Bodyguards!",
+    objectiveKind: "historian_vlad",
+    objectiveLabel: "HISTORIAN VLAD",
+    targetCount: 1,
+    spawnIntervalSec: null,
+    spawnTimesSec: [MISSION10_HISTORIAN_SPAWN_SEC],
+    targetNames: ['BODY DOUBLE #8 ("HISTORIAN VLAD")'],
+    deployBanner: "MISSION 10: KREMLIN MEDIA TOWER! CRASH THE MARATHON CALL & LIVE INTERVIEW!",
+    victoryTitle: "BROADCAST OFF THE AIR!",
+    victoryNote:
+      "Historian Vlad fled behind the curtain! Ready for Mission 11: Lord of the Long Table.",
+    threatTier: "TIER X",
+    tacticalTwist: "COLLAPSING TOWER & MARATHON CALL",
+    unitRoster: ALL_REGULAR_HOSTILES,
+    newlyDeployedUnits: ["FSO BODYGUARD", "MARATHON HOTLINE", "COLLAPSING FLOORS"],
+    openingUnits: [
+      { kind: "bodyguard", count: 2 },
+      { kind: "tiktok", count: 3 },
+      { kind: "riot", count: 3 },
+      { kind: "conscript", count: 4 },
+    ],
+    waveWeights: {
+      bodyguard: 1.45,
+      tiktok: 1.35,
+      riot: 1.3,
+      cossack: 1.25,
+      matryoshka: 1.2,
+      mtlb: 1.2,
+      general: 1.2,
+      ninja: 1.15,
+    },
+    preferredRushes: [
+      "bodyguard_detail",
+      "general_assault",
+      "riot_phalanx",
+      "cossack_matryoshka_charge",
+      "mtlb_column",
+    ],
+    vanguardSquads: [
+      {
+        timeSec: 65,
+        name: "VIP PRESS ESCORT",
+        banner: "[!] VANGUARD SQUAD: FSO BODYGUARD & PRESS ESCORT!",
+        bannerColor: "#38bdf8",
+        units: [
+          { kind: "bodyguard", count: 3, hpMul: 1.35 },
+          { kind: "tiktok", count: 4 },
+          { kind: "riot", count: 3 },
+        ],
+      },
+      {
+        timeSec: 125,
+        name: "ARCHIVE SECURITY DETAIL",
+        banner: "[!] VANGUARD SQUAD: IMPERIAL ARCHIVE SECURITY DETAIL!",
+        bannerColor: "#f59e0b",
+        units: [
+          { kind: "bodyguard", count: 4, hpMul: 1.4 },
+          { kind: "general", count: 1, hpMul: 1.5 },
+          { kind: "ninja", count: 3 },
+        ],
+      },
+    ],
+    pressureMul: 1.46,
+    spawnRateMul: 1.32,
+    xpMul: 1.52,
+    terrain: {
+      sectorId: "media_tower",
+      sectorName: "KREMLIN MEDIA TOWER · PENTHOUSE",
+      seed: 202700,
+      spawnX: 1800,
+      spawnY: 1920,
+      atmosphereTint: 0x1e293b,
+      atmosphereAlpha: 0.12,
+      extraMudCount: 0,
+      extraTrenchCount: 0,
+      extraSunflowerCount: 8,
+      extraCoverCount: 14,
+      extraCrateKind: "washer_cache",
+      extraCrateCount: 4,
+    },
+  },
+  {
+    id: 11,
+    code: "M11",
     title: "PÁN DLOUHÉHO STOLU",
     shortObjective: "DEFEAT VLADIMÍR IN THE GOLDEN HALL",
     description:
@@ -893,13 +994,13 @@ export const MISSIONS: readonly MissionDef[] = [
     objectiveLabel: "VLADIMÍR",
     targetCount: 1,
     spawnIntervalSec: null,
-    spawnTimesSec: [MISSION10_VLADIMIR_SPAWN_SEC],
+    spawnTimesSec: [MISSION11_VLADIMIR_SPAWN_SEC],
     targetNames: ["VLADIMÍR, PÁN DLOUHÉHO STOLU"],
-    deployBanner: "MISSION 10: ZLATÝ MRAMOROVÝ SÁL! FINÁLNÍ BOSS VLADIMÍR, PÁN DLOUHÉHO STOLU!",
+    deployBanner: "MISSION 11: ZLATÝ MRAMOROVÝ SÁL! FINÁLNÍ BOSS VLADIMÍR, PÁN DLOUHÉHO STOLU!",
     victoryTitle: "GRAND CAMPAIGN VICTORY!",
     victoryNote:
-      "Úspěšný přesun na výhodnější pozice! Vladimír rocketed straight through the Kremlin roof and dropped a Golden Chest containing the Red Button (No Batteries) — ALL 10 LIBERATION SECTORS ARE FREE!",
-    threatTier: "FINAL TIER X",
+      "Úspěšný přesun na výhodnější pozice! Vladimír rocketed straight through the Kremlin roof and dropped a Golden Chest containing the Red Button (No Batteries) — ALL LIBERATION SECTORS ARE FREE!",
+    threatTier: "FINAL TIER XI",
     tacticalTwist: "MULTI-PHASE GOLDEN HALL FINALE",
     unitRoster: ALL_REGULAR_HOSTILES,
     newlyDeployedUnits: ["DLOUHÝ STŮL", "MECHA-MEDVĚD", "DVOJNÍCI & OKNA"],
@@ -974,21 +1075,26 @@ export const MISSIONS: readonly MissionDef[] = [
 ];
 
 // Pre-allocated base wave weights indexed by ALL_REGULAR_HOSTILES order:
-// [conscript, tiktok, scooter, cart, bukhanka, riot, dog, ninja, kamikaze, bear, general, mtlb, turtle, sapling, cossack, matryoshka]
+// [conscript, tiktok, scooter, cart, bukhanka, riot, dog, ninja, kamikaze, bear, general, mtlb, turtle, sapling, cossack, matryoshka, bodyguard]
 const WAVE_WEIGHTS_0_25: readonly number[] = [
   0.46, 0.21, 0.15, 0.1, 0.06, 0.04, 0.05, 0.03, 0.05, 0.04, 0.0, 0.04, 0.04, 0.22, 0.22, 0.18,
+  0.16,
 ];
 const WAVE_WEIGHTS_25_60: readonly number[] = [
   0.24, 0.1, 0.16, 0.12, 0.14, 0.08, 0.07, 0.06, 0.06, 0.07, 0.04, 0.05, 0.04, 0.18, 0.2, 0.17,
+  0.16,
 ];
 const WAVE_WEIGHTS_60_120: readonly number[] = [
   0.17, 0.04, 0.12, 0.05, 0.14, 0.11, 0.08, 0.08, 0.1, 0.09, 0.07, 0.12, 0.06, 0.16, 0.18, 0.16,
+  0.16,
 ];
 const WAVE_WEIGHTS_120_180: readonly number[] = [
   0.08, 0.02, 0.11, 0.04, 0.15, 0.13, 0.07, 0.08, 0.12, 0.1, 0.08, 0.15, 0.16, 0.15, 0.17, 0.16,
+  0.16,
 ];
 const WAVE_WEIGHTS_180_PLUS: readonly number[] = [
   0.06, 0.02, 0.09, 0.08, 0.13, 0.1, 0.06, 0.08, 0.12, 0.1, 0.08, 0.14, 0.16, 0.15, 0.16, 0.15,
+  0.16,
 ];
 
 const KIND_INDEX: Record<RegularHostileKind, number> = {
@@ -1008,6 +1114,7 @@ const KIND_INDEX: Record<RegularHostileKind, number> = {
   sapling: 13,
   cossack: 14,
   matryoshka: 15,
+  bodyguard: 16,
 };
 
 export const SQUAD_RUSH_REQUIREMENTS: Record<SquadRushKind, readonly RegularHostileKind[]> = {
@@ -1022,6 +1129,7 @@ export const SQUAD_RUSH_REQUIREMENTS: Record<SquadRushKind, readonly RegularHost
   mtlb_column: ["mtlb", "bukhanka", "conscript"],
   sapling_ambush: ["sapling"],
   cossack_matryoshka_charge: ["cossack", "matryoshka"],
+  bodyguard_detail: ["bodyguard", "tiktok"],
 };
 
 const ALL_RUSHES: readonly SquadRushKind[] = [
@@ -1036,6 +1144,7 @@ const ALL_RUSHES: readonly SquadRushKind[] = [
   "shock_column",
   "sapling_ambush",
   "cossack_matryoshka_charge",
+  "bodyguard_detail",
 ];
 
 export const ENDLESS_BOSS_ROTATION: readonly EndlessBossKind[] = [
@@ -1046,6 +1155,7 @@ export const ENDLESS_BOSS_ROTATION: readonly EndlessBossKind[] = [
   "babayaga",
   "catherine",
   "kadyrov",
+  "historian_vlad",
   "vladimir",
 ];
 
@@ -1353,7 +1463,14 @@ export function canSpawnKadyrov(missionId: MissionId): boolean {
 }
 
 /**
- * Vladimír, Pán Dlouhého Stolu is exclusive to Mission 10 ("Pán Dlouhého Stolu", Golden Marble Hall).
+ * Putin Body Double #8 ("Historian Vlad") is exclusive to Mission 10 ("Talk Show Diplomacy", Kremlin Media Tower).
+ */
+export function canSpawnHistorianVlad(missionId: MissionId): boolean {
+  return getMissionDef(missionId).objectiveKind === "historian_vlad";
+}
+
+/**
+ * Vladimír, Pán Dlouhého Stolu is exclusive to Mission 11 ("Pán Dlouhého Stolu", Golden Marble Hall).
  */
 export function canSpawnVladimir(missionId: MissionId): boolean {
   return getMissionDef(missionId).objectiveKind === "vladimir";

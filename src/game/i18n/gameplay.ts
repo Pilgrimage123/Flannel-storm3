@@ -47,6 +47,20 @@ export const ARENA_PICKUP_COPY: Record<
       blurb: "Викликає синьо-жовтий трактор, що трощить броню й тягне босів.",
     },
   },
+  elysee_hotline: {
+    en: {
+      name: "Elysee Hotline",
+      blurb: "Macron's marathon call slows & silences a boss; Ambush cuts it for CRIT!",
+    },
+    cs: {
+      name: "Elysejská linka",
+      blurb: "Macronův maratonský hovor zpomalí a umlčí bosse; přepad ho utne za CRIT!",
+    },
+    uk: {
+      name: "Єлисейська лінія",
+      blurb: "Марафонський дзвінок Макрона гальмує й глушить боса; засідка б'є CRIT!",
+    },
+  },
   piggy_bank: {
     en: {
       name: "Golden Crowdfund Piggy Bank",
@@ -158,6 +172,20 @@ export const TERRAIN_ZONE_COPY: Record<string, Localized<{ name: string; subtitl
     uk: {
       name: "ЗОЛОТА МАРМУРОВА ЗАЛА · КРЕМЛЬ",
       subtitle: "ТРОННА ЗАЛА ДОВГОГО СТОЛУ · ФІНАЛЬНА АРЕНА",
+    },
+  },
+  media_tower: {
+    en: {
+      name: "KREMLIN MEDIA TOWER",
+      subtitle: "FIVE-FLOOR SUMMIT & LIVE BROADCAST DESCENT",
+    },
+    cs: {
+      name: "KREMELSKÁ MEDIÁLNÍ VĚŽ",
+      subtitle: "PĚTIPATROVÝ SUMMIT A ŽIVÉ VYSÍLÁNÍ",
+    },
+    uk: {
+      name: "КРЕМЛІВСЬКА МЕДІАВЕЖА",
+      subtitle: "П'ЯТИПОВЕРХОВИЙ САМІТ І ПРЯМИЙ ЕФІР",
     },
   },
   crossroads: {
@@ -357,6 +385,16 @@ export const SCENE_COPY = {
     en: "[TRACTOR BRIGADE] ALLIED TRACTOR SWEEPING THE LANE!",
     cs: "[TRAKTOROVÁ BRIGÁDA] SPOJENECKÝ TRAKTOR ČISTÍ PRUH!",
     uk: "[ТРАКТОРНА БРИГАДА] СОЮЗНИЙ ТРАКТОР ЗАЧИЩАЄ СМУГУ!",
+  },
+  elyseeHotlineDropFloater: {
+    en: "ELYSEE HOTLINE!",
+    cs: "ELYSEJSKÁ LINKA!",
+    uk: "ЄЛИСЕЙСЬКА ЛІНІЯ!",
+  },
+  elyseeHotlinePickupBanner: {
+    en: "[ELYSEE HOTLINE] MARATHON CALL STALLS THE TARGET! AMBUSH TO DROP CALL!",
+    cs: "[ELYSEJSKÁ LINKA] MARATONSKÝ HOVOR BRZDÍ CÍL! PŘEPADNI PRO UKONČENÍ!",
+    uk: "[ЄЛИСЕЙСЬКА ЛІНІЯ] МАРАФОНСЬКИЙ ДЗВІНОК ГАЛЬМУЄ ЦІЛЬ! ЗАСІДКА ЗРИВАЄ!",
   },
   tractorBossTugFloater: {
     en: "TOW TUG! -35% SPD",

@@ -85,6 +85,7 @@ export function selectExplosionStyleForEnemy(kind: Kind, _popped = false): Explo
     kind === "babayaga" ||
     kind === "catherine" ||
     kind === "kadyrov" ||
+    kind === "historian_vlad" ||
     kind === "vladimir"
   ) {
     return "finale";

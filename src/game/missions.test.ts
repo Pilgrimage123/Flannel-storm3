@@ -7,6 +7,7 @@ import {
   canSpawnBabaYaga,
   canSpawnBalloonTank,
   canSpawnCatherine,
+  canSpawnHistorianVlad,
   canSpawnKadyrov,
   canSpawnPrigozhin,
   canSpawnPutinMech,
@@ -37,7 +38,8 @@ import {
   MISSION7_BABA_YAGA_SPAWN_SEC,
   MISSION8_CATHERINE_SPAWN_SEC,
   MISSION9_KADYROV_SPAWN_SEC,
-  MISSION10_VLADIMIR_SPAWN_SEC,
+  MISSION10_HISTORIAN_SPAWN_SEC,
+  MISSION11_VLADIMIR_SPAWN_SEC,
   MISSIONS,
   pickEndlessBossKind,
   pickMissionSquadRush,
@@ -60,10 +62,10 @@ describe("campaign missions", () => {
     expect(m1.spawnIntervalSec).toBe(60);
     expect(m1.spawnTimesSec).toEqual([60, 120, 180]);
     expect(m1.targetNames).toHaveLength(3);
-    expect(MISSIONS).toHaveLength(10);
+    expect(MISSIONS).toHaveLength(11);
   });
 
-  it("defines Act I (M1-M4 ending with Tsar-Tank Apocalypse prank) and Act II (M5-M10 ending with Vladimír)", () => {
+  it("defines Act I (M1-M4 ending with Tsar-Tank Apocalypse prank) and Act II (M5-M11 ending with Vladimír)", () => {
     const m2 = getMissionDef(2);
     expect(m2.id).toBe(2);
     expect(m2.title).toBe("BALLOON BUSTER");
@@ -167,20 +169,36 @@ describe("campaign missions", () => {
     const m10 = getMissionDef(10);
     expect(m10.id).toBe(10);
     expect(m10.code).toBe("M10");
-    expect(m10.title).toBe("LORD OF THE LONG TABLE");
-    expect(m10.objectiveKind).toBe("vladimir");
-    expect(m10.objectiveLabel).toBe("VLADIMIR");
-    expect(getMissionDef(10, "cs").title).toBe("PÁN DLOUHÉHO STOLU");
-    expect(getMissionDef(10, "cs").objectiveLabel).toBe("VLADIMÍR");
-    expect(getMissionDef(10, "uk").title).toBe("ВОЛОДАР ДОВГОГО СТОЛУ");
-    expect(getMissionDef(10, "uk").objectiveLabel).toBe("ВОЛОДИМИР");
+    expect(m10.title).toBe("TALK SHOW DIPLOMACY");
+    expect(m10.objectiveKind).toBe("historian_vlad");
+    expect(m10.objectiveLabel).toBe("HISTORIAN VLAD");
+    expect(getMissionDef(10, "cs").title).toBe("TALKSHOW DIPLOMACIE");
+    expect(getMissionDef(10, "uk").title).toBe("ТОК-ШОУ ДИПЛОМАТІЯ");
     expect(m10.targetCount).toBe(1);
-    expect(MISSION10_VLADIMIR_SPAWN_SEC).toBe(180);
+    expect(MISSION10_HISTORIAN_SPAWN_SEC).toBe(180);
     expect(m10.spawnTimesSec).toEqual([180]);
-    expect(m10.terrain.sectorId).toBe("golden_hall");
+    expect(m10.terrain.sectorId).toBe("media_tower");
     expect(shouldSpawnNextMissionTarget(m10, 0, 179.9)).toBe(false);
     expect(shouldSpawnNextMissionTarget(m10, 0, 180)).toBe(true);
     expect(shouldSpawnNextMissionTarget(m10, 1, 220)).toBe(false);
+
+    const m11 = getMissionDef(11);
+    expect(m11.id).toBe(11);
+    expect(m11.code).toBe("M11");
+    expect(m11.title).toBe("LORD OF THE LONG TABLE");
+    expect(m11.objectiveKind).toBe("vladimir");
+    expect(m11.objectiveLabel).toBe("VLADIMIR");
+    expect(getMissionDef(11, "cs").title).toBe("PÁN DLOUHÉHO STOLU");
+    expect(getMissionDef(11, "cs").objectiveLabel).toBe("VLADIMÍR");
+    expect(getMissionDef(11, "uk").title).toBe("ВОЛОДАР ДОВГОГО СТОЛУ");
+    expect(getMissionDef(11, "uk").objectiveLabel).toBe("ВОЛОДИМИР");
+    expect(m11.targetCount).toBe(1);
+    expect(MISSION11_VLADIMIR_SPAWN_SEC).toBe(180);
+    expect(m11.spawnTimesSec).toEqual([180]);
+    expect(m11.terrain.sectorId).toBe("golden_hall");
+    expect(shouldSpawnNextMissionTarget(m11, 0, 179.9)).toBe(false);
+    expect(shouldSpawnNextMissionTarget(m11, 0, 180)).toBe(true);
+    expect(shouldSpawnNextMissionTarget(m11, 1, 220)).toBe(false);
   });
 
   it("restricts each campaign boss exclusively to its home mission", () => {
@@ -221,10 +239,16 @@ describe("campaign missions", () => {
     expect(canSpawnKadyrov(9)).toBe(true);
     expect(canSpawnKadyrov(10)).toBe(false);
 
+    expect(canSpawnHistorianVlad(1)).toBe(false);
+    expect(canSpawnHistorianVlad(9)).toBe(false);
+    expect(canSpawnHistorianVlad(10)).toBe(true);
+    expect(canSpawnHistorianVlad(11)).toBe(false);
+
     expect(canSpawnVladimir(1)).toBe(false);
     expect(canSpawnVladimir(4)).toBe(false);
     expect(canSpawnVladimir(9)).toBe(false);
-    expect(canSpawnVladimir(10)).toBe(true);
+    expect(canSpawnVladimir(10)).toBe(false);
+    expect(canSpawnVladimir(11)).toBe(true);
   });
 
   it("gradually expands Unit Rosters monotonically from M1 to M9 and unlocks all regular hostiles in Endless Patrol", () => {
@@ -336,7 +360,7 @@ describe("campaign missions", () => {
     expect(getDueVanguardSquad(m7, 2, 230)).toBeNull();
   });
 
-  it("rotates Endless Patrol across all 8 major bosses", () => {
+  it("rotates Endless Patrol across all 9 major bosses", () => {
     expect(ENDLESS_BOSS_ROTATION).toEqual([
       "boss",
       "prigozhin",
@@ -345,6 +369,7 @@ describe("campaign missions", () => {
       "babayaga",
       "catherine",
       "kadyrov",
+      "historian_vlad",
       "vladimir",
     ]);
     expect(pickEndlessBossKind(0)).toBe("boss");
@@ -354,8 +379,9 @@ describe("campaign missions", () => {
     expect(pickEndlessBossKind(4)).toBe("babayaga");
     expect(pickEndlessBossKind(5)).toBe("catherine");
     expect(pickEndlessBossKind(6)).toBe("kadyrov");
-    expect(pickEndlessBossKind(7)).toBe("vladimir");
-    expect(pickEndlessBossKind(8)).toBe("boss");
+    expect(pickEndlessBossKind(7)).toBe("historian_vlad");
+    expect(pickEndlessBossKind(8)).toBe("vladimir");
+    expect(pickEndlessBossKind(9)).toBe("boss");
   });
 
   it("schedules generals one after another every 60 seconds in Mission 1", () => {
@@ -468,16 +494,16 @@ describe("campaign missions", () => {
       label: "FINAL TARGET OUT",
     });
 
-    const m10 = getMissionDef(10);
-    expect(getMissionHudCue(m10, 0, 30, false, 0)).toEqual({
+    const m11 = getMissionDef(11);
+    expect(getMissionHudCue(m11, 0, 30, false, 0)).toEqual({
       countdown: 150,
       label: "VLADIMIR",
     });
-    expect(getMissionHudCue(getMissionDef(10, "cs"), 0, 30, false, 0, "cs")).toEqual({
+    expect(getMissionHudCue(getMissionDef(11, "cs"), 0, 30, false, 0, "cs")).toEqual({
       countdown: 150,
       label: "VLADIMÍR",
     });
-    expect(getMissionHudCue(m10, 1, 185, false, 0)).toEqual({
+    expect(getMissionHudCue(m11, 1, 185, false, 0)).toEqual({
       countdown: null,
       label: "FINAL TARGET OUT",
     });
@@ -519,7 +545,7 @@ describe("campaign missions", () => {
     expect(isMissionComplete(m3, 1)).toBe(true);
   });
 
-  it("hides M5-M10 completely until M4 is beaten and flips visibility summary cleanly", () => {
+  it("hides M5-M11 completely until M4 is beaten and flips visibility summary cleanly", () => {
     expect(ACT_ONE_MISSION_COUNT).toBe(4);
     expect(areHiddenMissionsUnlocked(undefined)).toBe(false);
     expect(areHiddenMissionsUnlocked([])).toBe(false);
@@ -529,7 +555,7 @@ describe("campaign missions", () => {
 
     expect(getVisibleMissions([])).toHaveLength(4);
     expect(getVisibleMissions([1, 2, 3]).map((m) => m.id)).toEqual([1, 2, 3, 4]);
-    expect(getVisibleMissions([4]).map((m) => m.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(getVisibleMissions([4]).map((m) => m.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 
     expect(getVisibleCampaignSummary([])).toEqual({
       visibleCompleted: 0,
@@ -545,37 +571,37 @@ describe("campaign missions", () => {
     });
     expect(getVisibleCampaignSummary([4])).toEqual({
       visibleCompleted: 1,
-      visibleTotal: 10,
+      visibleTotal: 11,
       hiddenUnlocked: true,
       campaignCleared: false,
     });
     expect(getVisibleCampaignSummary([1, 2, 3, 4])).toEqual({
       visibleCompleted: 4,
-      visibleTotal: 10,
+      visibleTotal: 11,
       hiddenUnlocked: true,
       campaignCleared: false,
     });
-    expect(getVisibleCampaignSummary([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toEqual({
-      visibleCompleted: 10,
-      visibleTotal: 10,
+    expect(getVisibleCampaignSummary([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toEqual({
+      visibleCompleted: 11,
+      visibleTotal: 11,
       hiddenUnlocked: true,
       campaignCleared: true,
     });
 
-    expect(clampVisibleMissionId(10, [])).toBe(4);
+    expect(clampVisibleMissionId(11, [])).toBe(4);
     expect(clampVisibleMissionId(5, [1, 2, 3])).toBe(4);
     expect(clampVisibleMissionId(2, [])).toBe(2);
-    expect(clampVisibleMissionId(10, [4])).toBe(10);
+    expect(clampVisibleMissionId(11, [4])).toBe(11);
   });
 
-  it("unlocks M1-M4 sequentially, unlocks M5-M10 sequentially upon clearing M4, and picks default selection cleanly", () => {
+  it("unlocks M1-M4 sequentially, unlocks M5-M11 sequentially upon clearing M4, and picks default selection cleanly", () => {
     expect(computeUnlockedMissionAfterRun(1, 1, false, [])).toBe(1);
     expect(computeUnlockedMissionAfterRun(1, 1, true, [])).toBe(2);
     expect(computeUnlockedMissionAfterRun(2, 2, true, [1])).toBe(3);
     expect(computeUnlockedMissionAfterRun(3, 3, true, [1, 2])).toBe(4);
     expect(computeUnlockedMissionAfterRun(4, 4, true, [1, 2, 3])).toBe(5);
     expect(computeUnlockedMissionAfterRun(5, 4, false, [4])).toBe(5);
-    expect(computeUnlockedMissionAfterRun(10, 10, true, [4, 10])).toBe(10);
+    expect(computeUnlockedMissionAfterRun(11, 11, true, [4, 11])).toBe(11);
 
     // Endless Patrol respects unlockedHostiles when provided
     const m1 = getMissionDef(1);
@@ -586,13 +612,14 @@ describe("campaign missions", () => {
     expect(resolveDefaultSelectedMission(4, [1])).toBe(2);
     expect(resolveDefaultSelectedMission(4, [1, 2])).toBe(3);
     expect(resolveDefaultSelectedMission(4, [1, 2, 3])).toBe(4);
-    expect(resolveDefaultSelectedMission(10, [1, 2, 3, 4])).toBe(5);
-    expect(resolveDefaultSelectedMission(10, [1, 2, 3, 4, 5])).toBe(6);
-    expect(resolveDefaultSelectedMission(10, [1, 2, 3, 4, 5, 6])).toBe(7);
-    expect(resolveDefaultSelectedMission(10, [1, 2, 3, 4, 5, 6, 7])).toBe(8);
-    expect(resolveDefaultSelectedMission(10, [1, 2, 3, 4, 5, 6, 7, 8])).toBe(9);
-    expect(resolveDefaultSelectedMission(10, [1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(10);
-    expect(resolveDefaultSelectedMission(10, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toBe(10);
+    expect(resolveDefaultSelectedMission(11, [1, 2, 3, 4])).toBe(5);
+    expect(resolveDefaultSelectedMission(11, [1, 2, 3, 4, 5])).toBe(6);
+    expect(resolveDefaultSelectedMission(11, [1, 2, 3, 4, 5, 6])).toBe(7);
+    expect(resolveDefaultSelectedMission(11, [1, 2, 3, 4, 5, 6, 7])).toBe(8);
+    expect(resolveDefaultSelectedMission(11, [1, 2, 3, 4, 5, 6, 7, 8])).toBe(9);
+    expect(resolveDefaultSelectedMission(11, [1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(10);
+    expect(resolveDefaultSelectedMission(11, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toBe(11);
+    expect(resolveDefaultSelectedMission(11, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toBe(11);
   });
 
   it("triggers incoming warning within 10s before each scheduled target once per target", () => {
@@ -637,8 +664,8 @@ describe("campaign missions", () => {
     expect(getCompletedMissionCount([])).toBe(0);
     expect(getCompletedMissionCount([1, 1, 99, -2])).toBe(1);
     expect(isCampaignComplete([1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(false);
-    expect(isCampaignComplete([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])).toBe(true);
-    expect(getCompletedMissionCount([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10])).toBe(10);
+    expect(isCampaignComplete([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toBe(true);
+    expect(getCompletedMissionCount([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11])).toBe(11);
   });
 
   it("deploys North Korean Ninjas in M3..M10 and Endless Patrol while keeping M1 and M2 clear", () => {

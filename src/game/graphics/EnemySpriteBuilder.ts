@@ -46,6 +46,8 @@ export type EnemySpriteKey =
   | "kadyrov_cybertruck"
   | "balloon_tank"
   | "balloon_tank_surrender"
+  | "bodyguard"
+  | "historian_vlad"
   | "vladimir"
   | "vladimir_bear"
   | "vladimir_bunker";
@@ -2620,6 +2622,10 @@ export function buildEnemyRawGrid(key: EnemySpriteKey, frame: 0 | 1): EnemyGridB
       return buildVladimirBearGrid(frame);
     case "vladimir_bunker":
       return buildVladimirBunkerGrid(frame);
+    case "bodyguard":
+      return buildBodyguardGrid(frame);
+    case "historian_vlad":
+      return buildHistorianVladGrid(frame);
   }
 }
 
@@ -3025,6 +3031,159 @@ function buildVladimirBunkerGrid(frame: 0 | 1): EnemyGridBuild {
       { x: cx - 8, y: 42 + bob, kind: "z", size: "xs", color: "#facc15", outline: ENEMY_INK },
     ],
     headBounds: { x0: cx - 18, y0: 2, x1: cx + 18, y1: 36 },
+  };
+}
+
+/**
+ * 29. FSO BODYGUARD (`bodyguard` — 64x74 logical -> 128x148 physical)
+ * Towering, absurdly broad-shouldered Kremlin VIP muscle in a tight black suit,
+ * tiny head with dark aviators, coiled earpiece, and an armored tactical briefcase.
+ */
+function buildBodyguardGrid(frame: 0 | 1): EnemyGridBuild {
+  const W = 64;
+  const H = 74;
+  const pen = new GridPen(W, H);
+  const cx = 32;
+  const stride = frame === 0 ? 3 : -3;
+  const bob = frame === 0 ? 0 : 2;
+
+  // Heavy polished black shoes
+  pen.box(cx - 14 + stride, 62, 10, 8, "#0f172a", ENEMY_INK);
+  pen.box(cx + 4 - stride, 62, 10, 8, "#0f172a", ENEMY_INK);
+  pen.hSpan(cx - 12 + stride, cx - 7 + stride, 64, "#475569");
+  pen.hSpan(cx + 6 - stride, cx + 11 - stride, 64, "#475569");
+
+  // Thick suit trousers
+  pen.box(cx - 13 + Math.round(stride * 0.5), 46, 11, 18, "#1e293b", ENEMY_INK);
+  pen.box(cx + 2 - Math.round(stride * 0.5), 46, 11, 18, "#1e293b", ENEMY_INK);
+
+  // Towering broad-shouldered black suit torso + white shirt V + crimson tie
+  pen.box(cx - 22, 18 + bob, 44, 30, "#0f172a", ENEMY_INK);
+  pen.box(cx - 20, 20 + bob, 40, 25, "#1e293b");
+  pen.box(cx - 5, 20 + bob, 10, 14, "#f8fafc", ENEMY_INK);
+  pen.box(cx - 2, 22 + bob, 4, 15, "#b91c1c", ENEMY_INK);
+  // Broad shoulder pads
+  pen.box(cx - 25, 19 + bob, 8, 12, "#0f172a", ENEMY_INK);
+  pen.box(cx + 17, 19 + bob, 8, 12, "#0f172a", ENEMY_INK);
+
+  // Tiny head with dark aviators + coiled white earpiece
+  pen.ellipse(cx, 11 + bob, 9, 9, "#d49b79", ENEMY_INK);
+  pen.ellipse(cx, 11 + bob, 7, 7, "#f0c2a2");
+  pen.box(cx - 8, 3 + bob, 16, 4, "#334155", ENEMY_INK);
+  pen.box(cx - 7, 8 + bob, 6, 4, "#020617", ENEMY_INK);
+  pen.box(cx + 1, 8 + bob, 6, 4, "#020617", ENEMY_INK);
+  pen.px(cx - 5, 9 + bob, "#38bdf8");
+  pen.px(cx + 3, 9 + bob, "#38bdf8");
+  pen.box(cx - 10, 10 + bob, 2, 7, "#e2e8f0");
+
+  // Armored silver-black tactical briefcase held out front
+  const bx = cx + 4 + (frame === 0 ? 0 : 2);
+  const by = 29 + bob;
+  pen.box(bx - 16, by, 28, 20, "#334155", ENEMY_INK);
+  pen.box(bx - 14, by + 2, 24, 16, "#64748b");
+  pen.hSpan(bx - 14, bx + 9, by + 3, "#cbd5e1");
+  pen.box(bx - 6, by - 4, 10, 4, "#0f172a", ENEMY_INK);
+  pen.box(bx - 12, by + 6, 4, 4, "#facc15");
+
+  pen.addOutline(ENEMY_INK);
+
+  return {
+    key: "bodyguard",
+    width: W,
+    height: H,
+    baseFacing: "r",
+    pixels: pen.pixels,
+    stencils: [
+      {
+        x: bx - 2,
+        y: by + 6,
+        kind: "text",
+        text: "FSO",
+        size: "xs",
+        color: "#f8fafc",
+        outline: ENEMY_INK,
+      },
+    ],
+    headBounds: { x0: cx - 12, y0: 1, x1: cx + 12, y1: 20 },
+  };
+}
+
+/**
+ * 30. PUTIN BODY DOUBLE #8 ("HISTORIAN VLAD") (`historian_vlad` — 144x148 logical -> 288x296 physical)
+ * Formal dark Kremlin suit clutching the massive leather "862 AD" History Binder,
+ * blinking bunker-comms earpiece, and animated lecturing hand.
+ */
+function buildHistorianVladGrid(frame: 0 | 1): EnemyGridBuild {
+  const W = 144;
+  const H = 148;
+  const pen = new GridPen(W, H);
+  const cx = 72;
+  const bob = frame === 0 ? 0 : 3;
+
+  // Polished dark podium/carpet base + shoes
+  pen.ellipse(cx, 134, 46, 10, "#312e81", ENEMY_INK);
+  pen.box(cx - 20, 118, 14, 12, "#0f172a", ENEMY_INK);
+  pen.box(cx + 6, 118, 14, 12, "#0f172a", ENEMY_INK);
+
+  // Tailored dark navy suit + crimson tie
+  pen.box(cx - 24, 86 + bob, 20, 34, "#1e293b", ENEMY_INK);
+  pen.box(cx + 4, 86 + bob, 20, 34, "#1e293b", ENEMY_INK);
+  pen.box(cx - 32, 46 + bob, 64, 46, "#0f172a", ENEMY_INK);
+  pen.box(cx - 28, 48 + bob, 56, 42, "#1e293b");
+  pen.box(cx - 8, 48 + bob, 16, 26, "#f8fafc", ENEMY_INK);
+  pen.box(cx - 3, 52 + bob, 6, 24, "#dc2626", ENEMY_INK);
+
+  // Lecturing arm raised on left
+  const armY = 44 + bob - (frame === 0 ? 0 : 6);
+  pen.box(cx - 46, armY, 16, 28, "#1e293b", ENEMY_INK);
+  pen.ellipse(cx - 38, armY - 2, 7, 7, "#f0c2a2", ENEMY_INK);
+
+  // Massive leather-bound "862 AD" History Binder held on right
+  const bindX = cx + 14;
+  const bindY = 52 + bob + (frame === 0 ? 0 : 3);
+  pen.box(bindX, bindY, 38, 44, "#78350f", ENEMY_INK);
+  pen.box(bindX + 3, bindY + 3, 32, 38, "#92400e");
+  pen.box(bindX + 30, bindY + 4, 6, 36, "#fef3c7");
+  pen.hSpan(bindX + 4, bindX + 28, bindY + 6, "#facc15");
+  pen.hSpan(bindX + 4, bindX + 28, bindY + 36, "#facc15");
+
+  // Big-head Body Double #8 caricature + blinking bunker earpiece
+  pen.ellipse(cx, 25 + bob, 22, 22, "#c68967", ENEMY_INK);
+  pen.ellipse(cx, 24 + bob, 19, 19, "#f0c2a2");
+  pen.ellipse(cx - 2, 16 + bob, 11, 6, "#fde2ce");
+  pen.box(cx - 21, 16 + bob, 5, 11, "#94a3b8", ENEMY_INK);
+  pen.box(cx + 16, 16 + bob, 5, 11, "#94a3b8", ENEMY_INK);
+  pen.box(cx - 24, 20 + bob, 5, 9, "#0f172a", ENEMY_INK);
+  pen.px(cx - 22, 22 + bob, frame === 0 ? "#38bdf8" : "#f43f5e");
+  pen.hSpan(cx - 13, cx - 4, 16 + bob, "#475569");
+  pen.hSpan(cx + 4, cx + 13, 16 + bob, "#475569");
+  pen.box(cx - 13, 19 + bob, 9, 6, "#ffffff", ENEMY_INK);
+  pen.box(cx + 4, 19 + bob, 9, 6, "#ffffff", ENEMY_INK);
+  pen.rect(cx - 9 + frame, 21 + bob, 3, 3, "#0284c7");
+  pen.rect(cx + 7 + frame, 21 + bob, 3, 3, "#0284c7");
+  pen.box(cx - 6, 32 + bob, 12, 5, "#450a0a", ENEMY_INK);
+  pen.hSpan(cx - 4, cx + 4, 33 + bob, "#ffffff");
+
+  pen.addOutline(ENEMY_INK);
+
+  return {
+    key: "historian_vlad",
+    width: W,
+    height: H,
+    baseFacing: "r",
+    pixels: pen.pixels,
+    stencils: [
+      {
+        x: bindX + 16,
+        y: bindY + 14,
+        kind: "text",
+        text: "862",
+        size: "sm",
+        color: "#facc15",
+        outline: ENEMY_INK,
+      },
+    ],
+    headBounds: { x0: cx - 24, y0: 2, x1: cx + 24, y1: 48 },
   };
 }
 
@@ -5937,6 +6096,19 @@ export function buildEnemyDamagedGrid(
     pen.line(cx - 22, cy + 8, cx - 34 - frame * 3, cy - 2, "#facc15", 2);
     pen.ellipse(cx - 16, Math.max(8, Math.round(H * 0.2)) - frame * 2, 3, 4, "#38bdf8", ENEMY_INK);
     pen.ellipse(cx + 16, Math.max(8, Math.round(H * 0.2)) + frame * 2, 3, 4, "#38bdf8", ENEMY_INK);
+  } else if (key === "bodyguard") {
+    // Cracked tactical briefcase, electric sparks & blue isolenta patch
+    pen.box(cx - 4, cy + 2, 16, 4, "#0088ff", ENEMY_INK);
+    pen.line(cx + 4, cy - 6, cx + 18 + frame * 3, cy - 14, "#facc15", 2);
+    pen.ellipse(cx - 10, 12 - frame * 2, 2, 3, "#38bdf8", ENEMY_INK);
+  } else if (key === "historian_vlad") {
+    // Shorting earpiece sparks, flying 862 AD history pages & frantic sweat beads!
+    pen.box(cx + 20, cy - 14 - frame * 3, 10, 12, "#fef3c7", ENEMY_INK);
+    pen.box(cx - 34, cy - 8 + frame * 3, 10, 12, "#fef3c7", ENEMY_INK);
+    pen.line(cx - 22, 20, cx - 38 - frame * 4, 10, "#38bdf8", 2);
+    pen.ellipse(cx + 14, cy - 6, frame === 0 ? 5 : 7, 6, "#ff5400", ENEMY_INK);
+    pen.ellipse(cx + 14, cy - 6, 3, 3, "#fef08a");
+    pen.ellipse(cx - 16, 12 - frame * 2, 3, 4, "#38bdf8", ENEMY_INK);
   } else {
     // Riot shield crack / Prigozhin rage fire
     pen.ellipse(cx, cy - 6, frame === 0 ? 4 : 5, frame === 0 ? 5 : 6, "#ff5400", ENEMY_INK);

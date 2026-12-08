@@ -1,6 +1,6 @@
 # Agent Guidelines: Operation: Flannel Storm
 
-16-bit retro parody bullet-heaven game: General Pavel's one-button flannel ambush and a 10-mission liberation campaign. Domain terms: `GLOSSARY.md`. Decisions: `docs/adr/`. Building a mission or boss: `docs/mission-design-guide.md`. Open defects and unbuilt ideas: `docs/backlog.md`.
+16-bit retro parody bullet-heaven game: General Pavel's one-button flannel ambush and an 11-mission liberation campaign. Domain terms: `GLOSSARY.md`. Decisions: `docs/adr/`. Building a mission or boss: `docs/mission-design-guide.md`. Open defects and unbuilt ideas: `docs/backlog.md`.
 
 ## 1. Stack
 
@@ -9,7 +9,7 @@ React 19 (HUD, menus, overlays) · Phaser 3.88+ (rendering, arcade physics) · V
 ## 2. Architecture rules
 
 1. **Phaser ↔ React only through `bus`** (`src/game/eventBus.ts`, strongly typed). Phaser emits `stats-update`, `trigger-level-up`, `level-clear`, `tactical-banner`, `game-over`; it listens to `deploy`, `select-upgrade`, `reroll-upgrade`, `pause-game`, `resume-game`, `continue-endless`, `set-muted`, `set-shake`, `quit`. Neither side mutates the other's state.
-2. **Missions and bosses are data-driven.** `src/game/missions.ts` defines all 10 missions: Act I `M1`–`M4`, Act II `M5`–`M10` hidden until `M4` is cleared. Each boss has one pure module (`campaignBosses.ts` for `M1`–`M3`, `balloonTankBoss.ts`, `volokovBoss.ts`, `mechBoss.ts`, `babaYagaBoss.ts`, `catherineBoss.ts`, `kadyrovBoss.ts`, `vladimirBoss.ts`) plus shared `enemyTactics.ts` and `bossDurability.ts`. Mission exclusivity, gating, and HUD cues live in `missions.ts` helpers. Briefing copy stays qualitative: no exact timers, counts or durations (ADR-0004).
+2. **Missions and bosses are data-driven.** `src/game/missions.ts` defines all 11 missions: Act I `M1`–`M4`, Act II `M5`–`M11` hidden until `M4` is cleared. Each boss has one pure module (`campaignBosses.ts` for `M1`–`M3`, `balloonTankBoss.ts`, `volokovBoss.ts`, `mechBoss.ts`, `babaYagaBoss.ts`, `catherineBoss.ts`, `kadyrovBoss.ts`, `historianBoss.ts`, `vladimirBoss.ts`) plus shared `enemyTactics.ts` and `bossDurability.ts`. Mission exclusivity, gating, and HUD cues live in `missions.ts` helpers. Briefing copy stays qualitative: no exact timers, counts or durations (ADR-0004).
 3. **Systems** (`src/game/systems/`): `EnemySystem` (hostile and boss AI, waves, token pool, squad rushes), `WeaponSystem` (cooldowns, volleys, covert targeting), `LootSystem` (pickups, magnet, Shiba companion), `TerrainSystem` (sector presets, river, caches, Rally Flags), `FxSystem` (particles, pooled damage numbers).
 4. **Procedural graphics only** (`src/game/graphics/`): sprites are built on canvas by the builders, with no external sprite sheets.
 5. **Pure logic stays pure.** Formulas for progression, missions, boss phases and counterplay, enemy tactics, upgrade balance, and vanity live in Phaser-free, DOM-free modules. Every change to them ships with Vitest tests.

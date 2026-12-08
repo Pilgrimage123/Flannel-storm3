@@ -3998,118 +3998,28 @@
 .czech-pop-panel {
   position: relative;
   z-index: 2;
-  border: 2px solid #38bdf8;
-  background: linear-gradient(
-    90deg,
-    rgba(29, 78, 216, 0.16) 0%,
-    rgba(15, 23, 42, 0.94) 50%,
-    rgba(220, 38, 38, 0.16) 100%
-  );
-  padding: 9px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    4px 4px 0 #060806;
+  width: 100%;
+  line-height: 0;
 }
 
-.czech-pop-panel.surging {
-  border-color: var(--color-gold);
-  box-shadow:
-    0 0 16px rgba(255, 214, 10, 0.28),
-    4px 4px 0 #060806;
+.czech-pop-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
-.czech-pop-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.czech-pop-title-group {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.czech-pop-label {
-  font-size: 13px;
-  color: #f8fafc;
-  letter-spacing: 0.03em;
-  text-shadow: 1px 1px 0 #050705;
-}
-
-.czech-pop-flavor {
-  font-family: ui-monospace, monospace;
-  font-size: 14px;
-  color: #93c5fd;
-  margin-top: 2px;
-}
-
-.czech-pop-readout-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.czech-pop-badge {
-  font-size: 11px;
-  padding: 3px 7px;
-  border: 1px solid #ffd60a;
-  background: rgba(255, 214, 10, 0.14);
-  color: var(--color-gold);
-  white-space: nowrap;
-}
-
-.czech-pop-pct {
-  font-size: clamp(20px, 2.7vw, 28px);
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  text-shadow:
-    2px 2px 0 #1d4ed8,
-    -1px -1px 0 #dc2626;
-  min-width: 68px;
-  text-align: right;
-}
-
-.czech-pop-meter {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(20, minmax(0, 1fr));
-  gap: 2px;
-  padding: 3px;
-  background: #060a06;
-  border: 1px solid #334155;
-}
-
-.czech-pop-centerline {
+.czech-pop-sr {
   position: absolute;
-  left: 50%;
-  top: -2px;
-  bottom: -2px;
-  width: 2px;
-  background: var(--color-gold);
-  transform: translateX(-50%);
-  z-index: 2;
-  box-shadow: 0 0 6px rgba(255, 214, 10, 0.85);
-}
-
-.czech-pop-seg {
-  height: 8px;
-  background: #141c2b;
-  transition: background-color 60ms linear;
-}
-
-.czech-pop-seg.lit {
-  background: #38bdf8;
-}
-
-.czech-pop-seg.peak {
-  background: #ffd60a;
-  box-shadow: 0 0 8px rgba(255, 214, 10, 0.9);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Beat 3: Dramatic 90s "NEW UNLOCK!" Challenger Showcase */

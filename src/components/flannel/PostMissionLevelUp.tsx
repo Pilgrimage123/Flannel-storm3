@@ -23,6 +23,7 @@ import {
   type VanityFrameSnapshot,
 } from "@/game/vanityProgression";
 import type { PostMissionUnlocks } from "@/game/unlocks";
+import { CzechPopularityGauge } from "./CzechPopularityGauge";
 import pavelPortraitLoud from "@/assets/images/pavel_hud_loud_v2_1795894848410.jpg";
 import pavelPortraitStealth from "@/assets/images/pavel_hud_stealth_v2_1795894848362.jpg";
 
@@ -89,7 +90,6 @@ const ARCADE_PALETTE = [
 ];
 const XP_SEGMENTS = 24;
 const STAT_MINI_SEGMENTS = 16;
-const POPULARITY_SEGMENTS = 20;
 
 export function PostMissionLevelUp({
   result,
@@ -134,6 +134,7 @@ export function PostMissionLevelUp({
   const [pulseKey, setPulseKey] = useState(0);
   const [rankPopKey, setRankPopKey] = useState(0);
   const [barFlashKey, setBarFlashKey] = useState(0);
+  const [popBonkCount, setPopBonkCount] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -284,6 +285,7 @@ export function PostMissionLevelUp({
       // Beat 2 finale: Czech Republic Popularity ceiling boing
       if (curTimeline.popularityProgress >= 0.65 && !popBoingedRef.current) {
         popBoingedRef.current = true;
+        setPopBonkCount((c) => c + 1);
         synth.vanityPopularityBoing();
       }
 
@@ -1023,54 +1025,12 @@ export function PostMissionLevelUp({
         </div>
 
         {/* 7th Dedicated Full-Width Gag Stat: Czech Republic Popularity (Forever 48%–52%) */}
-        <div
-          className={`czech-pop-panel ${timeline.popularityProgress > 0 && timeline.popularityProgress < 1 ? "surging" : ""}`}
-          data-testid="fake-stat-czechPopularity"
-        >
-          <div className="czech-pop-head">
-            <div className="czech-pop-title-group">
-              {pixelUrls.czechPopularity ? (
-                <img
-                  src={pixelUrls.czechPopularity}
-                  alt={pick(CEREMONY_COPY.czechPopularityAlt, locale)}
-                  className="fake-stat-pixel-icon"
-                />
-              ) : null}
-              <div>
-                <div className="czech-pop-label">
-                  {pick(CEREMONY_COPY.czechPopularityLabel, locale)}
-                </div>
-                <div className="czech-pop-flavor">
-                  {pick(CEREMONY_COPY.czechPopularityFlavor, locale)}
-                </div>
-              </div>
-            </div>
-            <div className="czech-pop-readout-group">
-              <span className="czech-pop-badge">
-                {pick(CEREMONY_COPY.czechPopularityBadge, locale)}
-              </span>
-              <strong className="czech-pop-pct" data-testid="czech-popularity-value">
-                {czechPopularity}%
-              </strong>
-            </div>
-          </div>
-
-          <div className="czech-pop-meter" aria-hidden="true">
-            <span className="czech-pop-centerline" />
-            {Array.from({ length: POPULARITY_SEGMENTS }, (_, idx) => {
-              // Map 20 segments across 40%..60% so 48..52% dances visibly around the 50% centerline
-              const segPct = 40 + idx;
-              const active = segPct <= czechPopularity;
-              const isPeak = segPct === czechPopularity;
-              return (
-                <span
-                  key={idx}
-                  className={`czech-pop-seg ${active ? "lit" : ""} ${isPeak ? "peak" : ""}`}
-                />
-              );
-            })}
-          </div>
-        </div>
+        <CzechPopularityGauge
+          percent={czechPopularity}
+          surgeProgress={timeline.popularityProgress}
+          bonkTriggerCount={popBonkCount}
+          reducedMotion={reducedMotion}
+        />
 
         {/* Beat 3: Dramatic 90s "NEW UNLOCK!" Showcase (First-Time Victories Only) */}
         {hasUnlocks && timeline.unlockProgress > 0 && unlocks ? (

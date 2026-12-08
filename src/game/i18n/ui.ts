@@ -233,6 +233,16 @@ export const CEREMONY_COPY = {
     cs: "Pixelová ikona české vlajky",
     uk: "Піксельна іконка прапора Чехії",
   },
+  czechPopularityMarginTag: {
+    en: "±2%",
+    cs: "±2 %",
+    uk: "±2%",
+  },
+  czechPopularityBoingPop: {
+    en: "*BOING!*",
+    cs: "*BOING!*",
+    uk: "*БОЙНГ!*",
+  },
   unlockBannerArsenal: {
     en: "NEW ARSENAL UNLOCKED!",
     cs: "NOVÝ ARZENÁL ODEMČEN!",

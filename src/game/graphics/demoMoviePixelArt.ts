@@ -457,3 +457,30 @@ export function drawCrtScanlines(
   }
   ctx.restore();
 }
+
+export function drawImageCover(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+) {
+  const sw = img.naturalWidth;
+  const sh = img.naturalHeight;
+  if (sw <= 0 || sh <= 0) return;
+  const srcRatio = sw / sh;
+  const dstRatio = dw / dh;
+  let sx = 0;
+  let sy = 0;
+  let cropW = sw;
+  let cropH = sh;
+  if (srcRatio > dstRatio) {
+    cropW = sh * dstRatio;
+    sx = (sw - cropW) * 0.5;
+  } else if (srcRatio < dstRatio) {
+    cropH = sw / dstRatio;
+    sy = (sh - cropH) * 0.5;
+  }
+  ctx.drawImage(img, sx, sy, cropW, cropH, dx, dy, dw, dh);
+}

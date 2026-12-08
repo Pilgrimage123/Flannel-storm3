@@ -10,9 +10,9 @@ While [ADR-0008](./0008-intro-movie-cinematography.md) established the determini
 
 ## Decision
 
-1. **Hybrid Bespoke 16-Bit Arcade Cutscene Plates + Live Canvas Compositing (Starting with `0.0s–10.5s`)**:
+1. **Hybrid Bespoke 16-Bit Arcade Cutscene Plates + Live Canvas Compositing (Phased Rollout: `0.0s–31.2s` Active)**:
    - Replace procedural `fillRect` character and environment art with **bespoke, text-free 16-bit Sega Genesis / _Streets of Rage 2_ × _Metal Slug_ pixel-art plates** bundled as static Vite assets in `src/assets/images/intro/`.
-   - Roll out first as a **`0.0s–10.5s` vertical slice** (Beat 1 `cabin_headline` and Beat 2 `ekonomika`: `act1_cabin.jpg`, `act1_broadsheet.jpg`, `act1_ekonomika.jpg`, `act1_pavel_cam.jpg`), keeping `10.5s–95.0s` on the existing procedural rig until the vertical slice is validated.
+   - Rolled out first as a `0.0s–10.5s` vertical slice (4 plates) and expanded to **`0.0s–31.2s` (Beats `01/10`–`05/10`, 9 plates)**: `act1_cabin.jpg`, `act1_broadsheet.jpg`, `act1_ekonomika.jpg`, `act1_pavel_cam.jpg`, `act1_pavel_cam_rage.jpg`, `act1_martina.jpg`, `act1_tomas.jpg`, `act1_gastro.jpg`, and `act1_kultura.jpg`, keeping `31.2s–95.0s` on the existing procedural rig until the remaining 10 plates are generated.
    - Preload plates in `DemoMovieSpriteBank` (`src/game/graphics/demoMovieIntroPlates.ts`) with graceful fallback to procedural rendering before decode and safe `null` stubs in Node/Vitest environments.
 
 2. **Arcade Beat-'Em-Up Caricature Proportions & Authentic Likeness**:

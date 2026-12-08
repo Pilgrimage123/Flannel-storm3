@@ -3,7 +3,7 @@ import {
   DEMO_MOVIE_HD_WIDTH,
   DEMO_MOVIE_HEIGHT,
   DEMO_MOVIE_WIDTH,
-  HLAS_LIDU_START_SEC,
+  DIALOGUE_START_SEC,
   type DemoMovieState,
   type DemoPanelId,
 } from "../demoMovie";
@@ -32,6 +32,7 @@ import {
   drawArcadeSpeedlines,
   drawBeveledArcadePlate,
   drawCrtScanlines,
+  drawImageCover,
   drawStarburstImpact,
   fillPixelEllipse,
   INK,
@@ -123,33 +124,6 @@ export function createDemoMovieSpriteBank(): DemoMovieSpriteBank {
   };
 }
 
-function drawImageCover(
-  ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
-  dx: number,
-  dy: number,
-  dw: number,
-  dh: number,
-) {
-  const sw = img.naturalWidth;
-  const sh = img.naturalHeight;
-  if (sw <= 0 || sh <= 0) return;
-  const srcRatio = sw / sh;
-  const dstRatio = dw / dh;
-  let sx = 0;
-  let sy = 0;
-  let cropW = sw;
-  let cropH = sh;
-  if (srcRatio > dstRatio) {
-    cropW = sh * dstRatio;
-    sx = (sw - cropW) * 0.5;
-  } else if (srcRatio < dstRatio) {
-    cropH = sw / dstRatio;
-    sy = (sh - cropH) * 0.5;
-  }
-  ctx.drawImage(img, sx, sy, cropW, cropH, dx, dy, dw, dh);
-}
-
 function wrapPixelLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(" ");
   const lines: string[] = [];
@@ -200,8 +174,8 @@ function renderPresidentialCabinHD(
   const loc = getLocale();
   const t = state.timeSec;
 
-  // Bespoke 16-bit Arcade Art Plate for the first 10 seconds (0.0s -> 10.5s)
-  if (t < HLAS_LIDU_START_SEC && isPlateReady(bank.plates.cabin)) {
+  // Bespoke 16-bit Arcade Art Plate across Beats 01/10-05/10 (0.0s -> 31.2s)
+  if (t < DIALOGUE_START_SEC && isPlateReady(bank.plates.cabin)) {
     const bobY = reducedMotion ? 0 : Math.round(cabin.breathPx * 0.6);
     drawImageCover(
       ctx,
@@ -716,9 +690,20 @@ function renderPavelReactionCamHD(
   ctx.rect(rx + 4, ry + 24, rw - 8, rh - 28);
   ctx.clip();
 
-  if (state.timeSec < HLAS_LIDU_START_SEC && isPlateReady(bank.plates.pavelCam)) {
-    const jitterX = cabin.pavelMood !== "calm" ? Math.round(Math.sin(state.timeSec * 38) * 1.5) : 0;
-    drawImageCover(ctx, bank.plates.pavelCam, dstX + jitterX, dstY, dstW, dstH);
+  const useRage = cabin.pavelMood === "overload" || cabin.foreheadVeinPulse > 0.05;
+  const activePlate =
+    useRage && isPlateReady(bank.plates.pavelCamRage)
+      ? bank.plates.pavelCamRage
+      : bank.plates.pavelCam;
+
+  if (isPlateReady(activePlate)) {
+    const jitterX =
+      cabin.pavelMood === "overload"
+        ? Math.round(Math.sin(state.timeSec * 52) * 2.5)
+        : cabin.pavelMood !== "calm"
+          ? Math.round(Math.sin(state.timeSec * 38) * 1.5)
+          : 0;
+    drawImageCover(ctx, activePlate, dstX + jitterX, dstY, dstW, dstH);
 
     // Subtle CRT scanlines across reaction feed
     ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
@@ -733,6 +718,15 @@ function renderPavelReactionCamHD(
       pxRect(ctx, sx, sy, 7, 11, SOR_INK);
       pxRect(ctx, sx + 1, sy + 1, 5, 9, "#38bdf8");
       pxRect(ctx, sx + 2, sy + 2, 2, 3, "#ffffff");
+    }
+
+    // Rising overload steam puffs above head
+    if (cabin.pavelMood === "overload") {
+      for (let s = 0; s < 4; s++) {
+        const sy = ry + 42 - ((Math.floor(state.timeSec * 36) + s * 9) % 24);
+        fillPixelEllipse(ctx, rx + 24 + s * 28, sy, 9, 5, "#fca5a5");
+        fillPixelEllipse(ctx, rx + 24 + s * 28, sy - 1, 5, 3, "#ffffff");
+      }
     }
     ctx.restore();
   } else {
@@ -1069,46 +1063,109 @@ function renderNewspaperPanelContentHD(
       }
     }
   } else if (panelId === "hlas_martina") {
-    ctx.drawImage(npSprites.artMartina, artX, artY);
-    // Live miniature explosions & tiny tank inside wood-grain CRT screen (x:15..67, y:29..71)
-    const boomPulse = Math.floor(t * 10) % 2 === 0;
-    const tvX = artX + 15;
-    const tvY = artY + 29;
-    pxRect(ctx, tvX + 26, tvY + 24, 18, 9, "#4b5563");
-    pxRect(ctx, tvX + 30, tvY + 20, 10, 5, "#64748b");
-    pxRect(ctx, tvX + 20, tvY + 21, 10, 2, "#94a3b8");
-    pxEllipse(ctx, tvX + 16, tvY + 18, boomPulse ? 11 : 7, boomPulse ? 9 : 5, "#f97316", "#fde047");
-    pxRect(ctx, tvX + 14, tvY + 16, 4, 4, "#ffffff");
-    // Red IR click spark from Martina's TV remote
-    if (boomPulse) {
-      pxRect(ctx, artX + 59, artY + 106, 5, 5, "#ef4444");
-      pxRect(ctx, artX + 60, artY + 107, 3, 3, "#fef08a");
+    if (isPlateReady(bank.plates.martina)) {
+      pxRect(ctx, artX - 2, artY - 2, artW + 4, artH + 4, SOR_INK);
+      drawImageCover(ctx, bank.plates.martina, artX, artY, artW, artH);
+      // Live miniature explosions & tiny tank inside the blank wood-grain CRT screen
+      const boomPulse = Math.floor(t * 10) % 2 === 0;
+      const tvX = artX + 26;
+      const tvY = artY + 60;
+      pxRect(ctx, tvX + 18, tvY + 20, 14, 7, "#4b5563");
+      pxRect(ctx, tvX + 21, tvY + 17, 8, 4, "#64748b");
+      pxRect(ctx, tvX + 13, tvY + 18, 8, 2, "#94a3b8");
+      pxEllipse(
+        ctx,
+        tvX + 11,
+        tvY + 15,
+        boomPulse ? 8 : 5,
+        boomPulse ? 7 : 4,
+        "#f97316",
+        "#fde047",
+      );
+      pxRect(ctx, tvX + 9, tvY + 13, 3, 3, "#ffffff");
+      // Red IR click spark from Martina's TV remote
+      if (boomPulse) {
+        pxRect(ctx, artX + 124, artY + 118, 5, 5, "#ef4444");
+        pxRect(ctx, artX + 125, artY + 119, 3, 3, "#fef08a");
+      }
+      // Floating chain of sleepy gray "Zzz..."
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = 'bold 16px "Pixelify Sans", monospace';
+      const zFloat = Math.round((t * 16) % 10);
+      ctx.fillText("Zzz...", artX + 126, artY + 22 - (zFloat % 6));
+    } else {
+      ctx.drawImage(npSprites.artMartina, artX, artY);
+      // Live miniature explosions & tiny tank inside wood-grain CRT screen (x:15..67, y:29..71)
+      const boomPulse = Math.floor(t * 10) % 2 === 0;
+      const tvX = artX + 15;
+      const tvY = artY + 29;
+      pxRect(ctx, tvX + 26, tvY + 24, 18, 9, "#4b5563");
+      pxRect(ctx, tvX + 30, tvY + 20, 10, 5, "#64748b");
+      pxRect(ctx, tvX + 20, tvY + 21, 10, 2, "#94a3b8");
+      pxEllipse(
+        ctx,
+        tvX + 16,
+        tvY + 18,
+        boomPulse ? 11 : 7,
+        boomPulse ? 9 : 5,
+        "#f97316",
+        "#fde047",
+      );
+      pxRect(ctx, tvX + 14, tvY + 16, 4, 4, "#ffffff");
+      // Red IR click spark from Martina's TV remote
+      if (boomPulse) {
+        pxRect(ctx, artX + 59, artY + 106, 5, 5, "#ef4444");
+        pxRect(ctx, artX + 60, artY + 107, 3, 3, "#fef08a");
+      }
+      // Floating chain of sleepy gray "Zzz..."
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = 'bold 16px "Pixelify Sans", monospace';
+      const zFloat = Math.round((t * 16) % 10);
+      ctx.fillText("Zzz...", artX + 124, artY + 22 - (zFloat % 6));
     }
-    // Floating chain of sleepy gray "Zzz..."
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = 'bold 16px "Pixelify Sans", monospace';
-    const zFloat = Math.round((t * 16) % 10);
-    ctx.fillText("Zzz...", artX + 124, artY + 22 - (zFloat % 6));
   } else if (panelId === "hlas_tomas") {
-    // Pulsing crimson rage backdrop behind full-body 32-bit Tomáš (48)
-    const redPulse = Math.floor(t * 8) % 2 === 0 ? "#7f1d1d" : "#450a0a";
-    pxRect(ctx, artX, artY, artW, artH, redPulse);
-    ctx.drawImage(npSprites.artTomas, artX, artY);
-    // Sad rising gray smoke from empty kettle grill
-    for (let s = 0; s < 3; s++) {
-      const sy = artY + 90 - ((Math.floor(t * 24) + s * 14) % 34);
-      const sx = artX + 36 + Math.round(Math.sin(t * 5 + s) * 6);
-      fillPixelEllipse(ctx, sx, sy, 8, 5, "#94a3b8");
-    }
-    // Flickering 32-bit rage flames shooting straight out of Tomáš's eyes!
-    const fh = 8 + (Math.floor(t * 14) % 5);
-    for (const ex of [artX + 104, artX + 121]) {
-      pxRect(ctx, ex - 2, artY + 38 - fh, 10, fh, "#ef4444");
-      pxRect(ctx, ex, artY + 40 - Math.round(fh * 0.7), 6, Math.round(fh * 0.7), "#fde047");
-      pxRect(ctx, ex + 2, artY + 37, 2, 3, "#ffffff");
+    if (isPlateReady(bank.plates.tomas)) {
+      pxRect(ctx, artX - 2, artY - 2, artW + 4, artH + 4, SOR_INK);
+      drawImageCover(ctx, bank.plates.tomas, artX, artY, artW, artH);
+      // Sad rising gray smoke from empty kettle grill
+      for (let s = 0; s < 3; s++) {
+        const sy = artY + 94 - ((Math.floor(t * 24) + s * 14) % 30);
+        const sx = artX + 54 + Math.round(Math.sin(t * 5 + s) * 5);
+        fillPixelEllipse(ctx, sx, sy, 7, 4, "#94a3b8");
+      }
+      // Flickering 32-bit rage flames shooting out of Tomáš's eyes
+      const fh = 7 + (Math.floor(t * 14) % 4);
+      for (const ex of [artX + 94, artX + 114]) {
+        pxRect(ctx, ex - 2, artY + 46 - fh, 8, fh, "#ef4444");
+        pxRect(ctx, ex, artY + 47 - Math.round(fh * 0.7), 4, Math.round(fh * 0.7), "#fde047");
+        pxRect(ctx, ex + 1, artY + 45, 2, 2, "#ffffff");
+      }
+    } else {
+      // Pulsing crimson rage backdrop behind full-body 32-bit Tomáš (48)
+      const redPulse = Math.floor(t * 8) % 2 === 0 ? "#7f1d1d" : "#450a0a";
+      pxRect(ctx, artX, artY, artW, artH, redPulse);
+      ctx.drawImage(npSprites.artTomas, artX, artY);
+      // Sad rising gray smoke from empty kettle grill
+      for (let s = 0; s < 3; s++) {
+        const sy = artY + 90 - ((Math.floor(t * 24) + s * 14) % 34);
+        const sx = artX + 36 + Math.round(Math.sin(t * 5 + s) * 6);
+        fillPixelEllipse(ctx, sx, sy, 8, 5, "#94a3b8");
+      }
+      // Flickering 32-bit rage flames shooting straight out of Tomáš's eyes!
+      const fh = 8 + (Math.floor(t * 14) % 5);
+      for (const ex of [artX + 104, artX + 121]) {
+        pxRect(ctx, ex - 2, artY + 38 - fh, 10, fh, "#ef4444");
+        pxRect(ctx, ex, artY + 40 - Math.round(fh * 0.7), 6, Math.round(fh * 0.7), "#fde047");
+        pxRect(ctx, ex + 2, artY + 37, 2, 3, "#ffffff");
+      }
     }
   } else if (panelId === "gastro") {
-    ctx.drawImage(npSprites.artGastroBase, artX, artY);
+    if (isPlateReady(bank.plates.gastro)) {
+      pxRect(ctx, artX - 2, artY - 2, artW + 4, artH + 4, SOR_INK);
+      drawImageCover(ctx, bank.plates.gastro, artX, artY, artW, artH);
+    } else {
+      ctx.drawImage(npSprites.artGastroBase, artX, artY);
+    }
     // Space Invaders descending formation of 32-bit Borscht Bowls & Flying Varenyky!
     const invShiftX = Math.round(Math.sin(t * 5) * 12);
     for (let row = 0; row < 2; row++) {
@@ -1128,14 +1185,21 @@ function renderNewspaperPanelContentHD(
         }
       }
     }
-    // Animated glistening blue pixel tears streaming down the crying dumpling's cheeks
-    const tearDrop = Math.floor(t * 16) % 6;
-    pxRect(ctx, artX + 88, artY + 125, 4, 10 + tearDrop, "#38bdf8");
-    pxRect(ctx, artX + 89, artY + 126, 2, 6, "#e0f2fe");
-    pxRect(ctx, artX + 112, artY + 125, 4, 10 + ((tearDrop + 3) % 6), "#38bdf8");
-    pxRect(ctx, artX + 113, artY + 126, 2, 6, "#e0f2fe");
+    if (!isPlateReady(bank.plates.gastro)) {
+      // Animated glistening blue pixel tears streaming down the procedural dumpling's cheeks
+      const tearDrop = Math.floor(t * 16) % 6;
+      pxRect(ctx, artX + 88, artY + 125, 4, 10 + tearDrop, "#38bdf8");
+      pxRect(ctx, artX + 89, artY + 126, 2, 6, "#e0f2fe");
+      pxRect(ctx, artX + 112, artY + 125, 4, 10 + ((tearDrop + 3) % 6), "#38bdf8");
+      pxRect(ctx, artX + 113, artY + 126, 2, 6, "#e0f2fe");
+    }
   } else if (panelId === "kultura") {
-    ctx.drawImage(npSprites.artKultura, artX, artY);
+    if (isPlateReady(bank.plates.kultura)) {
+      pxRect(ctx, artX - 2, artY - 2, artW + 4, artH + 4, SOR_INK);
+      drawImageCover(ctx, bank.plates.kultura, artX, artY, artW, artH);
+    } else {
+      ctx.drawImage(npSprites.artKultura, artX, artY);
+    }
     // Flashing neon concert stage border & glittering *BLING-BLING!* stars + musical notes
     if (Math.floor(t * 10) % 2 === 0) {
       ctx.strokeStyle = "#fde047";

@@ -53,6 +53,14 @@ export interface LootContext {
     scale?: number,
     isCrit?: boolean,
   ): void;
+  sparks?(
+    x: number,
+    y: number,
+    count: number,
+    colors: readonly number[],
+    minSpeed?: number,
+    maxSpeed?: number,
+  ): void;
   dress(sprite: Phaser.Physics.Arcade.Sprite, key: string, height: number, hit: number): void;
   pauseGame(): void;
   resumeGame(): void;
@@ -106,6 +114,9 @@ export class LootSystem {
   private readonly excludedOverflow = new Set<OverflowUpgradeId>();
   private brickT = 0;
   private vacuumT = 0;
+  private vacuumPulseCd = 0;
+  private vacuumSoundCd = 0;
+  private readonly vacuumSparkColors = [0xffd60a, 0x38bdf8, 0xffffff] as const;
 
   constructor(ctx: LootContext, gems: Phaser.Physics.Arcade.Group, dog: Phaser.GameObjects.Sprite) {
     this.ctx = ctx;
@@ -137,6 +148,8 @@ export class LootSystem {
     this.lastOfferIds = [];
     this.brickT = 0;
     this.vacuumT = 0;
+    this.vacuumPulseCd = 0;
+    this.vacuumSoundCd = 0;
     if (this.dog?.scene) {
       this.dog.setVisible(false);
     }
@@ -236,23 +249,58 @@ export class LootSystem {
 
   tickGems(dt: number) {
     if (this.vacuumT > 0) this.vacuumT = Math.max(0, this.vacuumT - dt);
-    const baseMagnet =
+    if (this.vacuumPulseCd > 0) this.vacuumPulseCd = Math.max(0, this.vacuumPulseCd - dt);
+    if (this.vacuumSoundCd > 0) this.vacuumSoundCd = Math.max(0, this.vacuumSoundCd - dt);
+
+    const magnet =
       128 +
       this.ranks.nafo * 34 +
       (this.ctx.isStealth() && this.ranks.nafo > 0 ? 155 + this.ranks.nafo * 48 : 0);
-    const magnet = this.vacuumT > 0 ? Math.max(baseMagnet, 960) : baseMagnet;
     const magnetSq = magnet * magnet;
     const kids = this.gems.getChildren() as Phaser.Physics.Arcade.Sprite[];
     const px = this.ctx.player.x;
     const py = this.ctx.player.y;
     const alive = this.ctx.isAlive();
 
+    // Staggered in-place remote dog-tag collection (avoids projectile-like streaks toward Pavel)
+    if (this.vacuumT > 0 && this.vacuumPulseCd <= 0) {
+      this.vacuumPulseCd = 0.045;
+      const remoteRadius = 960;
+      const remoteSq = remoteRadius * remoteRadius;
+      let collected = 0;
+      for (let i = 0; i < kids.length && collected < 5; i++) {
+        const s = kids[i]!;
+        if (!s.active || s.getData("keg")) continue;
+        const dx = px - s.x;
+        const dy = py - s.y;
+        if (
+          Math.abs(dx) < remoteRadius &&
+          Math.abs(dy) < remoteRadius &&
+          dx * dx + dy * dy < remoteSq
+        ) {
+          const count = Math.max(1, (s.getData("c") as number) || 1);
+          this.dogTags += count;
+          this.ctx.sparks?.(s.x, s.y, 4, this.vacuumSparkColors, 35, 95);
+          s.disableBody(true, true);
+          if (this.vacuumSoundCd <= 0) {
+            synth.pickup();
+            this.vacuumSoundCd = 0.065;
+          }
+          if (alive) {
+            this.addXp((s.getData("v") as number) || 4);
+            if (this.choosing) break;
+          }
+          collected += 1;
+        }
+      }
+    }
+
     for (let i = 0; i < kids.length; i++) {
       const s = kids[i]!;
       if (!s.active) continue;
 
       const keg = !!s.getData("keg");
-      // During post-victory celebration fireworks, only vacuum dog tags
+      // During post-victory celebration fireworks, only collect dog tags
       if (!alive && keg) continue;
 
       const idle = (s.getData("idle") as number) - dt;
@@ -263,9 +311,9 @@ export class LootSystem {
       // Ultra-fast AABB bounding-box check before square distance
       if (Math.abs(dx) < magnet && Math.abs(dy) < magnet) {
         const dSq = dx * dx + dy * dy;
-        if ((idle <= 0 || this.vacuumT > 0) && dSq < magnetSq) {
+        if (idle <= 0 && dSq < magnetSq) {
           const d = Math.sqrt(dSq) || 1;
-          const pull = this.vacuumT > 0 ? 680 : 300 + (magnet - d) * 1.45;
+          const pull = 300 + (magnet - d) * 1.45;
           if (!alive) {
             // Physics is paused during victoryPending fireworks, so step position manually
             s.x += (dx / d) * pull * dt;

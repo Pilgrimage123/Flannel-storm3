@@ -15,6 +15,7 @@ export const GHOST_EMERGENCY_CROWD_THRESHOLD = 45;
 export const GHOST_EMERGENCY_COOLDOWN_SEC = 65;
 export const GHOST_AMBUSH_COOLDOWN_TRIM_SEC = 4.0;
 export const GHOST_SCREEN_CLEAR_RADIUS = 880;
+export const GHOST_CORRIDOR_MIN_PLAYER_CLEARANCE = 160;
 export const GHOST_TRIDENT_DROP_COOLDOWN_SEC = 34;
 export const GHOST_TRIDENT_CRATE_CHANCE = 0.14;
 export const GHOST_TRIDENT_ELITE_CHANCE = 0.07;
@@ -43,6 +44,14 @@ export interface GhostFlightCorridor {
   angle: number;
   nx: number;
   ny: number;
+}
+
+export interface GhostCorridorAvoidance {
+  avoidX: number;
+  avoidY: number;
+  targetX?: number;
+  targetY?: number;
+  minClearance?: number;
 }
 
 export interface GhostContrailRibbon {
@@ -169,13 +178,17 @@ export function computeGhostBossStrikeDamage(kind: Kind, maxHp: number, rank: nu
 
 /**
  * Computes a diagonal supersonic flight corridor across the active camera viewport.
- * Alternates between SW->NE and NW->SE passes for kinetic variety.
+ * Alternates between SW->NE and NW->SE passes for kinetic variety, and when
+ * avoidance is provided, routes toward off-center targets while keeping a safe
+ * perpendicular clearance from Pavel so friendly air support never reads like
+ * an incoming strike on the player.
  */
 export function computeGhostFlightCorridor(
   centerX: number,
   centerY: number,
   span = 1120,
   passIndex = 0,
+  avoidance?: GhostCorridorAvoidance,
 ): GhostFlightCorridor {
   const half = Math.max(360, span * 0.5);
   const flipDiag = passIndex % 2 === 1;
@@ -183,14 +196,39 @@ export function computeGhostFlightCorridor(
   const angle = flipDiag ? 0.48 : -0.48;
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
+  const nx = -dy;
+  const ny = dx;
+
+  let anchorX = centerX;
+  let anchorY = centerY;
+
+  if (avoidance) {
+    if (avoidance.targetX !== undefined && avoidance.targetY !== undefined) {
+      const rawPerp = (avoidance.targetX - centerX) * nx + (avoidance.targetY - centerY) * ny;
+      const clampedPerp = Math.max(-280, Math.min(280, rawPerp));
+      anchorX += nx * clampedPerp;
+      anchorY += ny * clampedPerp;
+    }
+
+    const minClear = Math.max(0, avoidance.minClearance ?? GHOST_CORRIDOR_MIN_PLAYER_CLEARANCE);
+    const signedDist = (anchorX - avoidance.avoidX) * nx + (anchorY - avoidance.avoidY) * ny;
+    if (Math.abs(signedDist) < minClear) {
+      const side =
+        Math.abs(signedDist) > 1 ? (signedDist >= 0 ? 1 : -1) : passIndex % 2 === 0 ? -1 : 1;
+      const shift = side * minClear - signedDist;
+      anchorX += nx * shift;
+      anchorY += ny * shift;
+    }
+  }
+
   return {
-    startX: centerX - dx * half,
-    startY: centerY - dy * half,
-    endX: centerX + dx * half,
-    endY: centerY + dy * half,
+    startX: anchorX - dx * half,
+    startY: anchorY - dy * half,
+    endX: anchorX + dx * half,
+    endY: anchorY + dy * half,
     angle,
-    nx: -dy,
-    ny: dx,
+    nx,
+    ny,
   };
 }
 

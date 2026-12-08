@@ -6,6 +6,7 @@ import {
   computeGhostMoraleBuff,
   computePointToSegmentDistSq,
   GHOST_CONTRAIL_HALF_WIDTH,
+  GHOST_CORRIDOR_MIN_PLAYER_CLEARANCE,
   GHOST_EMERGENCY_CROWD_THRESHOLD,
   GHOST_MORALE_DURATION_SEC,
   getGhostFlavorQuote,
@@ -168,6 +169,60 @@ describe("Ghost of Kyiv rules", () => {
     assert.equal(isPointInContrailCorridor(200, 40, contrail), true);
     assert.equal(isPointInContrailCorridor(200, 95, contrail), false);
     assert.equal(isPointInContrailCorridor(200, 10, { ...contrail, life: 0 }), false);
+  });
+
+  it("offsets flight corridors away from Pavel while routing toward off-center targets", () => {
+    const cNoTarget = computeGhostFlightCorridor(1000, 1000, 1120, 0, {
+      avoidX: 1000,
+      avoidY: 1000,
+    });
+    const distNoTarget = Math.sqrt(
+      computePointToSegmentDistSq(
+        1000,
+        1000,
+        cNoTarget.startX,
+        cNoTarget.startY,
+        cNoTarget.endX,
+        cNoTarget.endY,
+      ),
+    );
+    assert.ok(distNoTarget >= GHOST_CORRIDOR_MIN_PLAYER_CLEARANCE - 0.5);
+
+    const cSameTarget = computeGhostFlightCorridor(1000, 1000, 1120, 1, {
+      avoidX: 1000,
+      avoidY: 1000,
+      targetX: 1000,
+      targetY: 1000,
+    });
+    const distSameTarget = Math.sqrt(
+      computePointToSegmentDistSq(
+        1000,
+        1000,
+        cSameTarget.startX,
+        cSameTarget.startY,
+        cSameTarget.endX,
+        cSameTarget.endY,
+      ),
+    );
+    assert.ok(distSameTarget >= GHOST_CORRIDOR_MIN_PLAYER_CLEARANCE - 0.5);
+
+    // Off-center boss that already clears Pavel by >160px should be intersected by the corridor
+    const bossX = 1000;
+    const bossY = 1240;
+    const cBoss = computeGhostFlightCorridor(1000, 1000, 1120, 0, {
+      avoidX: 1000,
+      avoidY: 1000,
+      targetX: bossX,
+      targetY: bossY,
+    });
+    const distToPavel = Math.sqrt(
+      computePointToSegmentDistSq(1000, 1000, cBoss.startX, cBoss.startY, cBoss.endX, cBoss.endY),
+    );
+    const distToBoss = Math.sqrt(
+      computePointToSegmentDistSq(bossX, bossY, cBoss.startX, cBoss.startY, cBoss.endX, cBoss.endY),
+    );
+    assert.ok(distToPavel >= GHOST_CORRIDOR_MIN_PLAYER_CLEARANCE - 0.5);
+    assert.ok(distToBoss < 1);
   });
 
   it("gates rare Winged Trident floor drops by cooldown, field cap, and source", () => {

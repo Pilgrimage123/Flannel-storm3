@@ -40,6 +40,7 @@ import {
   GHOST_CONTRAIL_HALF_WIDTH,
   GHOST_CONTRAIL_SLOW_MUL,
   GHOST_CONTRAIL_TICK_SEC,
+  GHOST_CORRIDOR_MIN_PLAYER_CLEARANCE,
   GHOST_EMERGENCY_COOLDOWN_SEC,
   GHOST_FLYBY_SEC,
   GHOST_SCREEN_CLEAR_RADIUS,
@@ -1008,6 +1009,8 @@ export class GameScene extends Phaser.Scene {
         banner: (text, color) => this.fxSystem.banner(this.player.x, this.player.y, text, color),
         floater: (x, y, text, color, scale, isCrit) =>
           this.fxSystem.floater(x, y, text, color, scale, isCrit),
+        sparks: (x, y, count, colors, minSpeed, maxSpeed) =>
+          this.fxSystem.sparks(x, y, count, colors, minSpeed, maxSpeed),
         dress: (s, k, h, hit) => this.dress(s, k, h, hit),
         pauseGame: () => {
           this.held.clear();
@@ -2536,7 +2539,47 @@ export class GameScene extends Phaser.Scene {
     this.ghostSource = source;
     this.ghostStrikeRank = effectiveRank;
     this.ghostBoomDone = false;
-    this.ghostCorridor = computeGhostFlightCorridor(cx, cy, span, this.ghostStrikeCount);
+
+    let targetX: number | undefined;
+    let targetY: number | undefined;
+    let bestBossDistSq = Infinity;
+    let sumX = 0;
+    let sumY = 0;
+    let count = 0;
+    const clearR2 = GHOST_SCREEN_CLEAR_RADIUS * GHOST_SCREEN_CLEAR_RADIUS;
+    const living = this.enemySystem.living();
+    for (let i = 0; i < living.length; i++) {
+      const s = living[i]!;
+      if (!s.active) continue;
+      const dx = s.x - cx;
+      const dy = s.y - cy;
+      const dSq = dx * dx + dy * dy;
+      if (dSq > clearR2) continue;
+      const e = this.enemySystem.ed(s);
+      if (isGhostProtectedBossKind(e.kind, e.missionTarget)) {
+        if (dSq < bestBossDistSq) {
+          bestBossDistSq = dSq;
+          targetX = s.x;
+          targetY = s.y;
+        }
+      } else {
+        sumX += s.x;
+        sumY += s.y;
+        count += 1;
+      }
+    }
+    if (targetX === undefined && count > 0) {
+      targetX = sumX / count;
+      targetY = sumY / count;
+    }
+
+    this.ghostCorridor = computeGhostFlightCorridor(cx, cy, span, this.ghostStrikeCount, {
+      avoidX: this.player.x,
+      avoidY: this.player.y,
+      targetX,
+      targetY,
+      minClearance: GHOST_CORRIDOR_MIN_PLAYER_CLEARANCE,
+    });
     this.ghostStrikeCount += 1;
 
     if (source === "passive") {
@@ -2587,10 +2630,7 @@ export class GameScene extends Phaser.Scene {
     const cy = cam.scrollY + cam.height / (2 * cam.zoom);
 
     synth.ghostSonicBoom();
-    this.requestHitstop(0.045);
-    this.shakeCam(320, 0.018);
-    this.fxSystem.shockwave(cx, cy, 4.4, "ring_flannel");
-    this.fxSystem.shockwave(this.player.x, this.player.y, 2.8, "ring_flannel");
+    this.shakeCam(110, 0.004);
     this.clearHostileProjectilesForGhost();
 
     // Snapshot active enemies inside screen-clear radius into scratch buffer before swap-and-pop kills

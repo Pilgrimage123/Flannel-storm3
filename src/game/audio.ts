@@ -876,6 +876,53 @@ export class Synth {
     this.tone(320 * j, 0.11, "triangle", 0.09, 175 * j);
   }
 
+  /** Crisp high-snap 9mm crack for CZ 75 "Shadow" */
+  cz75Shot() {
+    if (this.muted) return;
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - this.lastShootTime < 28) return;
+    this.lastShootTime = now;
+    this.tone(420, 0.048, "square", 0.055, 130);
+    this.noise(0.04, 0.065, 2900, 650);
+  }
+
+  /** Punchy twin-14.5mm AA flak airburst pop for MR-2 Viktor */
+  viktorFlak() {
+    if (this.muted) return;
+    const j = 0.94 + Math.random() * 0.12;
+    this.tone(185 * j, 0.12, "sawtooth", 0.11, 62);
+    this.noise(0.14, 0.14, 1650 * j, 240);
+  }
+
+  /** Sweeping NATO plasma hum for Laser-Eyed Pavel */
+  pavelEyeLaser() {
+    if (this.muted) return;
+    this.tone(520, 0.28, "sawtooth", 0.08, 860);
+    this.tone(260, 0.3, "sine", 0.09, 430);
+  }
+
+  /** Swirling soapy centrifuge hum for Spin-Cycle Singularity */
+  vortexHum() {
+    if (this.muted) return;
+    this.tone(140, 0.22, "triangle", 0.08, 280);
+    this.noise(0.24, 0.08, 1200, 320);
+  }
+
+  /** Metallic barrel clang for Chained Pilsner Kegs */
+  kegBonk() {
+    if (this.muted) return;
+    const j = 0.92 + Math.random() * 0.16;
+    this.tone(240 * j, 0.09, "triangle", 0.11, 125 * j);
+    this.noise(0.05, 0.09, 2100 * j, 800);
+  }
+
+  /** Crisp static-sock chain lightning zap */
+  staticZap() {
+    if (this.muted) return;
+    this.tone(880, 0.055, "square", 0.06, 320);
+    this.noise(0.06, 0.09, 4200, 1400);
+  }
+
   /** Long wobbling rubber-balloon deflation squeal + loud air rush when HP hits 0 */
   balloonDeflate() {
     if (this.muted || typeof window === "undefined") return;

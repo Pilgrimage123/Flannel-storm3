@@ -178,6 +178,9 @@ describe("game rules", () => {
       ghost: 0,
       optics: 0,
       logistics: 0,
+      vera: 0,
+      sunflower: 0,
+      sandals: 0,
     };
     const offers = rollUpgradeOffers({ bren: 1 }, zeroPassives, () => 0.99);
     assert.equal(offers.length, 3);
@@ -211,6 +214,8 @@ describe("game rules", () => {
     assert.equal(isCovertWeapon("knife"), true);
     assert.equal(isCovertWeapon("spy"), true);
     assert.equal(isCovertWeapon("flagpole"), false);
+    assert.equal(isCovertWeapon("cz75"), true);
+    assert.equal(isCovertWeapon("viktor"), false);
 
     const maxWeapons = Object.fromEntries(WEAPONS.map((w) => [w.id, WEAPON_MAX_RANK]));
     const maxPassives = Object.fromEntries(PASSIVES.map((p) => [p.id, PASSIVE_MAX_RANK])) as {
@@ -220,6 +225,9 @@ describe("game rules", () => {
       ghost: number;
       optics: number;
       logistics: number;
+      vera: number;
+      sunflower: number;
+      sandals: number;
     };
     // 4 Veteran Requisition cards > 3 offered -> reroll allowed
     assert.equal(canRerollUpgradeOffers(maxWeapons, maxPassives, 3), true);
@@ -259,6 +267,9 @@ describe("game rules", () => {
       ghost: 0,
       optics: 0,
       logistics: 0,
+      vera: 0,
+      sunflower: 0,
+      sandals: 0,
     };
     const starterOffers = rollUpgradeOffers(
       { bren: 1 },

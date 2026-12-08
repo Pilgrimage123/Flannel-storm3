@@ -95,6 +95,9 @@ export class LootSystem {
     ghost: 0,
     optics: 0,
     logistics: 0,
+    vera: 0,
+    sunflower: 0,
+    sandals: 0,
   };
   vetMunitionsCount = 0;
   vetLoaderCount = 0;
@@ -124,6 +127,9 @@ export class LootSystem {
       ghost: 0,
       optics: 0,
       logistics: 0,
+      vera: 0,
+      sunflower: 0,
+      sandals: 0,
     };
     this.vetMunitionsCount = 0;
     this.vetLoaderCount = 0;

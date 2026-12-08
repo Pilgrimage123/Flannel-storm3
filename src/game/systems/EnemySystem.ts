@@ -36,7 +36,10 @@ import {
   computeGeneralHp,
   computePanickedDamageMultiplier,
   computePressure,
+  computeSandalsHazardResist,
   computeStampedeImpact,
+  computeVeraStaggerDurationMul,
+  computeVeraTargetDamageMul,
   findCovertPriorityTarget,
   findRallyingGeneral,
   GENERAL_COMMAND_RADIUS,
@@ -456,6 +459,8 @@ export interface EnemyContext {
   clearHostileBulletsInRadius?(x: number, y: number, radius: number): number;
   getLumberjackRank?(): number;
   getOpticsRank?(): number;
+  getVeraRank?(): number;
+  getSandalsRank?(): number;
   onIgniteFlame?(x: number, y: number): void;
   cam: Phaser.Cameras.Scene2D.Camera;
   shakeCam(duration: number, intensity: number): void;
@@ -1407,6 +1412,25 @@ export class EnemySystem {
     e.roleStunT = Math.max(e.roleStunT ?? 0, sec);
   }
 
+  pullNonBossToward(
+    sprite: Phaser.Physics.Arcade.Sprite,
+    tx: number,
+    ty: number,
+    strength: number,
+    dt: number,
+  ) {
+    if (!sprite.active) return;
+    const e = this.ed(sprite);
+    if (this.isMissionBossSprite(e) || isPrankBossKind(e.kind)) return;
+    const dx = tx - sprite.x;
+    const dy = ty - sprite.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 6) return;
+    const step = Math.min(dist - 4, strength * dt);
+    sprite.x = Math.max(36, Math.min(3600 - 36, sprite.x + (dx / dist) * step));
+    sprite.y = Math.max(36, Math.min(3600 - 36, sprite.y + (dy / dist) * step));
+  }
+
   isMissionBossSprite(e: EData): boolean {
     if (isPrankBossKind(e.kind)) return false;
     if (e.kind === "vladimir" && e.vladimirClone) return false;
@@ -2070,7 +2094,9 @@ export class EnemySystem {
     const e = this.ed(s);
     if ((e.mechStaggerT ?? 0) > 0 || (e.mechStaggerCd ?? 0) > 0) return false;
     const isTable = kind === "table_decoy_trip" || kind === "table_trip";
-    const dur = isTable ? MECH_TABLE_TRIP_DURATION_SEC : MECH_EMP_JAM_DURATION_SEC;
+    const dur =
+      (isTable ? MECH_TABLE_TRIP_DURATION_SEC : MECH_EMP_JAM_DURATION_SEC) *
+      computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
     e.mechStaggerT = dur;
     e.mechStaggerCd = MECH_STAGGER_COOLDOWN_SEC;
     e.mechStaggerKind = isTable ? "table_decoy_trip" : "bunker_wifi_emp_jam";
@@ -2237,7 +2263,9 @@ export class EnemySystem {
     if (!s) return false;
     const e = this.ed(s);
     if ((e.generalStaggerT ?? 0) > 0 || (e.generalStaggerCd ?? 0) > 0) return false;
-    e.generalStaggerT = fromDecoyKo ? GENERAL_DECOY_KO_STAGGER_SEC : GENERAL_AMBUSH_STAGGER_SEC;
+    e.generalStaggerT =
+      (fromDecoyKo ? GENERAL_DECOY_KO_STAGGER_SEC : GENERAL_AMBUSH_STAGGER_SEC) *
+      computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
     e.generalStaggerCd = GENERAL_STAGGER_COOLDOWN_SEC;
     e.generalAuraSuppressedT = Math.max(e.generalAuraSuppressedT ?? 0, GENERAL_AURA_SUPPRESS_SEC);
     e.generalStaggerKind = fromDecoyKo ? "laundry_day_ko" : "parade_disgrace";
@@ -2368,7 +2396,10 @@ export class EnemySystem {
         this.s400Blowers[i]!.hp = 0;
       }
       e.s400HoseSeveredT = S400_BLOWER_HOSE_VULN_SEC;
-      e.s400StaggerT = Math.max(e.s400StaggerT ?? 0, S400_PUNCTURE_STAGGER_SEC);
+      e.s400StaggerT = Math.max(
+        e.s400StaggerT ?? 0,
+        S400_PUNCTURE_STAGGER_SEC * computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0),
+      );
       synth.pop();
       this.ctx.shakeCam(260, 0.018);
       this.ctx.shockwave?.(s.x, s.y, 2.3, "ring_flannel");
@@ -2379,7 +2410,8 @@ export class EnemySystem {
       );
       return true;
     }
-    e.s400StaggerT = S400_PUNCTURE_STAGGER_SEC;
+    e.s400StaggerT =
+      S400_PUNCTURE_STAGGER_SEC * computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
     synth.pop();
     this.ctx.shakeCam(220, 0.016);
     this.ctx.shockwave?.(s.x, s.y, 2.1, "ring_flannel");
@@ -2505,7 +2537,9 @@ export class EnemySystem {
     const s = this.prigozhinSprite;
     const e = this.ed(s);
     if ((e.prigozhinStaggerT ?? 0) > 0 || (e.prigozhinStaggerCd ?? 0) > 0) return false;
-    e.prigozhinStaggerT = PRIGOZHIN_HAMMER_JAM_DURATION_SEC;
+    e.prigozhinStaggerT =
+      PRIGOZHIN_HAMMER_JAM_DURATION_SEC *
+      computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
     e.prigozhinStaggerCd = PRIGOZHIN_HAMMER_JAM_COOLDOWN_SEC;
     e.prigozhinActiveAttack = null;
     e.prigozhinAttackCd = 1.2;
@@ -2839,7 +2873,8 @@ export class EnemySystem {
     const s = this.volokovSprite;
     const e = this.ed(s);
     if ((e.volokovStaggerT ?? 0) > 0 || (e.volokovStaggerCd ?? 0) > 0) return false;
-    e.volokovStaggerT = VOLOKOV_STAGGER_DURATION_SEC;
+    e.volokovStaggerT =
+      VOLOKOV_STAGGER_DURATION_SEC * computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
     e.volokovStaggerCd = VOLOKOV_STAGGER_COOLDOWN_SEC;
     e.volokovActiveAttack = null;
     delete e.volokovWindup;
@@ -3735,7 +3770,8 @@ export class EnemySystem {
     const s = this.babaSprite;
     const e = this.ed(s);
     if ((e.babaStaggerT ?? 0) > 0 || (e.babaStaggerCd ?? 0) > 0) return false;
-    e.babaStaggerT = BABA_STAGGER_DURATION_SEC;
+    e.babaStaggerT =
+      BABA_STAGGER_DURATION_SEC * computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
     e.babaStaggerCd = BABA_STAGGER_COOLDOWN_SEC;
     e.babaActiveAttack = null;
     delete e.babaWindup;
@@ -4361,7 +4397,8 @@ export class EnemySystem {
     if (!this.catherineSprite?.active) return false;
     const s = this.catherineSprite;
     const e = this.ed(s);
-    e.catherineStunT = CATHERINE_STUN_DURATION_SEC;
+    e.catherineStunT =
+      CATHERINE_STUN_DURATION_SEC * computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
     e.catherineStunCd = CATHERINE_STUN_COOLDOWN_SEC;
     e.catherineGearExposeT = 0;
     e.catherineGearDmgAccum = 0;
@@ -5686,7 +5723,7 @@ export class EnemySystem {
       }
       if (remaining === 0 && this.vladimirSprite?.active) {
         const ve = this.ed(this.vladimirSprite);
-        ve.vladimirStunT = 2.2;
+        ve.vladimirStunT = 2.2 * computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
         ve.vladimirWasherRespawnCd = VLADIMIR_WASHER_RESPAWN_SEC;
         this.ctx.banner?.("VŠECHNY PRAČKY ZNIČENY! VLADIMÍR OMRÁČEN (+55% DMG)!", "#00f5d4");
         this.ctx.onBossCounterplayRefund?.(this.vladimirSprite.x, this.vladimirSprite.y, 0.3);
@@ -6227,7 +6264,8 @@ export class EnemySystem {
             maxHp: ve.max,
             alreadyStunned: (ve.vladimirStunT ?? 0) > 0,
           });
-          ve.vladimirStunT = outcome.stunSec;
+          ve.vladimirStunT =
+            outcome.stunSec * computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
           ve.vladimirBearDashWindup = 0;
           ve.vladimirBearDashLeft = 0;
           synth.tractorHonkSmash();
@@ -6281,8 +6319,9 @@ export class EnemySystem {
         }
         if (pull.onSill) onSill = true;
       }
-      this.vladimirPlayerPull.vx = totalVx;
-      this.vladimirPlayerPull.vy = totalVy;
+      const hazardMul = 1 - computeSandalsHazardResist(this.ctx.getSandalsRank?.() ?? 0);
+      this.vladimirPlayerPull.vx = totalVx * hazardMul;
+      this.vladimirPlayerPull.vy = totalVy * hazardMul;
       this.vladimirPlayerPull.onSill = onSill;
 
       if (
@@ -10331,7 +10370,8 @@ export class EnemySystem {
               // Baiting Mecha-Bear dash into Pavel's Washing Machine Decoy triggers PRAČKOVÁ PAST stun!
               if (lure && Math.hypot(s.x - this.ctx.decoy.x, s.y - this.ctx.decoy.y) <= 92) {
                 e.vladimirBearDashLeft = 0;
-                e.vladimirStunT = 2.2;
+                e.vladimirStunT =
+                  2.2 * computeVeraStaggerDurationMul(this.ctx.getVeraRank?.() ?? 0);
                 this.ctx.explode(this.ctx.decoy.x, this.ctx.decoy.y, 1.4, "vehicle");
                 this.ctx.banner?.("PRAČKOVÁ PAST! MECHA-MEDVĚD OMRÁČEN!", "#00f5d4");
                 this.ctx.onBossCounterplayRefund?.(s.x, s.y, 0.35);
@@ -13207,7 +13247,25 @@ export class EnemySystem {
       this.ctx.getOpticsRank?.() ?? 0,
     );
     let isCrit = Math.random() < crit.chance;
-    let finalDmg = (isCrit ? amount * crit.multiplier : amount) * vulnMul;
+    const isStaggeredOrWeakspot =
+      (e.generalStaggerT ?? 0) > 0 ||
+      (e.s400StaggerT ?? 0) > 0 ||
+      (e.s400HoseSeveredT ?? 0) > 0 ||
+      (e.prigozhinStaggerT ?? 0) > 0 ||
+      (e.mechStaggerT ?? 0) > 0 ||
+      (e.volokovStaggerT ?? 0) > 0 ||
+      (e.babaStaggerT ?? 0) > 0 ||
+      (e.catherineStunT ?? 0) > 0 ||
+      (e.catherineGearExposeT ?? 0) > 0 ||
+      (e.kadyrovCybertruckTrappedT ?? 0) > 0 ||
+      (e.kadyrovPradaSlipT ?? 0) > 0 ||
+      (e.vladimirStunT ?? 0) > 0;
+    const veraMul = computeVeraTargetDamageMul(
+      e.kind,
+      isStaggeredOrWeakspot,
+      this.ctx.getVeraRank?.() ?? 0,
+    );
+    let finalDmg = (isCrit ? amount * crit.multiplier : amount) * vulnMul * veraMul;
 
     if (e.kind === "kadyrov") {
       const kEval = evaluateKadyrovHit({
@@ -13925,6 +13983,39 @@ export class EnemySystem {
       if (bullet.getData("igniteFlame") === true) {
         this.ctx.onIgniteFlame?.(enemy.x, enemy.y);
       }
+    }
+    if ((b.ricochetLeft ?? 0) > 0) {
+      b.ricochetLeft = (b.ricochetLeft ?? 0) - 1;
+      b.dmg *= 1 + (b.ricochetDmgStep ?? 0.08);
+      const bounceRange = b.ricochetRange ?? 240;
+      const bounceRangeSq = bounceRange * bounceRange;
+      const nearby = this.queryRadius(enemy.x, enemy.y, bounceRange);
+      let nextTarget: Phaser.Physics.Arcade.Sprite | null = null;
+      let bestDistSq = Infinity;
+      for (let i = 0; i < nearby.length; i++) {
+        const cand = nearby[i]!;
+        if (!cand.active) continue;
+        const ce = this.ed(cand);
+        if (b.hit.includes(ce.id)) continue;
+        if (this.isMissionBossSprite(ce) && !this.isEnemyVisibleOnScreen(cand)) continue;
+        const dx = cand.x - enemy.x;
+        const dy = cand.y - enemy.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq <= bounceRangeSq && dSq < bestDistSq) {
+          bestDistSq = dSq;
+          nextTarget = cand;
+        }
+      }
+      if (nextTarget) {
+        const ang = Math.atan2(nextTarget.y - enemy.y, nextTarget.x - enemy.x);
+        b.vx = Math.cos(ang) * b.speed;
+        b.vy = Math.sin(ang) * b.speed;
+        b.life = Math.max(b.life, 0.55);
+        this.ctx.sparks?.(enemy.x, enemy.y, 4, [0x38bdf8, 0xffffff]);
+        return;
+      }
+      this.ctx.recycle(bullet);
+      return;
     }
     if (b.hit.length >= b.pierce) this.ctx.recycle(bullet);
   }

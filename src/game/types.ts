@@ -21,8 +21,29 @@ import type { GhostStrikePhase } from "./ghostOfKyiv";
 import type { VolokovAttackKind, VolokovPhase, VolokovStage } from "./volokovBoss";
 
 export type WeaponId =
-  "bren" | "artillery" | "drone" | "moto" | "mlrs" | "knife" | "spy" | "flagpole";
-export type PassiveId = "lumberjack" | "pilsner" | "nafo" | "ghost" | "optics" | "logistics";
+  | "bren"
+  | "artillery"
+  | "drone"
+  | "moto"
+  | "mlrs"
+  | "knife"
+  | "spy"
+  | "flagpole"
+  | "cz75"
+  | "viktor"
+  | "lasereyes"
+  | "vortex"
+  | "kegs";
+export type PassiveId =
+  | "lumberjack"
+  | "pilsner"
+  | "nafo"
+  | "ghost"
+  | "optics"
+  | "logistics"
+  | "vera"
+  | "sunflower"
+  | "sandals";
 export type OverflowUpgradeId = "vet_rations" | "vet_munitions" | "vet_loader" | "vet_vest";
 export type UpgradeId = WeaponId | PassiveId | OverflowUpgradeId;
 
@@ -541,6 +562,9 @@ export type BData = {
   bypassRiotShield?: boolean;
   covertCrit?: boolean;
   stealthPiercing?: boolean;
+  ricochetLeft?: number;
+  ricochetRange?: number;
+  ricochetDmgStep?: number;
 };
 
 export type WState = { id: WeaponId; level: number; timer: number };

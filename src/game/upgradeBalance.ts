@@ -11,6 +11,32 @@ export const PILSNER_BATTERY_PER_RANK = 1.0;
 export const PILSNER_RECHARGE_RATIO_PER_RANK = 0.2;
 export const PILSNER_KILL_REFUND_RATIO_PER_RANK = 0.25;
 
+export const VERA_DECOY_RADIUS_PER_RANK = 0.08;
+export const VERA_MARKED_DMG_PER_RANK = 0.06;
+export const VERA_STAGGER_EXTEND_PER_RANK = 0.05;
+export const SUNFLOWER_CAPTURE_RATE_PER_RANK = 0.15;
+export const SUNFLOWER_TEMPO_BONUS_PER_RANK = 0.04;
+export const SUNFLOWER_PATCH_RADIUS_PER_RANK = 0.08;
+export const SUNFLOWER_LINGER_SEC = 2.0;
+
+export const SANDALS_SPEED_PER_RANK = 0.04;
+export const SANDALS_HAZARD_RESIST_PER_RANK = 0.2;
+export const SANDALS_CHARGE_DIST_PX = 220;
+const SANDALS_BOLT_TARGETS: readonly [number, number, number, number, number] = [2, 3, 4, 5, 6];
+const SANDALS_BOLT_DAMAGE: readonly [number, number, number, number, number] = [26, 38, 52, 68, 88];
+
+export function getSandalsProfile(rank: number) {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  const idx = Math.max(0, r - 1);
+  return {
+    rank: r,
+    targets: r > 0 ? SANDALS_BOLT_TARGETS[idx]! : 0,
+    damage: r > 0 ? SANDALS_BOLT_DAMAGE[idx]! : 0,
+    speedBonus: r * SANDALS_SPEED_PER_RANK,
+    hazardResist: Math.min(1, r * SANDALS_HAZARD_RESIST_PER_RANK),
+  };
+}
+
 export const VET_MUNITIONS_DMG_PER_PICK = 0.06;
 export const VET_LOADER_RATE_PER_PICK = 0.05;
 export const VET_LOADER_MAX_PICKS = 10;
@@ -179,6 +205,46 @@ export const WEAPON_BALANCE = {
     whirlwindDamage: [66, 82, 98, 118, 150] as RankTuple<number>,
     reach: [155, 171, 187, 203, 219] as RankTuple<number>,
   },
+  cz75: {
+    interval: [0.64, 0.57, 0.51, 0.46, 0.41] as RankTuple<number>,
+    damage: [30, 38, 46, 56, 68] as RankTuple<number>,
+    bounces: [2, 3, 4, 5, 6] as RankTuple<number>,
+    bounceDmgStep: 0.08,
+    bounceRange: [220, 240, 260, 280, 310] as RankTuple<number>,
+    stealthMul: 1.35,
+  },
+  viktor: {
+    interval: [1.35, 1.22, 1.1, 0.99, 0.88] as RankTuple<number>,
+    damage: [34, 46, 50, 66, 78] as RankTuple<number>,
+    bursts: [2, 2, 3, 3, 4] as RankTuple<number>,
+    radius: [74, 82, 90, 98, 110] as RankTuple<number>,
+    mkvStunSec: 0.35,
+  },
+  lasereyes: {
+    interval: [2.8, 2.5, 2.25, 2.0, 1.78] as RankTuple<number>,
+    duration: [0.85, 0.95, 1.05, 1.15, 1.25] as RankTuple<number>,
+    tickDmg: [26, 34, 42, 52, 66] as RankTuple<number>,
+    range: [260, 290, 320, 355, 395] as RankTuple<number>,
+    arcRad: [1.1, 1.25, 1.4, 1.55, 1.8] as RankTuple<number>,
+    tickSec: 0.12,
+  },
+  vortex: {
+    interval: [3.2, 2.9, 2.65, 2.4, 2.2] as RankTuple<number>,
+    duration: [2.0, 2.2, 2.4, 2.6, 2.8] as RankTuple<number>,
+    tickDmg: [13, 18, 24, 31, 30] as RankTuple<number>,
+    radius: [105, 118, 132, 146, 165] as RankTuple<number>,
+    pullStrength: [145, 165, 185, 210, 240] as RankTuple<number>,
+    count: [1, 1, 1, 1, 2] as RankTuple<1 | 2>,
+    popMul: 2.2,
+    tickSec: 0.2,
+  },
+  kegs: {
+    kegCount: [2, 2, 3, 4, 5] as RankTuple<number>,
+    damage: [48, 66, 68, 78, 92] as RankTuple<number>,
+    orbitRadius: [92, 102, 112, 122, 134] as RankTuple<number>,
+    angularSpeed: [2.7, 3.0, 3.3, 3.6, 4.0] as RankTuple<number>,
+    hitCooldown: 0.45,
+  },
 } as const;
 
 function clampRankIndex(rank: number): 0 | 1 | 2 | 3 | 4 {
@@ -294,6 +360,78 @@ export function getFlagpoleSpec(rank: number) {
   };
 }
 
+export function getCz75Spec(rank: number) {
+  const i = clampRankIndex(rank);
+  const c = WEAPON_BALANCE.cz75;
+  return {
+    interval: c.interval[i],
+    damage: c.damage[i],
+    bounces: c.bounces[i],
+    bounceDmgStep: c.bounceDmgStep,
+    bounceRange: c.bounceRange[i],
+    stealthMul: c.stealthMul,
+  };
+}
+
+export function getViktorSpec(rank: number) {
+  const i = clampRankIndex(rank);
+  const v = WEAPON_BALANCE.viktor;
+  return {
+    interval: v.interval[i],
+    damage: v.damage[i],
+    bursts: v.bursts[i],
+    radius: v.radius[i],
+    mkvStunSec: v.mkvStunSec,
+  };
+}
+
+export function getLaserEyesSpec(rank: number) {
+  const i = clampRankIndex(rank);
+  const l = WEAPON_BALANCE.lasereyes;
+  return {
+    interval: l.interval[i],
+    duration: l.duration[i],
+    tickDmg: l.tickDmg[i],
+    range: l.range[i],
+    arcRad: l.arcRad[i],
+    tickSec: l.tickSec,
+  };
+}
+
+export function getVortexSpec(rank: number) {
+  const i = clampRankIndex(rank);
+  const v = WEAPON_BALANCE.vortex;
+  return {
+    interval: v.interval[i],
+    duration: v.duration[i],
+    tickDmg: v.tickDmg[i],
+    radius: v.radius[i],
+    pullStrength: v.pullStrength[i],
+    count: v.count[i],
+    popMul: v.popMul,
+    tickSec: v.tickSec,
+  };
+}
+
+export function getKegsSpec(rank: number) {
+  const i = clampRankIndex(rank);
+  const k = WEAPON_BALANCE.kegs;
+  return {
+    kegCount: k.kegCount[i],
+    damage: k.damage[i],
+    orbitRadius: k.orbitRadius[i],
+    angularSpeed: k.angularSpeed[i],
+    hitCooldown: k.hitCooldown,
+  };
+}
+
+export function getSunflowerBloomKillStep(rank: number): number {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  if (r >= 5) return 2;
+  if (r >= 3) return 3;
+  return 4;
+}
+
 export interface WeaponBenchmarkMetrics {
   loudSingleTargetDps: number;
   loudCrowdDps: number;
@@ -367,6 +505,35 @@ export function evaluateWeaponRankMetrics(id: WeaponId, rank: number): WeaponBen
         : (s.stabDamage + s.swipeDamage) / 2;
     loudSingleTargetDps = avgHit / s.interval;
     loudCrowdDps = (avgHit * 4.2) / s.interval;
+  } else if (id === "cz75") {
+    const s = getCz75Spec(r);
+    loudSingleTargetDps = s.damage / s.interval;
+    loudCrowdDps =
+      (s.damage * Math.min(6, 1 + s.bounces) * (1 + s.bounces * s.bounceDmgStep * 0.5)) /
+      s.interval;
+    stealthSingleTargetDps = (s.damage * s.stealthMul) / s.interval;
+  } else if (id === "viktor") {
+    const s = getViktorSpec(r);
+    const stBursts = 1 + (s.bursts - 1) * 0.4;
+    loudSingleTargetDps = (s.damage * stBursts) / s.interval;
+    loudCrowdDps = (s.damage * s.bursts * 3.2) / s.interval;
+  } else if (id === "lasereyes") {
+    const s = getLaserEyesSpec(r);
+    const ticks = s.duration / s.tickSec;
+    loudSingleTargetDps = (s.tickDmg * ticks * 0.65) / s.interval;
+    loudCrowdDps = (s.tickDmg * ticks * 2.4) / s.interval;
+  } else if (id === "vortex") {
+    const s = getVortexSpec(r);
+    const hits = s.duration / s.tickSec + s.popMul;
+    const stCount = s.count > 1 ? 1.35 : 1;
+    const crowdCount = s.count > 1 ? 1.7 : 1;
+    loudSingleTargetDps = (s.tickDmg * hits * stCount) / s.interval;
+    loudCrowdDps = (s.tickDmg * hits * crowdCount * 3.8) / s.interval;
+  } else if (id === "kegs") {
+    const s = getKegsSpec(r);
+    const hitsPerSec = (s.kegCount * s.angularSpeed) / (Math.PI * 2);
+    loudSingleTargetDps = s.damage * Math.min(2.6, hitsPerSec);
+    loudCrowdDps = s.damage * hitsPerSec * 3.4;
   }
 
   const effectiveScore =

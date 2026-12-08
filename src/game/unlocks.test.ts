@@ -29,11 +29,15 @@ describe("progressive campaign unlocks", () => {
     expect(getUpgradeUnlockMission("drone")).toBe(1);
     expect(getUpgradeUnlockMission("optics")).toBe(1);
     expect(getUpgradeUnlockMission("moto")).toBe(2);
+    expect(getUpgradeUnlockMission("kegs")).toBe(2);
     expect(getUpgradeUnlockMission("spy")).toBe(3);
     expect(getUpgradeUnlockMission("logistics")).toBe(3);
     expect(getUpgradeUnlockMission("mlrs")).toBe(4);
+    expect(getUpgradeUnlockMission("sandals")).toBe(4);
     expect(getUpgradeUnlockMission("ghost")).toBe(5);
+    expect(getUpgradeUnlockMission("vortex")).toBe(5);
     expect(getUpgradeUnlockMission("flagpole")).toBe(6);
+    expect(getUpgradeUnlockMission("lasereyes")).toBe(6);
 
     const afterM1 = computeUnlockedUpgrades([1]);
     expect(afterM1.has("drone")).toBe(true);
@@ -41,7 +45,19 @@ describe("progressive campaign unlocks", () => {
     expect(afterM1.has("moto")).toBe(false);
 
     const afterM6 = computeUnlockedUpgrades([1, 2, 3, 4, 5, 6]);
-    expect(afterM6.size).toBe(14);
+    expect(afterM6.size).toBe(18);
+
+    expect(getUpgradeUnlockMission("cz75")).toBe(7);
+    expect(getUpgradeUnlockMission("viktor")).toBe(8);
+    expect(getUpgradeUnlockMission("vera")).toBe(9);
+    expect(getUpgradeUnlockMission("sunflower")).toBe(10);
+
+    const afterM10 = computeUnlockedUpgrades([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(afterM10.size).toBe(22);
+    expect(afterM10.has("cz75")).toBe(true);
+    expect(afterM10.has("viktor")).toBe(true);
+    expect(afterM10.has("vera")).toBe(true);
+    expect(afterM10.has("sunflower")).toBe(true);
   });
 
   it("enforces the M4 Plot-Twist Spoiler Guard on first-time M4 victory", () => {
@@ -49,7 +65,7 @@ describe("progressive campaign unlocks", () => {
     expect(m4Unlocks.isFirstClear).toBe(true);
     expect(m4Unlocks.hideNextHostilesForActTwoTwist).toBe(true);
     expect(m4Unlocks.unlockedNextMissionId).toBeNull();
-    expect(m4Unlocks.arsenal.map((a) => a.id)).toEqual(["mlrs"]);
+    expect(m4Unlocks.arsenal.map((a) => a.id)).toEqual(["mlrs", "sandals"]);
     expect(m4Unlocks.hostiles).toEqual([]);
   });
 

@@ -232,6 +232,128 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       mkv: "MK.V ФОРСАЖ: подовжена дистанція + повний 360° Вихор штандарта кожен 3-й удар!",
     },
   },
+  cz75: {
+    en: {
+      name: 'CZ 75 "Shadow"',
+      blurb: "Covert ricochet sidearm",
+      loud: "Fires heavy 9mm rounds that ricochet between clustered invaders, gaining +8% damage per bounce.",
+      ambush: "Spin-Cycle Crossfire dumps a 6-round ricochet fan straight into the decoy pile.",
+      mkv: "MK.V OVERDRIVE: 6-bounce match-grade rounds with 310px ricochet range!",
+      stealth:
+        "Suppressed subsonic shots stay active in Flannel Stealth (half bounces, +35% dmg, ignores Riot Shields).",
+    },
+    cs: {
+      name: 'CZ 75 "Shadow"',
+      blurb: "Skrytá odrazová pistole",
+      loud: "Pálí těžké 9mm střely, které se odrážejí mezi shluky nepřátel (+8 % poškození za každý odraz).",
+      ambush: "Křížová palba do pračky vyšle 6odrazovou salvu přímo do návnady.",
+      mkv: "MK.V PŘETÍŽENÍ: Až 6 odrazů na jeden výstřel s dosahem odrazu 310 px!",
+      stealth:
+        "Tlumené podzvukové střely pálí i ve Flanelovém stealthu (polovina odrazů, +35 % dmg, ignoruje štíty).",
+    },
+    uk: {
+      name: 'CZ 75 "Shadow"',
+      blurb: "Потайний рикошетний пістолет",
+      loud: "Стріляє важкими 9мм кулями з рикошетом по скупченнях ворогів (+8% шкоди за відскок).",
+      ambush: "Перехресний вогонь випускає віяло з 6 рикошетних куль прямо в приманку.",
+      mkv: "MK.V ФОРСАЖ: До 6 рикошетів на постріл із дальністю відскоку 310 px!",
+      stealth:
+        "Глушені дозвукові постріли працюють у Фланелевому стелсі (половина відскоків, +35% шкоди, ігнорують щити).",
+    },
+  },
+  viktor: {
+    en: {
+      name: "MR-2 Viktor",
+      blurb: "Twin-14.5mm flak battery",
+      loud: "Loud-only Czech twin-14.5mm AA airbursts that shred crowds and erase hostile bullets in their blast.",
+      ambush: "Iron-Flannel Flak Ring clears incoming projectiles around Pavel and the decoy.",
+      mkv: "MK.V OVERDRIVE: 4-burst flak curtain that briefly stuns survivors in each blast!",
+    },
+    cs: {
+      name: "MR-2 Viktor",
+      blurb: "Dvojhlavňový 14,5mm flak",
+      loud: "Hlasité české protiletadlové dávky 14,5 mm, které drtí davy a mažou nepřátelské střely.",
+      ambush: "Železně-flanelový flakový prstenec vyčistí projektily kolem Pavla i pračky.",
+      mkv: "MK.V PŘETÍŽENÍ: 4 dávky flaku za salvu s krátkým omráčením zasažených!",
+    },
+    uk: {
+      name: "MR-2 Viktor",
+      blurb: "Спарена 14,5мм зенітка",
+      loud: "Гучні чеські зенітні розриви 14,5 мм, що нищать натовпи та стирають ворожі кулі.",
+      ambush: "Залізно-фланелеве зенітне кільце очищає кулі навколо Павела та приманки.",
+      mkv: "MK.V ФОРСАЖ: Залп із 4 черг із коротким оглушенням у зоні вибуху!",
+    },
+  },
+  lasereyes: {
+    en: {
+      name: "Laser-Eyed Pavel",
+      blurb: "NAFO presidential eye-beams",
+      loud: "Loud-only sweeping twin cyan-gold NATO eye-beams that slice straight through Riot Shields.",
+      ambush: '"KLID A ŘÁD!" — Pavel spins a 360° lighthouse eye-beam around the battlefield.',
+      mkv: "MK.V OVERDRIVE: Extended Article 5 Stare arc that ignites Flannel Fear on survivors!",
+    },
+    cs: {
+      name: "Prezidentský pohled",
+      blurb: "Laserové oči NAFO",
+      loud: "Hlasité azurově-zlaté oční lasery NATO, které propálí i štíty těžkooděnců.",
+      ambush: "„KLID A ŘÁD!“ — Pavel roztočí 360° majákový laserový pohled po celém bojišti.",
+      mkv: "MK.V PŘETÍŽENÍ: Širší pohled Článku 5, který u přeživších spouští Flanelový děs!",
+    },
+    uk: {
+      name: "Президентський погляд",
+      blurb: "Лазерні очі NAFO",
+      loud: "Гучні синьо-золоті очні лазери НАТО, що прорізають наскрізь навіть щити.",
+      ambush: "«KLID A ŘÁD!» — Павел розкручує 360° маяковий промінь по всьому полю бою.",
+      mkv: "MK.V ФОРСАЖ: Розширений погляд Статті 5, що викликає Фланелевий жах у вцілілих!",
+    },
+  },
+  vortex: {
+    en: {
+      name: "Spin-Cycle Singularity",
+      blurb: "1,600 RPM laundry vortex",
+      loud: "Loud-only soapy washing-drum singularity that sucks invaders inward before popping them apart.",
+      ambush:
+        "Turns the Washing Machine Decoy into a Mega-Centrifuge, yanking stragglers into the blast.",
+      mkv: "MK.V OVERDRIVE: Twin simultaneous 1,600 RPM singularities with massive pull radius!",
+    },
+    cs: {
+      name: "Odstředivka 1600 RPM",
+      blurb: "Gravitační prací vír",
+      loud: "Hlasitý mýdlový buben pračky, který vtáhne okupanty dovnitř a pak je vystřelí do stran.",
+      ambush: "Promění Pračku-návnadu v Mega-odstředivku, která stáhne opozdilce přímo do výbuchu.",
+      mkv: "MK.V PŘETÍŽENÍ: Dva současné víry 1600 ot./min s obřím dosahem sání!",
+    },
+    uk: {
+      name: "Центрифуга 1600 RPM",
+      blurb: "Гравітаційний пральний вир",
+      loud: "Гучний мильний барабан пралки, що затягує ворогів усередину й вибухово розкидає їх.",
+      ambush: "Перетворює Пральну приманку на Мега-центрифугу, затягуючи ворогів у вибух.",
+      mkv: "MK.V ФОРСАЖ: Два одночасні вихори 1600 об/хв із величезним радіусом притягання!",
+    },
+  },
+  kegs: {
+    en: {
+      name: "Chained Pilsner Kegs",
+      blurb: "Orbiting 50L beer flails",
+      loud: "Loud-only golden Pilsner kegs on steel chains orbit Pavel, bonking and foaming rushers.",
+      ambush: "Last Call — orbiting kegs spiral outward across the screen before snapping back.",
+      mkv: "MK.V OVERDRIVE: 5 pressurized kegs — every 5th bonk bursts foam & refreshes Pilsner Rage!",
+    },
+    cs: {
+      name: "Plzeňský mlýnek",
+      blurb: "Rotující 50l sudy na řetězu",
+      loud: "Hlasité zlaté sudy Plzně na ocelových řetězech krouží kolem Pavla a mlátí dotěrné davy.",
+      ambush: "Poslední kolo — sudy vyletí v obří spirále přes bojiště a stáhnou se zpět.",
+      mkv: "MK.V PŘETÍŽENÍ: 5 natlakovaných sudů — každý 5. zásah vypění a obnoví Plzeňskou zuřivost!",
+    },
+    uk: {
+      name: "Пльзенський млин",
+      blurb: "50-літрові кеги на ланцюгах",
+      loud: "Гучні золоті кеги Пльзеньського на ланцюгах кружляють навколо Павела й розкидають ворогів.",
+      ambush: "Останній келих — кеги розлітаються гігантською спіраллю по всьому екрану!",
+      mkv: "MK.V ФОРСАЖ: 5 кегів під тиском — кожен 5-й удар піниться та оновлює Пльзенську лють!",
+    },
+  },
 };
 
 export const PASSIVE_COPY: Record<PassiveId, Localized<LocalizedPassiveCopy>> = {
@@ -349,6 +471,66 @@ export const PASSIVE_COPY: Record<PassiveId, Localized<LocalizedPassiveCopy>> = 
       blurb: "+7% темпу стрільби",
       detail:
         "Налагоджене чеське постачання прискорює перезарядку й темп стрільби всієї зброї (+7% за рівень).",
+    },
+  },
+  vera: {
+    en: {
+      name: "VERA-NG Passive Radar",
+      blurb: "Decoy & counterplay radar",
+      detail:
+        "Expands Decoy lure/blast radius (+8%), boosts dmg vs. stealth hunters & staggered bosses (+6%), and extends staggers (+5%) per rank.",
+    },
+    cs: {
+      name: "Pasivní radar VERA-NG",
+      blurb: "Radar návnady a slabin",
+      detail:
+        "Rozšiřuje dosah lákání a výbuchu pračky (+8 %), zvyšuje dmg do lovců stealthu a omráčených bossů (+6 %) a prodlužuje omráčení (+5 %) za stupeň.",
+    },
+    uk: {
+      name: "Пасивний радар VERA-NG",
+      blurb: "Радар приманки та вразливостей",
+      detail:
+        "Розширює радіус приманки/вибуху (+8%), підсилює шкоду по мисливцях стелсу й оглушених босах (+6%) і подовжує оглушення (+5%) за рівень.",
+    },
+  },
+  sunflower: {
+    en: {
+      name: "Sunflower Diplomacy",
+      blurb: "Rally & sunflower tempo",
+      detail:
+        "Speeds Rally Flag capture (+15%), grants +4% dmg & speed in Sunflowers/Rally Flags (2s linger), and expands Pocket Seeds.",
+    },
+    cs: {
+      name: "Slunečnicová diplomacie",
+      blurb: "Tempo vlajek a slunečnic",
+      detail:
+        "Zrychluje obsazování Vlajek (+15 %), dává +4 % dmg a rychlosti ve Slunečnicích/Vlajkách (doznívá 2 s) a rozšiřuje Kapesní semínka.",
+    },
+    uk: {
+      name: "Соняшникова дипломатія",
+      blurb: "Темп прапорів і соняхів",
+      detail:
+        "Прискорює захоплення Прапорів (+15%), дає +4% шкоди й швидкості у Соняхах/Прапорах (2 с після виходу) та розширює Кишенькове насіння.",
+    },
+  },
+  sandals: {
+    en: {
+      name: "Socks in Sandals",
+      blurb: "Static shock & grip",
+      detail:
+        "Boosts move speed (+4%/rank), resists wind-pull hazards (+20%/rank, 100% at MAX), and discharges chain lightning as you walk.",
+    },
+    cs: {
+      name: "Ponožky v sandálech",
+      blurb: "Statický výboj a grip",
+      detail:
+        "Zvyšuje rychlost (+4 %/st.), odolnost proti větrnému tahu (+20 %/st., 100 % na MAX) a při chůzi nabíjí řetězové blesky.",
+    },
+    uk: {
+      name: "Шкарпетки в сандалях",
+      blurb: "Статичний розряд і зчеплення",
+      detail:
+        "Додає швидкості (+4%/рів.), захищає від протягу вікон (+20%/рів., 100% на MAX) і б'є ланцюговою блискавкою під час ходьби.",
     },
   },
 };

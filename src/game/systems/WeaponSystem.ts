@@ -6,12 +6,18 @@ import { isCovertWeapon } from "../rules";
 import {
   getArtillerySpec,
   getBrenSpec,
+  getCz75Spec,
   getDroneSpec,
   getFlagpoleSpec,
+  getKegsSpec,
   getKnifeSpec,
+  getLaserEyesSpec,
   getMlrsSpec,
   getMotoSpec,
   getSpySpec,
+  getViktorSpec,
+  getVortexSpec,
+  WEAPON_BALANCE,
 } from "../upgradeBalance";
 import type { BData, Flame, Kind, Shell, WeaponId, WState } from "../types";
 
@@ -74,6 +80,22 @@ export interface WeaponContext {
     isStab?: boolean,
   ): void;
   delayedCall(delay: number, callback: () => void): void;
+  weaponOverlayGfx?: Phaser.GameObjects.Graphics;
+  triggerBeerRage?(sec: number): void;
+  triggerFearAt?(x: number, y: number, radius: number, durationSec: number): void;
+  pullEnemyToward?(
+    enemy: Phaser.Physics.Arcade.Sprite,
+    tx: number,
+    ty: number,
+    strength: number,
+    dt: number,
+  ): void;
+  clearHostileBullets?(x: number, y: number, radius: number): number;
+  findHostileBulletCluster?(
+    originX: number,
+    originY: number,
+    maxRange: number,
+  ): { x: number; y: number } | null;
   onBrenFire?(
     aimAngle: number,
     isAmbush: boolean,
@@ -90,6 +112,34 @@ export class WeaponSystem {
   private flagpoleSwingCount = 0;
   private flameAnimAcc = 0;
   private readonly meleeScratch: Phaser.Physics.Arcade.Sprite[] = [];
+  private activeLaser = {
+    active: false,
+    life: 0,
+    maxLife: 1,
+    baseAng: 0,
+    arcRad: 1.2,
+    range: 280,
+    tickDmg: 26,
+    tickCd: 0,
+    isLighthouse: false,
+    mkv: false,
+  };
+  private readonly vortices: Array<{
+    x: number;
+    y: number;
+    life: number;
+    maxLife: number;
+    radius: number;
+    pullStrength: number;
+    tickDmg: number;
+    tickCd: number;
+    rot: number;
+  }> = [];
+  private kegAngle = 0;
+  private kegExpandT = 0;
+  private kegBonkCount = 0;
+  private readonly kegHitCds = new Map<number, number>();
+  private readonly lightningArcs: Array<{ points: number[]; life: number }> = [];
 
   constructor(ctx: WeaponContext) {
     this.ctx = ctx;
@@ -103,6 +153,14 @@ export class WeaponSystem {
     this.flagpoleSwingCount = 0;
     this.flameAnimAcc = 0;
     this.meleeScratch.length = 0;
+    this.activeLaser.active = false;
+    this.activeLaser.life = 0;
+    this.vortices.length = 0;
+    this.kegAngle = 0;
+    this.kegExpandT = 0;
+    this.kegBonkCount = 0;
+    this.kegHitCds.clear();
+    this.lightningArcs.length = 0;
   }
 
   has(id: WeaponId) {
@@ -162,6 +220,18 @@ export class WeaponSystem {
       } else if (w.id === "flagpole") {
         w.timer = getFlagpoleSpec(w.level).interval;
         this.swingFlagpole(w.level);
+      } else if (w.id === "cz75") {
+        w.timer = getCz75Spec(w.level).interval;
+        this.fireCz75(w.level, stealth);
+      } else if (w.id === "viktor") {
+        w.timer = getViktorSpec(w.level).interval;
+        this.fireViktorFlak(w.level);
+      } else if (w.id === "lasereyes") {
+        w.timer = getLaserEyesSpec(w.level).interval;
+        this.startLaserSweep(w.level);
+      } else if (w.id === "vortex") {
+        w.timer = getVortexSpec(w.level).interval;
+        this.spawnVortexSalvo(w.level);
       }
     }
   }
@@ -208,6 +278,14 @@ export class WeaponSystem {
         this.flames.splice(i, 1);
       }
     }
+
+    // Tick & draw Laser-Eyed Pavel, Spin-Cycle Singularity, Chained Pilsner Kegs, and Static Lightning
+    const gfx = this.ctx.weaponOverlayGfx;
+    gfx?.clear();
+    this.tickLaserEyes(dt, gfx);
+    this.tickVortices(dt, gfx);
+    this.tickKegs(dt, gfx);
+    this.tickLightningArcs(dt, gfx);
   }
 
   private fireCovertBren(level: number) {
@@ -792,5 +870,521 @@ export class WeaponSystem {
     const level = Math.max(1, this.wlevel("flagpole"));
     const reach = 165 + (level - 1) * 16;
     this.executeFlagpoleWhirlwind(x, y, reach, (52 + level * 15) * mul);
+  }
+
+  private fireCz75(level: number, stealth: boolean) {
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    const target = stealth
+      ? (this.ctx.findCovertTarget?.(px, py) ?? this.ctx.findNearestEnemy(px, py, true))
+      : this.ctx.findNearestEnemy(px, py, true);
+    const faceX = this.ctx.getFaceX();
+    const ang = target ? Math.atan2(target.y - py, target.x - px) : faceX < 0 ? Math.PI : 0;
+    const spec = getCz75Spec(level);
+    const dmg = spec.damage * this.ctx.dmgMul() * (stealth ? spec.stealthMul : 1.0);
+    const bounces = stealth ? Math.max(1, Math.floor(spec.bounces / 2)) : spec.bounces;
+    const shot = this.ctx.shoot(px, py, ang, 740, dmg, 1 + bounces, false, "bullet", 1.05, 0);
+    if (shot) {
+      shot.setTint(stealth ? 0x38bdf8 : 0xe2e8f0);
+      const bd = shot.getData("bd") as BData | undefined;
+      if (bd) {
+        bd.ricochetLeft = bounces;
+        bd.ricochetRange = spec.bounceRange;
+        bd.ricochetDmgStep = spec.bounceDmgStep;
+        bd.covertCrit = stealth;
+        bd.bypassRiotShield = stealth;
+      }
+    }
+    if (stealth) synth.suppressedShoot();
+    else synth.cz75Shot();
+  }
+
+  ambushCz75(x: number, y: number, mul: number) {
+    const level = Math.max(1, this.wlevel("cz75"));
+    const spec = getCz75Spec(level);
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    const dx = x - px;
+    const dy = y - py;
+    const baseAng =
+      dx * dx + dy * dy > 16 ? Math.atan2(dy, dx) : this.ctx.getFaceX() < 0 ? Math.PI : 0;
+    const dmg = spec.damage * mul * 0.9;
+    const bounces = spec.bounces + 2;
+    for (let i = 0; i < 6; i++) {
+      const spread = (i - 2.5) * 0.14;
+      const shot = this.ctx.shoot(
+        px,
+        py,
+        baseAng + spread,
+        780,
+        dmg,
+        1 + bounces,
+        false,
+        "bullet",
+        1.15,
+        0,
+      );
+      if (shot) {
+        shot.setTint(0xffd60a);
+        const bd = shot.getData("bd") as BData | undefined;
+        if (bd) {
+          bd.ricochetLeft = bounces;
+          bd.ricochetRange = spec.bounceRange;
+          bd.ricochetDmgStep = spec.bounceDmgStep;
+          bd.covertCrit = true;
+        }
+      }
+    }
+    synth.cz75Shot();
+  }
+
+  private triggerViktorAirburst(
+    tx: number,
+    ty: number,
+    radius: number,
+    dmg: number,
+    stunSec: number,
+  ) {
+    this.ctx.clearHostileBullets?.(tx, ty, radius);
+    this.ctx.aoe(tx, ty, radius, dmg, 95);
+    this.ctx.explode(tx, ty, Math.max(0.75, radius / 85), "vehicle");
+    this.ctx.sparks?.(tx, ty, 6, [0xfacc15, 0xf97316, 0xe2e8f0]);
+    if (stunSec > 0 && this.ctx.stunEnemy && this.ctx.getLivingEnemies) {
+      const living = this.ctx.getLivingEnemies();
+      const rSq = radius * radius;
+      for (let i = 0; i < living.length; i++) {
+        const s = living[i]!;
+        if (!s.active) continue;
+        const dx = s.x - tx;
+        const dy = s.y - ty;
+        if (dx * dx + dy * dy > rSq) continue;
+        const info = this.ctx.getEnemyCombatInfo?.(s);
+        if (!info?.isBoss) {
+          this.ctx.stunEnemy(s, stunSec);
+        }
+      }
+    }
+  }
+
+  private fireViktorFlak(level: number) {
+    const spec = getViktorSpec(level);
+    const dmg = spec.damage * this.ctx.dmgMul();
+    const radius = spec.radius * this.ctx.areaMul();
+    const stunSec = level >= 5 ? spec.mkvStunSec : 0;
+
+    for (let i = 0; i < spec.bursts; i++) {
+      const delay = i * 80;
+      const fireOne = () => {
+        if (!this.ctx.isAlive() || this.ctx.isStealth()) return;
+        const px = this.ctx.player.x;
+        const py = this.ctx.player.y;
+        let tx = px + (this.ctx.getFaceX() < 0 ? -170 : 170);
+        let ty = py;
+        if (i === 0) {
+          const bCluster = this.ctx.findHostileBulletCluster?.(px, py, 340);
+          if (bCluster) {
+            tx = bCluster.x;
+            ty = bCluster.y;
+          } else {
+            const nearest = this.ctx.findNearestEnemy(px, py, true);
+            if (nearest && Math.hypot(nearest.x - px, nearest.y - py) <= 360) {
+              tx = nearest.x;
+              ty = nearest.y;
+            }
+          }
+        } else {
+          const target =
+            i % 2 === 1 ? this.ctx.findNearestEnemy(px, py, true) : this.ctx.getRandomLivingEnemy();
+          if (target && Math.hypot(target.x - px, target.y - py) <= 360) {
+            tx = target.x + (Math.random() - 0.5) * 40;
+            ty = target.y + (Math.random() - 0.5) * 40;
+          }
+        }
+        this.triggerViktorAirburst(tx, ty, radius, dmg, stunSec);
+        synth.viktorFlak();
+      };
+      if (delay === 0) fireOne();
+      else this.ctx.delayedCall(delay, fireOne);
+    }
+  }
+
+  ambushViktor(x: number, y: number, area: number, mul: number) {
+    const level = Math.max(1, this.wlevel("viktor"));
+    const spec = getViktorSpec(level);
+    const radius = spec.radius * area;
+    const dmg = spec.damage * mul * 1.15;
+    const stunSec = level >= 5 ? spec.mkvStunSec : 0;
+
+    const triggerRing = () => {
+      if (!this.ctx.isAlive()) return;
+      const px = this.ctx.player.x;
+      const py = this.ctx.player.y;
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        this.triggerViktorAirburst(
+          px + Math.cos(ang) * 105,
+          py + Math.sin(ang) * 105,
+          radius,
+          dmg,
+          stunSec,
+        );
+      }
+      synth.viktorFlak();
+    };
+
+    triggerRing();
+    this.triggerViktorAirburst(x, y, radius * 1.2, dmg * 1.3, stunSec);
+    this.ctx.delayedCall(600, triggerRing);
+    this.ctx.delayedCall(1200, triggerRing);
+  }
+
+  private startLaserSweep(level: number) {
+    const spec = getLaserEyesSpec(level);
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    const nearest = this.ctx.findNearestEnemy(px, py, true);
+    const baseAng = nearest
+      ? Math.atan2(nearest.y - py, nearest.x - px)
+      : this.ctx.getFaceX() < 0
+        ? Math.PI
+        : 0;
+    this.activeLaser.active = true;
+    this.activeLaser.life = spec.duration;
+    this.activeLaser.maxLife = spec.duration;
+    this.activeLaser.baseAng = baseAng;
+    this.activeLaser.arcRad = spec.arcRad;
+    this.activeLaser.range = spec.range * this.ctx.areaMul();
+    this.activeLaser.tickDmg = spec.tickDmg * this.ctx.dmgMul();
+    this.activeLaser.tickCd = 0;
+    this.activeLaser.isLighthouse = false;
+    this.activeLaser.mkv = level >= 5;
+    synth.pavelEyeLaser();
+  }
+
+  ambushLaserEyes(mul: number) {
+    const level = Math.max(1, this.wlevel("lasereyes"));
+    const spec = getLaserEyesSpec(level);
+    this.activeLaser.active = true;
+    this.activeLaser.life = 2.0;
+    this.activeLaser.maxLife = 2.0;
+    this.activeLaser.baseAng = this.ctx.getFaceX() < 0 ? Math.PI : 0;
+    this.activeLaser.arcRad = Math.PI * 2;
+    this.activeLaser.range = spec.range * 1.25;
+    this.activeLaser.tickDmg = spec.tickDmg * mul * 1.2;
+    this.activeLaser.tickCd = 0;
+    this.activeLaser.isLighthouse = true;
+    this.activeLaser.mkv = true;
+    this.ctx.floater?.(this.ctx.player.x, this.ctx.player.y - 68, "KLID A ŘÁD!", "#00f5d4", 1.15);
+    synth.pavelEyeLaser();
+  }
+
+  private tickLaserEyes(dt: number, gfx?: Phaser.GameObjects.Graphics) {
+    const l = this.activeLaser;
+    if (!l.active) return;
+    if (this.ctx.isStealth() && !l.isLighthouse) {
+      l.active = false;
+      return;
+    }
+    l.life -= dt;
+    if (l.life <= 0) {
+      l.active = false;
+      return;
+    }
+    const progress = 1 - l.life / Math.max(0.01, l.maxLife);
+    const beamAng = l.isLighthouse
+      ? l.baseAng + progress * Math.PI * 4.4
+      : l.baseAng + (progress - 0.5) * l.arcRad;
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y - 16;
+    const perpX = -Math.sin(beamAng);
+    const perpY = Math.cos(beamAng);
+    const ex = px + Math.cos(beamAng) * l.range;
+    const ey = py + Math.sin(beamAng) * l.range;
+
+    if (gfx) {
+      for (const eyeOff of [-5, 5]) {
+        const sx = px + perpX * eyeOff;
+        const sy = py + perpY * eyeOff;
+        const tx = ex + perpX * eyeOff;
+        const ty = ey + perpY * eyeOff;
+        gfx.lineStyle(10, 0x00f5d4, 0.32);
+        gfx.lineBetween(sx, sy, tx, ty);
+        gfx.lineStyle(5, 0xfacc15, 0.72);
+        gfx.lineBetween(sx, sy, tx, ty);
+        gfx.lineStyle(2, 0xffffff, 0.95);
+        gfx.lineBetween(sx, sy, tx, ty);
+      }
+      if (l.mkv) {
+        gfx.lineStyle(3, 0x38bdf8, 0.75);
+        gfx.lineBetween(px, py - 4, ex, ey);
+      }
+    }
+
+    l.tickCd -= dt;
+    if (l.tickCd <= 0) {
+      l.tickCd = WEAPON_BALANCE.lasereyes.tickSec;
+      const living = this.ctx.getLivingEnemies?.();
+      if (living && this.ctx.damageEnemy) {
+        const dirX = Math.cos(beamAng);
+        const dirY = Math.sin(beamAng);
+        const hitHalfW = 28;
+        this.meleeScratch.length = 0;
+        for (let i = 0; i < living.length; i++) {
+          const s = living[i]!;
+          if (!s.active) continue;
+          const dx = s.x - px;
+          const dy = s.y - py;
+          const proj = dx * dirX + dy * dirY;
+          if (proj < -12 || proj > l.range) continue;
+          const perp = Math.abs(dx * -dirY + dy * dirX);
+          if (perp <= hitHalfW) {
+            this.meleeScratch.push(s);
+          }
+        }
+        for (let i = 0; i < this.meleeScratch.length; i++) {
+          const s = this.meleeScratch[i]!;
+          this.ctx.damageEnemy(s, l.tickDmg, dirX * 45, dirY * 45, l.isLighthouse);
+        }
+        if (l.mkv && this.meleeScratch.length > 0) {
+          this.ctx.triggerFearAt?.(ex * 0.5 + px * 0.5, ey * 0.5 + py * 0.5, 110, 1.4);
+        }
+      }
+      this.ctx.sparks?.(ex, ey, 2, [0x00f5d4, 0xfacc15]);
+    }
+  }
+
+  private spawnVortexSalvo(level: number) {
+    const spec = getVortexSpec(level);
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    for (let i = 0; i < spec.count; i++) {
+      if (this.vortices.length >= 6) break;
+      const target =
+        i === 0
+          ? (this.ctx.findClusterTarget?.() ?? this.ctx.findNearestEnemy(px, py, true))
+          : this.ctx.getRandomLivingEnemy();
+      const tx = target ? target.x : px + (this.ctx.getFaceX() < 0 ? -150 : 150);
+      const ty = target ? target.y : py;
+      this.vortices.push({
+        x: tx,
+        y: ty,
+        life: spec.duration,
+        maxLife: spec.duration,
+        radius: spec.radius * this.ctx.areaMul(),
+        pullStrength: spec.pullStrength,
+        tickDmg: spec.tickDmg * this.ctx.dmgMul(),
+        tickCd: 0.08,
+        rot: 0,
+      });
+    }
+    synth.vortexHum();
+  }
+
+  ambushVortex(x: number, y: number, area: number, mul: number) {
+    const level = Math.max(1, this.wlevel("vortex"));
+    const spec = getVortexSpec(level);
+    this.vortices.push({
+      x,
+      y,
+      life: 1.25,
+      maxLife: 1.25,
+      radius: spec.radius * area * 1.45,
+      pullStrength: spec.pullStrength * 1.55,
+      tickDmg: spec.tickDmg * mul * 1.45,
+      tickCd: 0.05,
+      rot: 0,
+    });
+    synth.vortexHum();
+  }
+
+  private tickVortices(dt: number, gfx?: Phaser.GameObjects.Graphics) {
+    for (let i = this.vortices.length - 1; i >= 0; i--) {
+      const v = this.vortices[i]!;
+      v.life -= dt;
+      v.rot += dt * 9.5;
+      const living = this.ctx.getLivingEnemies?.();
+      if (living && this.ctx.pullEnemyToward) {
+        const rSq = v.radius * v.radius;
+        for (let j = 0; j < living.length; j++) {
+          const s = living[j]!;
+          if (!s.active) continue;
+          const dx = s.x - v.x;
+          const dy = s.y - v.y;
+          if (dx * dx + dy * dy <= rSq) {
+            this.ctx.pullEnemyToward(s, v.x, v.y, v.pullStrength, dt);
+          }
+        }
+      }
+      if (gfx) {
+        const fade = Math.min(1, v.life * 2);
+        gfx.lineStyle(3, 0x38bdf8, 0.55 * fade);
+        gfx.strokeCircle(v.x, v.y, v.radius);
+        gfx.lineStyle(2, 0xe0f2fe, 0.72 * fade);
+        gfx.strokeCircle(v.x, v.y, v.radius * 0.62);
+        gfx.fillStyle(0x0284c7, 0.16 * fade);
+        gfx.fillCircle(v.x, v.y, v.radius * 0.45);
+        for (let k = 0; k < 5; k++) {
+          const a = v.rot + (k / 5) * Math.PI * 2;
+          const orbR = v.radius * (0.35 + (k % 3) * 0.22);
+          gfx.fillStyle(k % 2 === 0 ? 0xffffff : 0xfacc15, 0.85 * fade);
+          gfx.fillCircle(v.x + Math.cos(a) * orbR, v.y + Math.sin(a) * orbR, 4);
+        }
+      }
+      v.tickCd -= dt;
+      if (v.tickCd <= 0) {
+        v.tickCd = WEAPON_BALANCE.vortex.tickSec;
+        this.ctx.aoe(v.x, v.y, v.radius * 0.9, v.tickDmg, 0);
+      }
+      if (v.life <= 0) {
+        this.ctx.explode(v.x, v.y, Math.max(1.0, v.radius / 95), "ambush");
+        this.ctx.aoe(v.x, v.y, v.radius * 1.15, v.tickDmg * WEAPON_BALANCE.vortex.popMul, 260);
+        this.ctx.sparks?.(v.x, v.y, 10, [0x38bdf8, 0xffffff, 0xfacc15]);
+        this.vortices.splice(i, 1);
+      }
+    }
+  }
+
+  ambushKegs() {
+    this.kegExpandT = 1.6;
+    this.ctx.floater?.(this.ctx.player.x, this.ctx.player.y - 64, "LAST CALL!", "#facc15", 1.05);
+    synth.kegBonk();
+  }
+
+  private tickKegs(dt: number, gfx?: Phaser.GameObjects.Graphics) {
+    const level = this.wlevel("kegs");
+    if (level <= 0 || this.ctx.isStealth()) return;
+    if (this.kegExpandT > 0) this.kegExpandT = Math.max(0, this.kegExpandT - dt);
+    for (const [id, cd] of this.kegHitCds) {
+      if (cd - dt <= 0) this.kegHitCds.delete(id);
+      else this.kegHitCds.set(id, cd - dt);
+    }
+
+    const spec = getKegsSpec(level);
+    this.kegAngle += spec.angularSpeed * (this.kegExpandT > 0 ? 1.45 : 1) * dt;
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    const expandMul =
+      this.kegExpandT > 0 ? 1 + Math.sin((this.kegExpandT / 1.6) * Math.PI) * 1.25 : 1;
+    const orbitR = spec.orbitRadius * this.ctx.areaMul() * expandMul;
+    const dmg = spec.damage * this.ctx.dmgMul();
+    const living = this.ctx.getLivingEnemies?.();
+    const hitRSq = 28 * 28;
+
+    for (let i = 0; i < spec.kegCount; i++) {
+      const a = this.kegAngle + (i / spec.kegCount) * Math.PI * 2;
+      const kx = px + Math.cos(a) * orbitR;
+      const ky = py + Math.sin(a) * orbitR;
+      if (gfx) {
+        gfx.lineStyle(2.5, 0x94a3b8, 0.85);
+        gfx.lineBetween(px, py, kx, ky);
+        gfx.fillStyle(0xd97706, 1);
+        gfx.fillRect(kx - 10, ky - 12, 20, 24);
+        gfx.lineStyle(2, 0xfacc15, 1);
+        gfx.strokeRect(kx - 10, ky - 12, 20, 24);
+        gfx.fillStyle(0xfef3c7, 0.95);
+        gfx.fillRect(kx - 8, ky - 10, 16, 4);
+      }
+      if (!living || !this.ctx.damageEnemy) continue;
+      for (let j = 0; j < living.length; j++) {
+        const s = living[j]!;
+        if (!s.active) continue;
+        const ed = s.getData("ed") as { id?: number } | undefined;
+        const eid = ed?.id ?? j;
+        if (this.kegHitCds.has(eid)) continue;
+        const dx = s.x - kx;
+        const dy = s.y - ky;
+        if (dx * dx + dy * dy <= hitRSq) {
+          this.kegHitCds.set(eid, spec.hitCooldown);
+          const d = Math.max(1, Math.hypot(s.x - px, s.y - py));
+          this.ctx.damageEnemy(s, dmg, ((s.x - px) / d) * 240, ((s.y - py) / d) * 240, false);
+          this.ctx.stunEnemy?.(s, 0.22);
+          this.ctx.sparks?.(kx, ky, 4, [0xfacc15, 0xfef3c7]);
+          synth.kegBonk();
+          this.kegBonkCount += 1;
+          if (level >= 5 && this.kegBonkCount % 5 === 0) {
+            this.ctx.triggerBeerRage?.(0.5);
+            this.ctx.sparks?.(kx, ky, 8, [0xfacc15, 0xffffff]);
+          }
+        }
+      }
+    }
+  }
+
+  triggerStaticShock(targets: number, dmg: number) {
+    const living = this.ctx.getLivingEnemies?.();
+    if (!living || !this.ctx.damageEnemy || targets <= 0) return;
+    let curX = this.ctx.player.x;
+    let curY = this.ctx.player.y;
+    const points: number[] = [curX, curY];
+    const hitIds = new Set<number>();
+    let hits = 0;
+
+    for (let step = 0; step < targets; step++) {
+      let best: Phaser.Physics.Arcade.Sprite | null = null;
+      let bestDistSq = 280 * 280;
+      let bestId = -1;
+      for (let i = 0; i < living.length; i++) {
+        const s = living[i]!;
+        if (!s.active) continue;
+        const ed = s.getData("ed") as { id?: number } | undefined;
+        const eid = ed?.id ?? i;
+        if (hitIds.has(eid)) continue;
+        const info = this.ctx.getEnemyCombatInfo?.(s);
+        if (info?.isBoss && Math.hypot(s.x - this.ctx.player.x, s.y - this.ctx.player.y) > 520) {
+          continue;
+        }
+        const dx = s.x - curX;
+        const dy = s.y - curY;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          best = s;
+          bestId = eid;
+        }
+      }
+      if (!best) break;
+      hitIds.add(bestId);
+      points.push(best.x, best.y);
+      this.ctx.damageEnemy(best, dmg, 0, 0, false);
+      this.ctx.sparks?.(best.x, best.y - 8, 5, [0x38bdf8, 0xffffff]);
+      curX = best.x;
+      curY = best.y;
+      hits++;
+    }
+    if (hits > 0) {
+      this.lightningArcs.push({ points, life: 0.22 });
+      synth.staticZap();
+    }
+  }
+
+  private tickLightningArcs(dt: number, gfx?: Phaser.GameObjects.Graphics) {
+    for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
+      const arc = this.lightningArcs[i]!;
+      arc.life -= dt;
+      if (gfx && arc.points.length >= 4) {
+        const alpha = Math.max(0, Math.min(1, arc.life / 0.22));
+        gfx.lineStyle(5, 0x38bdf8, 0.55 * alpha);
+        for (let p = 0; p < arc.points.length - 2; p += 2) {
+          gfx.lineBetween(
+            arc.points[p]!,
+            arc.points[p + 1]!,
+            arc.points[p + 2]!,
+            arc.points[p + 3]!,
+          );
+        }
+        gfx.lineStyle(2, 0xffffff, 0.95 * alpha);
+        for (let p = 0; p < arc.points.length - 2; p += 2) {
+          gfx.lineBetween(
+            arc.points[p]!,
+            arc.points[p + 1]!,
+            arc.points[p + 2]!,
+            arc.points[p + 3]!,
+          );
+        }
+      }
+      if (arc.life <= 0) {
+        this.lightningArcs.splice(i, 1);
+      }
+    }
   }
 }

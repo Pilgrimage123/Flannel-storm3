@@ -1115,6 +1115,11 @@ export const APP_UI_COPY = {
     knife: { en: "RAMBO", cs: "RAMBO", uk: "РЕМБО" },
     spy: { en: "SPY", cs: "ŠPION", uk: "ШПИГУН" },
     flagpole: { en: "FLAG", cs: "ŽERĎ", uk: "ШТАНД" },
+    cz75: { en: "CZ 75", cs: "CZ 75", uk: "CZ 75" },
+    viktor: { en: "VIKTOR", cs: "VIKTOR", uk: "ВІКТОР" },
+    lasereyes: { en: "LASER", cs: "LASER", uk: "ЛАЗЕР" },
+    vortex: { en: "VORTEX", cs: "VÍR", uk: "ВИР" },
+    kegs: { en: "KEGS", cs: "SUDY", uk: "КЕГИ" },
   } satisfies Record<WeaponId, Localized>,
   passiveShort: {
     lumberjack: { en: "HP+", cs: "HP+", uk: "HP+" },
@@ -1123,6 +1128,9 @@ export const APP_UI_COPY = {
     ghost: { en: "GHOST", cs: "DUCH", uk: "ПРИВИД" },
     optics: { en: "OPTICS", cs: "OPTIKA", uk: "ОПТИКА" },
     logistics: { en: "LOGIST", cs: "LOGIST", uk: "ЛОГІСТ" },
+    vera: { en: "VERA", cs: "VERA", uk: "ВЕРА" },
+    sunflower: { en: "FLORA", cs: "KVĚT", uk: "СОНЯХ" },
+    sandals: { en: "SOCKS", cs: "SANDÁL", uk: "САНДАЛ" },
   } satisfies Record<PassiveId, Localized>,
   passiveTierPrefix: { en: "T", cs: "Ú", uk: "Р" },
 } as const;

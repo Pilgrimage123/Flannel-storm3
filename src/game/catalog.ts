@@ -90,6 +90,45 @@ export const WEAPONS: WeaponDef[] = [
     loud: "Loud-only heraldic standard alternating a piercing forward stab and a wide knockback swipe.",
     ambush: "360° Banner Whirlwind sweeps all surrounding invaders back in glorious Czech style.",
   },
+  {
+    id: "cz75",
+    name: 'CZ 75 "Shadow"',
+    blurb: "Covert ricochet sidearm",
+    loud: "Fires heavy 9mm rounds that ricochet between clustered invaders, gaining +8% damage per bounce.",
+    ambush: "Spin-Cycle Crossfire dumps a 6-round ricochet fan straight into the decoy pile.",
+    covert: true,
+    stealth:
+      "Suppressed subsonic shots stay active in Flannel Stealth (half bounces, +35% dmg, bypasses Riot Shields).",
+  },
+  {
+    id: "viktor",
+    name: "MR-2 Viktor",
+    blurb: "Twin-14.5mm flak battery",
+    loud: "Loud-only Czech twin-14.5mm AA airbursts that shred crowds and erase hostile bullets in their blast.",
+    ambush: "Iron-Flannel Flak Ring clears incoming projectiles around Pavel and the decoy.",
+  },
+  {
+    id: "lasereyes",
+    name: "Laser-Eyed Pavel",
+    blurb: "NAFO presidential eye-beams",
+    loud: "Loud-only sweeping twin cyan-gold NATO eye-beams that slice through Riot Shields and crowds.",
+    ambush: '"KLID A ŘÁD!" — Pavel spins a 360° lighthouse eye-beam around the battlefield.',
+  },
+  {
+    id: "vortex",
+    name: "Spin-Cycle Singularity",
+    blurb: "1,600 RPM laundry vortex",
+    loud: "Loud-only soapy washing-drum singularity that sucks invaders inward before popping them apart.",
+    ambush:
+      "Turns the Washing Machine Decoy into a Mega-Centrifuge, yanking stragglers into the blast.",
+  },
+  {
+    id: "kegs",
+    name: "Chained Pilsner Kegs",
+    blurb: "Orbiting 50L beer flails",
+    loud: "Loud-only golden Pilsner kegs on steel chains orbit Pavel, bonking and foaming rushers.",
+    ambush: "Last Call — orbiting kegs spiral outward across the screen before snapping back.",
+  },
 ];
 
 export const PASSIVES: PassiveDef[] = [
@@ -132,6 +171,27 @@ export const PASSIVES: PassiveDef[] = [
     blurb: "+7% fire rate cadence",
     detail:
       "Streamlined Czech ammo supply speeds up all weapon cooldowns and volley cadence (+7% per rank).",
+  },
+  {
+    id: "vera",
+    name: "VERA-NG Passive Radar",
+    blurb: "Decoy & counterplay radar",
+    detail:
+      "Expands Decoy lure/blast radius (+8%), boosts dmg vs. stealth hunters & staggered bosses (+6%), and extends staggers (+5%) per rank.",
+  },
+  {
+    id: "sunflower",
+    name: "Sunflower Diplomacy",
+    blurb: "Rally & sunflower tempo",
+    detail:
+      "Speeds Rally Flag capture (+15%), grants +4% dmg & speed in Sunflowers/Rally Flags (2s linger), and expands Pocket Seeds.",
+  },
+  {
+    id: "sandals",
+    name: "Socks in Sandals",
+    blurb: "Static shock & grip",
+    detail:
+      "Boosts move speed (+4%/rank), resists wind-pull hazards (+20%/rank, 100% at MAX), and discharges chain lightning as you walk.",
   },
 ];
 

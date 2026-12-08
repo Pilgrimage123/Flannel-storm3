@@ -18,10 +18,19 @@ import type {
 } from "./types";
 import {
   ARTICLE5_MAX_STACKS,
+  getSunflowerBloomKillStep,
   LUMBERJACK_DR_PER_RANK,
   OPTICS_CRIT_CHANCE_PER_RANK,
   OPTICS_CRIT_DMG_PER_RANK,
   PILSNER_KILL_REFUND_RATIO_PER_RANK,
+  SANDALS_HAZARD_RESIST_PER_RANK,
+  SANDALS_SPEED_PER_RANK,
+  SUNFLOWER_CAPTURE_RATE_PER_RANK,
+  SUNFLOWER_PATCH_RADIUS_PER_RANK,
+  SUNFLOWER_TEMPO_BONUS_PER_RANK,
+  VERA_DECOY_RADIUS_PER_RANK,
+  VERA_MARKED_DMG_PER_RANK,
+  VERA_STAGGER_EXTEND_PER_RANK,
 } from "./upgradeBalance";
 
 export { ARTICLE5_MAX_STACKS };
@@ -92,7 +101,7 @@ export function canEnterStealth(battery: number, stealthCd: number, dashT: numbe
  * without breaking camouflage or pulling regular enemy aggro off the Washing Machine Decoy.
  */
 export function isCovertWeapon(id: WeaponId): boolean {
-  return id === "bren" || id === "drone" || id === "knife" || id === "spy";
+  return id === "bren" || id === "drone" || id === "knife" || id === "spy" || id === "cz75";
 }
 
 /**
@@ -745,6 +754,7 @@ export function shouldTriggerKillBloom(
   totalKills: number,
   isAmbushActive: boolean,
   isStealth = false,
+  sunflowerRank = 0,
 ): boolean {
   if (isAmbushActive) return true;
   if (
@@ -766,7 +776,8 @@ export function shouldTriggerKillBloom(
     return true;
   }
   if (isStealth) return false;
-  return totalKills > 0 && totalKills % 4 === 0;
+  const step = getSunflowerBloomKillStep(sunflowerRank);
+  return totalKills > 0 && totalKills % step === 0;
 }
 
 /**
@@ -829,6 +840,7 @@ export function stepRallyFlagCapture(
   playerY: number,
   dt: number,
   ambushActive: boolean,
+  captureRateMul = 1,
 ): { justLiberated: boolean; inside: boolean } {
   const dx = playerX - flag.x;
   const dy = playerY - flag.y;
@@ -840,7 +852,8 @@ export function stepRallyFlagCapture(
   }
 
   if (inside) {
-    const rate = (1 / RALLY_CAPTURE_SEC) * (ambushActive ? 1.45 : 1);
+    const rate =
+      (1 / RALLY_CAPTURE_SEC) * (ambushActive ? 1.45 : 1) * Math.max(0.1, captureRateMul);
     flag.progress = Math.min(1, flag.progress + rate * dt);
     if (flag.progress >= 1) {
       flag.liberated = true;
@@ -980,4 +993,57 @@ export function findNearestOccupiedFlag(
     dist: Math.sqrt(bestDistSq),
     angle: Math.atan2(best.y - playerY, best.x - playerX),
   };
+}
+
+export function computeVeraDecoyRadiusMul(rank: number): number {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  return 1 + r * VERA_DECOY_RADIUS_PER_RANK;
+}
+
+export function computeVeraStaggerDurationMul(rank: number): number {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  return 1 + r * VERA_STAGGER_EXTEND_PER_RANK;
+}
+
+export function computeVeraTargetDamageMul(
+  kind: Kind,
+  isStaggeredOrWeakspot: boolean,
+  rank: number,
+): number {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  if (r <= 0) return 1;
+  if (kind === "dog" || kind === "ninja" || isStaggeredOrWeakspot) {
+    return 1 + r * VERA_MARKED_DMG_PER_RANK;
+  }
+  return 1;
+}
+
+export function computeSunflowerDiplomacyBonus(
+  active: boolean,
+  rank: number,
+): { dmgMul: number; moveSpeedMul: number } {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  if (!active || r <= 0) return { dmgMul: 1, moveSpeedMul: 1 };
+  const bonus = r * SUNFLOWER_TEMPO_BONUS_PER_RANK;
+  return { dmgMul: 1 + bonus, moveSpeedMul: 1 + bonus };
+}
+
+export function computeSunflowerCaptureRateMul(rank: number): number {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  return 1 + r * SUNFLOWER_CAPTURE_RATE_PER_RANK;
+}
+
+export function computeSunflowerPatchRadiusMul(rank: number): number {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  return 1 + r * SUNFLOWER_PATCH_RADIUS_PER_RANK;
+}
+
+export function computeSandalsMoveSpeedMul(rank: number): number {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  return 1 + r * SANDALS_SPEED_PER_RANK;
+}
+
+export function computeSandalsHazardResist(rank: number): number {
+  const r = Math.max(0, Math.min(5, Math.floor(rank)));
+  return Math.min(1, r * SANDALS_HAZARD_RESIST_PER_RANK);
 }

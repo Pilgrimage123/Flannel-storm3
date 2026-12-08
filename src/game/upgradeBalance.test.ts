@@ -7,12 +7,23 @@ import {
   computeCritProfile,
   computeDamageMultipliers,
   computeIncomingPlayerDamage,
+  computeSandalsHazardResist,
+  computeSandalsMoveSpeedMul,
+  computeSunflowerCaptureRateMul,
+  computeSunflowerDiplomacyBonus,
+  computeSunflowerPatchRadiusMul,
+  computeVeraDecoyRadiusMul,
+  computeVeraStaggerDurationMul,
+  computeVeraTargetDamageMul,
+  isCovertWeapon,
   rollUpgradeOffers,
 } from "./rules";
 import {
   ARTICLE5_MAX_STACKS,
   evaluateWeaponRankMetrics,
   getNafoBrickProfile,
+  getSandalsProfile,
+  getSunflowerBloomKillStep,
   VET_LOADER_MAX_PICKS,
 } from "./upgradeBalance";
 
@@ -45,7 +56,7 @@ describe("In-arena upgrade balance invariants", () => {
     }
   });
 
-  it("keeps all 8 weapons within a balanced horizontal role envelope at Ranks 1, 3, and 5", () => {
+  it("keeps all weapons within a balanced horizontal role envelope at Ranks 1, 3, and 5", () => {
     for (const rank of [1, 3, 5] as const) {
       const scores = WEAPONS.map((w) => ({
         id: w.id,
@@ -128,5 +139,36 @@ describe("In-arena upgrade balance invariants", () => {
     );
     assert.equal(offers.length, 3);
     assert.ok(offers.every((o) => o.id !== "vet_loader"));
+  });
+
+  it("scales VERA-NG Passive Radar and Sunflower Diplomacy across Ranks 1..5", () => {
+    assert.equal(isCovertWeapon("cz75"), true);
+    assert.equal(isCovertWeapon("viktor"), false);
+
+    assert.ok(Math.abs(computeVeraDecoyRadiusMul(5) - 1.4) < 1e-6);
+    assert.ok(Math.abs(computeVeraStaggerDurationMul(5) - 1.25) < 1e-6);
+    assert.ok(Math.abs(computeVeraTargetDamageMul("dog", false, 5) - 1.3) < 1e-6);
+    assert.ok(Math.abs(computeVeraTargetDamageMul("boss", true, 5) - 1.3) < 1e-6);
+    assert.equal(computeVeraTargetDamageMul("conscript", false, 5), 1);
+
+    assert.equal(getSunflowerBloomKillStep(0), 4);
+    assert.equal(getSunflowerBloomKillStep(3), 3);
+    assert.equal(getSunflowerBloomKillStep(5), 2);
+    assert.ok(Math.abs(computeSunflowerCaptureRateMul(5) - 1.75) < 1e-6);
+    assert.ok(Math.abs(computeSunflowerPatchRadiusMul(5) - 1.4) < 1e-6);
+
+    const activeTempo = computeSunflowerDiplomacyBonus(true, 5);
+    assert.ok(Math.abs(activeTempo.dmgMul - 1.2) < 1e-6);
+    assert.ok(Math.abs(activeTempo.moveSpeedMul - 1.2) < 1e-6);
+    assert.deepEqual(computeSunflowerDiplomacyBonus(false, 5), { dmgMul: 1, moveSpeedMul: 1 });
+
+    assert.equal(isCovertWeapon("lasereyes"), false);
+    assert.equal(isCovertWeapon("vortex"), false);
+    assert.equal(isCovertWeapon("kegs"), false);
+    assert.ok(Math.abs(computeSandalsMoveSpeedMul(5) - 1.2) < 1e-6);
+    assert.ok(Math.abs(computeSandalsHazardResist(5) - 1.0) < 1e-6);
+    assert.equal(getSandalsProfile(1).targets, 2);
+    assert.equal(getSandalsProfile(5).targets, 6);
+    assert.ok(getSandalsProfile(5).damage > getSandalsProfile(1).damage);
   });
 });

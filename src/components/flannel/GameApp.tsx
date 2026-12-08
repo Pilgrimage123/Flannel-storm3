@@ -2730,8 +2730,23 @@ const WEAPON_IDS: WeaponId[] = [
   "knife",
   "spy",
   "flagpole",
+  "cz75",
+  "viktor",
+  "lasereyes",
+  "vortex",
+  "kegs",
 ];
-const PASSIVE_IDS: PassiveId[] = ["lumberjack", "pilsner", "nafo", "ghost", "optics", "logistics"];
+const PASSIVE_IDS: PassiveId[] = [
+  "lumberjack",
+  "pilsner",
+  "nafo",
+  "ghost",
+  "optics",
+  "logistics",
+  "vera",
+  "sunflower",
+  "sandals",
+];
 
 function LoadoutDock({ stats, locale }: { stats: Stats | null; locale: Locale }) {
   const weaponRanks = stats?.weaponRanks ?? { bren: 1 };
@@ -2742,6 +2757,9 @@ function LoadoutDock({ stats, locale }: { stats: Stats | null; locale: Locale })
     ghost: 0,
     optics: 0,
     logistics: 0,
+    vera: 0,
+    sunflower: 0,
+    sandals: 0,
   };
   const ownedWeapons = WEAPON_IDS.filter((id) => (weaponRanks[id] ?? 0) > 0);
   const ownedPassives = PASSIVE_IDS.filter((id) => (passiveRanks[id] ?? 0) > 0);

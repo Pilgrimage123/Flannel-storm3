@@ -15,15 +15,15 @@ export const STARTER_PASSIVES: readonly PassiveId[] = ["lumberjack", "pilsner", 
 
 export const MISSION_ARSENAL_UNLOCKS: Record<MissionId, readonly (WeaponId | PassiveId)[]> = {
   1: ["drone", "optics"],
-  2: ["moto"],
+  2: ["moto", "kegs"],
   3: ["spy", "logistics"],
-  4: ["mlrs"],
-  5: ["ghost"],
-  6: ["flagpole"],
-  7: [],
-  8: [],
-  9: [],
-  10: [],
+  4: ["mlrs", "sandals"],
+  5: ["ghost", "vortex"],
+  6: ["flagpole", "lasereyes"],
+  7: ["cz75"],
+  8: ["viktor"],
+  9: ["vera"],
+  10: ["sunflower"],
 };
 
 export interface ArsenalUnlockEntry {

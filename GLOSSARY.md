@@ -97,7 +97,7 @@ _Avoid_: combat attributes, passive buffs
 A dedicated full-width live opinion poll gauge displayed beneath the six Fake Stats during the Dog Tag Audit; despite frantic surges, it is perpetually stuck oscillating between `48%` and `52%` (`±2%` margin of error) with **0% effect** on gameplay.
 
 **Arsenal Unlock**:
-A permanent weapon or passive upgrade unlocked for in-run level-up drafts upon clearing a specific Campaign mission for the first time, starting from a balanced starter kit (`CZ BREN 2`, `800,000 Shells`, `Throwing Rambo Knife`, `Lumberjack Physique`, `Pilsner Hydration`, `NAFO Fella`) and expanding across `M1`–`M6`.
+A permanent weapon or passive upgrade unlocked for in-run level-up drafts upon clearing a specific Campaign mission for the first time, starting from a balanced starter kit (`CZ BREN 2`, `800,000 Shells`, `Throwing Rambo Knife`, `Lumberjack Physique`, `Pilsner Hydration`, `NAFO Fella`) and expanding across `M1`–`M10`.
 
 **Hostile Intel Unlock**:
 The briefing reveal of newly encountered regular enemy archetypes unlocked for the next Campaign operation and added to the Endless Patrol pool upon a first-time mission clear (withheld after `M4` so the Act II plot twist remains unspoiled).
@@ -105,7 +105,7 @@ The briefing reveal of newly encountered regular enemy archetypes unlocked for t
 ### Arsenal & Allies
 
 **Covert Weapon**:
-An arsenal weapon (`CZ BREN 2`, `FPV Drone Swarm`, `Throwing Rambo Knife`, `Spy Special Move`) capable of firing precision pick-off attacks during Flannel Stealth without breaking camouflage or pulling enemy aggro off the Washing Machine Decoy.
+An arsenal weapon (`CZ BREN 2`, `FPV Drone Swarm`, `Throwing Rambo Knife`, `Spy Special Move`, `CZ 75 "Shadow"`) capable of firing precision pick-off attacks during Flannel Stealth without breaking camouflage or pulling enemy aggro off the Washing Machine Decoy.
 _Avoid_: stealth weapon, silent weapon, suppressed weapon
 
 **CZ BREN 2**:
@@ -152,6 +152,30 @@ Passive upgrade that increases critical hit chance and critical hit damage acros
 
 **Field Logistics**:
 Passive upgrade that accelerates weapon reload and volley cadence across the arsenal.
+
+**CZ 75 "Shadow"**:
+Covert Weapon sidearm firing heavy 9mm rounds that ricochet between clustered invaders (`+8%` damage per bounce) and stay active in Flannel Stealth (half bounces, `+35%` damage, bypasses Riot Shields), unleashing a 6-round Spin-Cycle Crossfire fan on Article 5 Ambush.
+
+**MR-2 Viktor**:
+Loud-only Czech twin-14.5mm flak battery that fires rhythmic AA airbursts to shred crowds and erase hostile projectiles in their blast radius (MK.V adds brief stuns), unleashing an Iron-Flannel Flak Ring on Article 5 Ambush.
+
+**VERA-NG Passive Radar**:
+Passive upgrade that expands Washing Machine Decoy lure/blast radius (`+8%`/rank), boosts damage against anti-stealth hunters (`K-9 Recon Hound`, `North Korean Ninja`) and staggered/weakspot Mission Targets (`+6%`/rank), and extends boss stagger durations (`+5%`/rank).
+
+**Sunflower Diplomacy**:
+Passive upgrade that accelerates Rally Flag capture (`+15%`/rank), grants `+4%` damage and movement speed per rank while fighting inside Living Sunflowers or liberated Rally Flags (lingering `2.0s`), and widens/accelerates Pocket Seeds kill-blooms.
+
+**Laser-Eyed Pavel**:
+Loud-only weapon unleashing sweeping twin cyan-gold NATO eye-beams that slice through Riot Shields (MK.V ignites Flannel Fear), spinning in a 360° `"KLID A ŘÁD!"` lighthouse beam on Article 5 Ambush.
+
+**Spin-Cycle Singularity**:
+Loud-only 1,600 RPM soapy laundry vortex that pulls non-boss invaders inward, deals tumble-dry ticks, and pops them outward on expiry; turns the Washing Machine Decoy into a Mega-Centrifuge on Article 5 Ambush.
+
+**Chained Pilsner Kegs**:
+Loud-only golden 50L Pilsner kegs orbiting Pavel on steel chains, knocking back and briefly stunning rushers (MK.V refreshes `0.5s` of Pilsner Rage every 5th bonk), spiraling across the screen on Article 5 Ambush.
+
+**Socks in Sandals**:
+Passive upgrade granting `+4%` move speed and `+20%` wind-pull hazard resistance per rank (`100%` at MAX), while charging Static-Sock Chain Lightning (`2→6` targets) as Pavel walks.
 
 ### Hostiles
 

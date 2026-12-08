@@ -71,7 +71,12 @@ import {
   computeKillBatteryRefund,
   computeRallyBuffMultipliers,
   computeRankTitle,
+  computeSandalsMoveSpeedMul,
+  computeSunflowerCaptureRateMul,
   computeSunflowerCoverMultipliers,
+  computeSunflowerDiplomacyBonus,
+  computeSunflowerPatchRadiusMul,
+  computeVeraDecoyRadiusMul,
   computeWave,
   HARDCORE_BASE_BATTERY,
   HARDCORE_BASE_HP,
@@ -89,7 +94,13 @@ import {
   type RallyFlagState,
   type SunflowerPatchSpec,
 } from "./rules";
-import { ARTICLE5_MAX_STACKS, LOGISTICS_RATE_PER_RANK } from "./upgradeBalance";
+import {
+  ARTICLE5_MAX_STACKS,
+  getSandalsProfile,
+  LOGISTICS_RATE_PER_RANK,
+  SANDALS_CHARGE_DIST_PX,
+  SUNFLOWER_LINGER_SEC,
+} from "./upgradeBalance";
 import { EnemySystem } from "./systems/EnemySystem";
 import { FxSystem } from "./systems/FxSystem";
 import { LootSystem } from "./systems/LootSystem";
@@ -168,7 +179,13 @@ export class GameScene extends Phaser.Scene {
   swayProps: Phaser.GameObjects.Image[] = [];
   sunflowerPatches: SunflowerPatchSpec[] = [];
   dynamicSunflowerCount = 0;
-  inSunflowerCover = false;
+  private inSunflowerCover = false;
+  private sunflowerTempoT = 0;
+  private sandalsWalkAcc = 0;
+  private sandalsLastX = 0;
+  private sandalsLastY = 0;
+  private sandalsPopCd = 0;
+  private weaponOverlayGfx!: Phaser.GameObjects.Graphics;
   private petalRustleAcc = 0;
   rallyFlags: RallyFlagState[] = [];
   private flagSprites: Array<{ flag: RallyFlagState; sprite: Phaser.GameObjects.Image }> = [];
@@ -414,6 +431,11 @@ export class GameScene extends Phaser.Scene {
     this.sunflowerPatches = [];
     this.dynamicSunflowerCount = 0;
     this.inSunflowerCover = false;
+    this.sunflowerTempoT = 0;
+    this.sandalsWalkAcc = 0;
+    this.sandalsLastX = WORLD / 2;
+    this.sandalsLastY = WORLD / 2;
+    this.sandalsPopCd = 0;
     this.petalRustleAcc = 0;
     this.rallyFlags = [];
     this.flagSprites = [];
@@ -498,6 +520,7 @@ export class GameScene extends Phaser.Scene {
     this.terrainGfx = this.add.graphics().setDepth(-30);
     this.waterGfx = this.add.graphics().setDepth(-20);
     this.shadowGfx = this.add.graphics().setDepth(5);
+    this.weaponOverlayGfx = this.add.graphics().setDepth(3200);
     this.hudOverlayGfx = this.add.graphics().setDepth(3400);
     this.stealthHudText = this.add
       .text(WORLD / 2, WORLD / 2 - 64, "", {
@@ -702,6 +725,8 @@ export class GameScene extends Phaser.Scene {
         },
         getLumberjackRank: () => this.lootSystem.ranks.lumberjack,
         getOpticsRank: () => this.lootSystem.ranks.optics,
+        getVeraRank: () => this.lootSystem.ranks.vera,
+        getSandalsRank: () => this.lootSystem.ranks.sandals,
         onIgniteFlame: (x, y) => {
           const mlrsLv = Math.max(1, this.weaponSystem.wlevel("mlrs"));
           this.weaponSystem.spawnFlamePatch(x, y, 48, (26 + mlrsLv * 6) * this.dmgMul(), 2.2, 1.05);
@@ -893,6 +918,56 @@ export class GameScene extends Phaser.Scene {
       floater: (x, y, text, color, scale) => this.fxSystem.floater(x, y, text, color, scale),
       drawMeleeArc: (x, y, angle, arcRad, radius, color, isStab) =>
         this.drawMeleeArcFx(x, y, angle, arcRad, radius, color, isStab),
+      weaponOverlayGfx: this.weaponOverlayGfx,
+      triggerBeerRage: (sec) => this.triggerBeerRage(sec),
+      triggerFearAt: (x, y, radius, durationSec) =>
+        this.enemySystem.triggerFearWave(x, y, radius, durationSec, 0.25),
+      pullEnemyToward: (enemy, tx, ty, strength, dt) =>
+        this.enemySystem.pullNonBossToward(enemy, tx, ty, strength, dt),
+      clearHostileBullets: (x, y, radius) => {
+        let cleared = 0;
+        const r2 = radius * radius;
+        for (const child of this.hostile.getChildren()) {
+          const b = child as Phaser.Physics.Arcade.Sprite;
+          if (!b.active) continue;
+          const dx = b.x - x;
+          const dy = b.y - y;
+          if (dx * dx + dy * dy <= r2) {
+            this.recycle(b);
+            cleared++;
+          }
+        }
+        return cleared;
+      },
+      findHostileBulletCluster: (originX, originY, maxRange) => {
+        const kids = this.hostile.getChildren() as Phaser.Physics.Arcade.Sprite[];
+        const maxR2 = maxRange * maxRange;
+        let bestX = 0;
+        let bestY = 0;
+        let bestScore = 0;
+        for (let i = 0; i < kids.length; i++) {
+          const a = kids[i]!;
+          if (!a.active) continue;
+          const dx = a.x - originX;
+          const dy = a.y - originY;
+          if (dx * dx + dy * dy > maxR2) continue;
+          let count = 1;
+          for (let j = 0; j < kids.length; j++) {
+            if (i === j) continue;
+            const b = kids[j]!;
+            if (!b.active) continue;
+            const bx = b.x - a.x;
+            const by = b.y - a.y;
+            if (bx * bx + by * by <= 95 * 95) count++;
+          }
+          if (count > bestScore) {
+            bestScore = count;
+            bestX = a.x;
+            bestY = a.y;
+          }
+        }
+        return bestScore > 0 ? { x: bestX, y: bestY } : null;
+      },
       delayedCall: (delay, cb) => {
         this.time.delayedCall(delay, cb);
       },
@@ -2103,7 +2178,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   private trySproutSunflower(x: number, y: number, deadKind: Kind, force = false): boolean {
-    if (!force && !shouldTriggerKillBloom(deadKind, this.kills, this.ambushT > 0, this.stealth)) {
+    if (
+      !force &&
+      !shouldTriggerKillBloom(
+        deadKind,
+        this.kills,
+        this.ambushT > 0,
+        this.stealth,
+        this.lootSystem.ranks.sunflower,
+      )
+    ) {
       return false;
     }
     if (
@@ -2139,7 +2223,7 @@ export class GameScene extends Phaser.Scene {
     this.sunflowerPatches.push({
       x,
       y,
-      r: SUNFLOWER_COVER_RADIUS,
+      r: SUNFLOWER_COVER_RADIUS * computeSunflowerPatchRadiusMul(this.lootSystem.ranks.sunflower),
       dynamic: true,
     });
     this.dynamicSunflowerCount += 1;
@@ -2159,6 +2243,11 @@ export class GameScene extends Phaser.Scene {
       this.player.y,
       this.sunflowerPatches,
     );
+    if ((this.inSunflowerCover || this.inRallyAura) && this.lootSystem.ranks.sunflower > 0) {
+      this.sunflowerTempoT = SUNFLOWER_LINGER_SEC;
+    } else if (this.sunflowerTempoT > 0) {
+      this.sunflowerTempoT = Math.max(0, this.sunflowerTempoT - dt);
+    }
 
     if (this.inSunflowerCover && !prev) {
       this.fxSystem.rustlingPetals(this.player.x, this.player.y + 8, 6, 92);
@@ -3068,7 +3157,14 @@ export class GameScene extends Phaser.Scene {
         entry.sprite.setData("bloomT", nextT);
       }
 
-      const res = stepRallyFlagCapture(flag, this.player.x, this.player.y, dt, ambush);
+      const res = stepRallyFlagCapture(
+        flag,
+        this.player.x,
+        this.player.y,
+        dt,
+        ambush,
+        computeSunflowerCaptureRateMul(this.lootSystem.ranks.sunflower),
+      );
       if (res.justLiberated) {
         this.onFlagLiberated(flag, entry.sprite);
       }
@@ -3207,6 +3303,9 @@ export class GameScene extends Phaser.Scene {
       (this.stealth ? 1.38 : 1) *
       (this.beerRage > 0 ? 1.32 : 1) *
       (this.ghostMoraleT > 0 ? 1 + this.ghostMoraleBonus : 1) *
+      computeSunflowerDiplomacyBonus(this.sunflowerTempoT > 0, this.lootSystem.ranks.sunflower)
+        .moveSpeedMul *
+      computeSandalsMoveSpeedMul(this.lootSystem.ranks.sandals) *
       (1 + Math.min(0.32, this.combo * 0.0038));
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
@@ -3234,6 +3333,33 @@ export class GameScene extends Phaser.Scene {
       const vPull = this.enemySystem.getVladimirPlayerPull();
       body.setVelocity(mx * speed + vPull.vx, my * speed + vPull.vy);
     }
+    if (this.sandalsPopCd > 0) this.sandalsPopCd = Math.max(0, this.sandalsPopCd - dt);
+    const sandalsRank = this.lootSystem.ranks.sandals;
+    if (sandalsRank > 0 && this.alive) {
+      const moved = Math.hypot(
+        this.player.x - this.sandalsLastX,
+        this.player.y - this.sandalsLastY,
+      );
+      if (moved > 0 && moved < 250) {
+        this.sandalsWalkAcc += moved;
+        if (this.sandalsWalkAcc >= SANDALS_CHARGE_DIST_PX) {
+          this.sandalsWalkAcc -= SANDALS_CHARGE_DIST_PX;
+          const profile = getSandalsProfile(sandalsRank);
+          this.weaponSystem.triggerStaticShock(profile.targets, profile.damage * this.dmgMul());
+          if (this.sandalsPopCd <= 0 && Math.random() < 0.28) {
+            this.sandalsPopCd = 5.5;
+            this.fxSystem.comic(
+              this.player.x,
+              this.player.y - 52,
+              "DO TATER V SANDÁLECH!",
+              "#38bdf8",
+            );
+          }
+        }
+      }
+    }
+    this.sandalsLastX = this.player.x;
+    this.sandalsLastY = this.player.y;
     if (this.iFrame > 0) {
       this.iFrame = Math.max(0, this.iFrame - dt);
       this.player.setAlpha(Math.sin(this.timeSurvived * 30) > 0 ? 1 : 0.55);
@@ -4083,9 +4209,10 @@ export class GameScene extends Phaser.Scene {
     this.beacon.setVisible(false);
     const baseMul = 1 + stacks * AMBUSH_STACK_DMG_BONUS;
     const area = 1 + stacks * 0.22;
+    const veraDecoyMul = computeVeraDecoyRadiusMul(this.lootSystem.ranks.vera);
 
     // Decoy Lure Jackpot: reward packing invaders tightly around the washing machine!
-    const baitedCount = this.enemySystem.countNear(x, y, 185 * area);
+    const baitedCount = this.enemySystem.countNear(x, y, 185 * area * veraDecoyMul);
     const lureBonus = computeAmbushLureBonus(baitedCount);
     const mul = baseMul * lureBonus.damageMul;
     if (lureBonus.jackpot) {
@@ -4110,9 +4237,9 @@ export class GameScene extends Phaser.Scene {
 
     this.fxSystem.flannelSwapBurst(this.player.x, this.player.y, false);
     this.fxSystem.explode(x, y, 1.85 + Math.min(0.8, stacks * 0.14), "ambush");
-    this.aoe(x, y, 140 * area, 72 * mul, 290);
+    this.aoe(x, y, 140 * area * veraDecoyMul, 72 * mul, 290);
     // Disperse General Volokov's cigarette smoke clouds & stagger him if caught in drift/pounce windup!
-    this.enemySystem.onArticle5Ambush(x, y, 140 * area);
+    this.enemySystem.onArticle5Ambush(x, y, 140 * area * veraDecoyMul);
 
     // Flannel Fear Terror Wave: survivors on the outer ring of the washing machine blast
     // rout in wide-eyed panic, drop contraband tags, lower riot shields, and bowl into enemy lines!
@@ -4172,6 +4299,11 @@ export class GameScene extends Phaser.Scene {
     if (this.weaponSystem.has("knife")) this.weaponSystem.ambushKnives(x, y, mul);
     if (this.weaponSystem.has("spy")) this.weaponSystem.ambushSpy(x, y);
     if (this.weaponSystem.has("flagpole")) this.weaponSystem.ambushFlagpole(x, y, mul);
+    if (this.weaponSystem.has("cz75")) this.weaponSystem.ambushCz75(x, y, mul);
+    if (this.weaponSystem.has("viktor")) this.weaponSystem.ambushViktor(x, y, area, mul);
+    if (this.weaponSystem.has("lasereyes")) this.weaponSystem.ambushLaserEyes(mul);
+    if (this.weaponSystem.has("vortex")) this.weaponSystem.ambushVortex(x, y, area, mul);
+    if (this.weaponSystem.has("kegs")) this.weaponSystem.ambushKegs();
     if (this.weaponSystem.has("moto")) {
       this.dashT = 1.35;
       this.dashTick = 0;
@@ -4239,6 +4371,8 @@ export class GameScene extends Phaser.Scene {
     return (
       base *
       computeRallyBuffMultipliers(this.inRallyAura, this.liberatedFlagCount).dmgMul *
+      computeSunflowerDiplomacyBonus(this.sunflowerTempoT > 0, this.lootSystem.ranks.sunflower)
+        .dmgMul *
       this.lootSystem.getVetDamageMul()
     );
   }

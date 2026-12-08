@@ -50,6 +50,8 @@ The codebase follows a clean decoupled architecture between Phaser simulation, p
 src/
 ├── components/flannel/
 │   ├── GameApp.tsx                 # React HUD, 10-mission selector, Arsenal codex, modals, hotkeys
+│   ├── DemoMovieModal.tsx          # Introductory Movie player modal
+│   ├── DevLab.tsx                  # Developer lab for previewing hostiles & bosses
 │   ├── HeroPanorama.tsx            # ResizeObserver-backed full-width panoramic hero banner
 │   └── PostMissionLevelUp.tsx      # Post-mission 16-bit Canvas 2D dog-tag promotion ceremony
 ├── game/
@@ -57,19 +59,25 @@ src/
 │   ├── audio.ts                    # Web Audio API procedural sound synthesizer (Synth)
 │   ├── babaYagaBoss.ts / .test.ts  # Baba Yaga Flying Mortar, Living Tree Maze & Izbushka MK-Z logic
 │   ├── balloonTankBoss.ts / .test.ts # M4 Tsar-Tank MK-9000 fake-out hype, deflation & white flag logic
+│   ├── bossDurability.ts           # Boss survivability gates & soft-caps (ADR-0007)
 │   ├── campaignBosses.ts / .test.ts# M1 Target Generals, M2 S-400 Variants & M3 2-Phase Prigozhin logic
 │   ├── catalog.ts                  # Definitions for weapons, passives, and upgrade rarity offers
 │   ├── catherineBoss.ts / .test.ts # M8 Kateřina II. Veliká (CARS-BOT 3000) 3-phase boss, shield & tractor logic
 │   ├── createGame.ts               # Phaser game instance lifecycle bootstrapper
+│   ├── demoMovie.ts                # Introductory Movie timeline & camera rig
+│   ├── ghostOfKyiv.ts              # Ghost of Kyiv board-clearing item logic
 │   ├── enemyTactics.ts / .test.ts  # 6 tactical roles, Crowd Attack Token Pool & formation squad geometry
 │   ├── eventBus.ts                 # Strongly typed event bus connecting Phaser to React UI
 │   ├── heroPan.ts / .test.ts       # Panoramic hero sizing/pan math and Vitest unit tests
+│   ├── i18n/                       # Typed en/cs/uk locale tables (ADR-0012)
 │   ├── kadyrovBoss.ts / .test.ts   # M9 Ramzan Kadyrov TikTok, Cybertruck, Prada slip & hologram logic
 │   ├── mechBoss.ts / .test.ts      # M6 Mecha-Vlad MK-Z (Body Double #4) mini-nuke, stomp, nova & quotes
 │   ├── missions.ts / .test.ts      # 10-mission campaign specs, Act I/II visibility, exclusivity & tests
 │   ├── rules.ts / .test.ts         # Pure XP curves, pressure, Flannel Fear, rally & ambush logic
 │   ├── save.ts / .test.ts          # LocalStorage v3 persistence with v1/v2 migration & sanitization
 │   ├── types.ts                    # Shared TypeScript type definitions
+│   ├── unlocks.ts / .test.ts       # Mission → arsenal unlocks derived from completed missions
+│   ├── upgradeBalance.ts           # Upgrade rank metrics & balance envelope (ADR-0010)
 │   ├── vanityProgression.ts / .test.ts # Post-mission dog-tag overdrive leveling & 6 zero-effect fake stats
 │   ├── vladimirBoss.ts / .test.ts  # M10 Vladimír 3-phase table/washers, 3-day bear, doubles & rocket escape
 │   ├── volokovBoss.ts / .test.ts   # M5 General Volokov Katyusha barrage, blinding smoke & phase logic
@@ -140,6 +148,17 @@ Compile TypeScript and bundle optimized assets into `dist/`:
 npm run build
 npm run preview       # Preview production build locally
 ```
+
+---
+
+## Documentation
+
+- [`AGENTS.md`](AGENTS.md): rules for coding agents (architecture, verification, standards)
+- [`GLOSSARY.md`](GLOSSARY.md): canonical domain terminology
+- [`CHANGELOG.md`](CHANGELOG.md): release history
+- [`docs/mission-design-guide.md`](docs/mission-design-guide.md): playbook for building missions and bosses
+- [`docs/backlog.md`](docs/backlog.md): open defects and unbuilt ideas
+- [`docs/adr/`](docs/adr/): architecture decision records
 
 ---
 

@@ -4,6 +4,8 @@ status: accepted
 
 # 0005: Progressive Mission/Arsenal Unlocks Derived from `completedMissions` & Vanity Purity
 
+> **Update:** the arsenal later grew to 13 weapons and 9 passives, and the `M1`–`M6` unlock range below now extends across all of `M1`–`M10`. Each mission grants items on first clear (`M1`–`M6` two each, `M7`–`M10` one each). The authoritative mapping is `MISSION_ARSENAL_UNLOCKS` in `src/game/unlocks.ts`.
+
 ## Context
 
 We wanted post-mission progression to feel genuinely rewarding—progressively unlocking campaign missions (`M1` → `M10`), Arsenal weapons and passives, and Endless Patrol enemy archetypes—while preserving the game's core parody joke: **Vanity Level** and **Fake Stats** (including **Czech Republic Popularity**, permanently stuck between `48%` and `52%`) exert **0% effect** on combat math.

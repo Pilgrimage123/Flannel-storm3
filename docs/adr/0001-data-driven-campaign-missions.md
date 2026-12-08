@@ -1,6 +1,8 @@
 # 0001: Data-Driven Campaign Missions and Gradual Roster Gating
 
-- **Status**: accepted
+- **Status**: accepted (partially superseded by 0005)
+
+> **Superseded in part by [ADR-0005](./0005-progressive-unlocks-and-vanity-purity.md):** missions are no longer all unlocked from the start; they unlock sequentially from `completedMissions`, and Act II (`M5`–`M10`) stays hidden until `M4` is cleared. The data-driven `MissionDef` / Unit Roster / Vanguard Squad decision still stands.
 
 We keep all seven campaign missions (`M1`–`M7`) unlocked from the start for immediate arcade replayability, while gating regular hostile **Unit Rosters** progressively per mission (`M1` light infantry/vehicles → `M6` full combined arms + Haunted Birchwood Hollow → `M7` Imperial Petrograd Ruins) and driving all mission schedules, **Deployment Sectors**, wave weights, and mid-mission **Vanguard Squads** purely from `src/game/missions.ts`.
 

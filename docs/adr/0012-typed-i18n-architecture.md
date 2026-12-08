@@ -2,7 +2,7 @@
 status: accepted
 ---
 
-# 0005: Zero-Dependency Typed i18n Architecture (`en` / `cs` / `uk`)
+# 0012: Zero-Dependency Typed i18n Architecture (`en` / `cs` / `uk`)
 
 ## Context
 

@@ -2,7 +2,9 @@
 status: accepted
 ---
 
-# Covert Weapons in Flannel Stealth
+# 0011: Covert Weapons in Flannel Stealth
+
+> **Update:** `Throwing Rambo Knife`, `Spy Special Move` and `CZ 75 "Shadow"` were later added to the Covert Weapon set (`covert: true` in `src/game/catalog.ts`). The decision and the loud-only heavy ordnance rule below still stand.
 
 Disabling all weapons during Flannel Stealth turned sustained stealth (`2–4s`) into dead DPS time and left General Pavel defenseless against anti-stealth hunters, pushing players toward brief panic-flicks instead of real stealth play. We decided to designate **CZ BREN 2** and **FPV Drone Swarm** as **Covert Weapons** that continue firing during Flannel Stealth with precision priority targeting (`K-9 Recon Hound` / `North Korean Ninja` → `Enemy General` → `Mission Target` → nearest), while keeping heavy ordnance (`800,000 Shells`, `BMW R1250 GS`, `RM-70 Vampire`) loud-only so Loud Mode and **Article 5 Ambush** remain the primary crowd-clearing engines.
 

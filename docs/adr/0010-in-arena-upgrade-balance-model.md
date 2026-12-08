@@ -4,6 +4,8 @@ status: accepted
 
 # 0010: In-Arena Upgrade Balance Model (Horizontal Sidegrades & Utility-Tax Role Matrix)
 
+> **Update:** the roster has since grown from 8 to 13 weapons (and 9 passives), unlocking across `M1`–`M10`; the sidegrade principle below applies to the full roster. See `MISSION_ARSENAL_UNLOCKS` in `src/game/unlocks.ts`. Modeled-vs-real DPS verification is tracked in `docs/backlog.md`.
+
 ## Context
 
 An audit of General Pavel's in-arena upgrade math revealed severe power skew and scaling defects across weapons, passives, and overflow requisitions:

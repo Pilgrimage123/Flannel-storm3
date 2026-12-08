@@ -3,9 +3,12 @@ import { ALL_REGULAR_HOSTILES } from "./missions";
 import {
   buildEffectiveCompletedMissions,
   computeFirstClearUnlocks,
+  computeUnlockedPickups,
   computeUnlockedRegularHostiles,
   computeUnlockedUpgrades,
+  getPickupUnlockRequirement,
   getUpgradeUnlockMission,
+  getUpgradeUnlockRequirement,
   STARTER_PASSIVES,
   STARTER_WEAPONS,
 } from "./unlocks";
@@ -24,49 +27,75 @@ describe("progressive campaign unlocks", () => {
     expect(unlocked.has("flagpole")).toBe(false);
   });
 
-  it("unlocks remaining weapons and passives progressively across M1..M6 clears", () => {
+  it("unlocks remaining weapons, passives, and pickups across Normal and Elite clears", () => {
     expect(getUpgradeUnlockMission("bren")).toBeNull();
-    expect(getUpgradeUnlockMission("drone")).toBe(1);
-    expect(getUpgradeUnlockMission("optics")).toBe(1);
-    expect(getUpgradeUnlockMission("moto")).toBe(2);
-    expect(getUpgradeUnlockMission("kegs")).toBe(2);
-    expect(getUpgradeUnlockMission("spy")).toBe(3);
-    expect(getUpgradeUnlockMission("logistics")).toBe(3);
-    expect(getUpgradeUnlockMission("mlrs")).toBe(4);
-    expect(getUpgradeUnlockMission("sandals")).toBe(4);
-    expect(getUpgradeUnlockMission("ghost")).toBe(5);
-    expect(getUpgradeUnlockMission("vortex")).toBe(5);
-    expect(getUpgradeUnlockMission("flagpole")).toBe(6);
-    expect(getUpgradeUnlockMission("lasereyes")).toBe(6);
+    expect(getUpgradeUnlockRequirement("drone")).toEqual({ missionId: 1, elite: false });
+    expect(getUpgradeUnlockRequirement("optics")).toEqual({ missionId: 1, elite: true });
+    expect(getUpgradeUnlockRequirement("moto")).toEqual({ missionId: 2, elite: false });
+    expect(getUpgradeUnlockRequirement("kegs")).toEqual({ missionId: 2, elite: true });
+    expect(getUpgradeUnlockRequirement("spy")).toEqual({ missionId: 3, elite: false });
+    expect(getUpgradeUnlockRequirement("mlrs")).toEqual({ missionId: 4, elite: false });
+    expect(getUpgradeUnlockRequirement("ghost")).toEqual({ missionId: 5, elite: false });
+    expect(getUpgradeUnlockRequirement("vortex")).toEqual({ missionId: 5, elite: true });
+    expect(getUpgradeUnlockRequirement("flagpole")).toEqual({ missionId: 6, elite: false });
+    expect(getUpgradeUnlockRequirement("cz75")).toEqual({ missionId: 7, elite: false });
+    expect(getUpgradeUnlockRequirement("sandals")).toEqual({ missionId: 7, elite: true });
+    expect(getUpgradeUnlockRequirement("viktor")).toEqual({ missionId: 8, elite: false });
+    expect(getUpgradeUnlockRequirement("logistics")).toEqual({ missionId: 8, elite: true });
+    expect(getUpgradeUnlockRequirement("vera")).toEqual({ missionId: 9, elite: false });
+    expect(getUpgradeUnlockRequirement("lasereyes")).toEqual({ missionId: 9, elite: true });
+    expect(getUpgradeUnlockRequirement("sunflower")).toEqual({ missionId: 10, elite: false });
 
-    const afterM1 = computeUnlockedUpgrades([1]);
-    expect(afterM1.has("drone")).toBe(true);
-    expect(afterM1.has("optics")).toBe(true);
-    expect(afterM1.has("moto")).toBe(false);
+    expect(getPickupUnlockRequirement("flannel_shirt")).toEqual({ missionId: 1, elite: false });
+    expect(getPickupUnlockRequirement("pickle_jar")).toEqual({ missionId: 3, elite: false });
+    expect(getPickupUnlockRequirement("tractor_keys")).toEqual({ missionId: 5, elite: false });
+    expect(getPickupUnlockRequirement("bonk_squad")).toEqual({ missionId: 3, elite: true });
+    expect(getPickupUnlockRequirement("piggy_bank")).toEqual({ missionId: 6, elite: true });
+    expect(getPickupUnlockRequirement("klid_megaphone")).toEqual({ missionId: 10, elite: true });
 
-    const afterM6 = computeUnlockedUpgrades([1, 2, 3, 4, 5, 6]);
-    expect(afterM6.size).toBe(18);
+    const afterM1Normal = computeUnlockedUpgrades([1]);
+    expect(afterM1Normal.has("drone")).toBe(true);
+    expect(afterM1Normal.has("optics")).toBe(false);
 
-    expect(getUpgradeUnlockMission("cz75")).toBe(7);
-    expect(getUpgradeUnlockMission("viktor")).toBe(8);
-    expect(getUpgradeUnlockMission("vera")).toBe(9);
-    expect(getUpgradeUnlockMission("sunflower")).toBe(10);
+    const afterM1Elite = computeUnlockedUpgrades([1], [1]);
+    expect(afterM1Elite.has("optics")).toBe(true);
 
-    const afterM10 = computeUnlockedUpgrades([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(afterM10.size).toBe(22);
-    expect(afterM10.has("cz75")).toBe(true);
-    expect(afterM10.has("viktor")).toBe(true);
-    expect(afterM10.has("vera")).toBe(true);
-    expect(afterM10.has("sunflower")).toBe(true);
+    const allNormal = computeUnlockedUpgrades([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(allNormal.size).toBe(16);
+
+    const allNormalAndElite = computeUnlockedUpgrades(
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    );
+    expect(allNormalAndElite.size).toBe(22);
+
+    expect(computeUnlockedPickups([]).size).toBe(0);
+    const m1Pickups = computeUnlockedPickups([1]);
+    expect(m1Pickups.has("flannel_shirt")).toBe(true);
+    expect(m1Pickups.has("bonk_squad")).toBe(false);
+
+    const allPickups = computeUnlockedPickups([1, 3, 5], [3, 6, 10]);
+    expect(allPickups.size).toBe(6);
   });
 
-  it("enforces the M4 Plot-Twist Spoiler Guard on first-time M4 victory", () => {
+  it("enforces the M4 Plot-Twist Spoiler Guard on first-time M4 victory and keeps M4 Elite as an encore", () => {
     const m4Unlocks = computeFirstClearUnlocks(4, [1, 2, 3], true, "en");
     expect(m4Unlocks.isFirstClear).toBe(true);
+    expect(m4Unlocks.isEliteClear).toBe(false);
     expect(m4Unlocks.hideNextHostilesForActTwoTwist).toBe(true);
     expect(m4Unlocks.unlockedNextMissionId).toBeNull();
-    expect(m4Unlocks.arsenal.map((a) => a.id)).toEqual(["mlrs", "sandals"]);
+    expect(m4Unlocks.arsenal.map((a) => a.id)).toEqual(["mlrs"]);
+    expect(m4Unlocks.pickups).toEqual([]);
     expect(m4Unlocks.hostiles).toEqual([]);
+
+    const m4Elite = computeFirstClearUnlocks(4, [1, 2, 3, 4], true, "en", {
+      eliteMode: true,
+      previouslyEliteCompleted: [],
+    });
+    expect(m4Elite.isFirstClear).toBe(true);
+    expect(m4Elite.isEliteClear).toBe(true);
+    expect(m4Elite.arsenal).toEqual([]);
+    expect(m4Elite.pickups).toEqual([]);
   });
 
   it("returns empty Beat 3 unlocks on defeats or replays of already-cleared missions", () => {
@@ -81,12 +110,22 @@ describe("progressive campaign unlocks", () => {
     expect(replay.hostiles).toEqual([]);
   });
 
-  it("reveals next-mission hostile intel on first-time M1..M3 and M5..M9 victories", () => {
+  it("reveals next-mission hostile intel and pickups on first-time Normal and Elite victories", () => {
     const m1 = computeFirstClearUnlocks(1, [], true, "en");
     expect(m1.isFirstClear).toBe(true);
+    expect(m1.isEliteClear).toBe(false);
     expect(m1.unlockedNextMissionId).toBe(2);
-    expect(m1.arsenal.map((a) => a.id)).toEqual(["drone", "optics"]);
+    expect(m1.arsenal.map((a) => a.id)).toEqual(["drone"]);
+    expect(m1.pickups.map((p) => p.id)).toEqual(["flannel_shirt"]);
     expect(m1.hostiles.length).toBeGreaterThan(0);
+
+    const m3Elite = computeFirstClearUnlocks(3, [1, 2, 3], true, "en", {
+      eliteMode: true,
+      previouslyEliteCompleted: [],
+    });
+    expect(m3Elite.isFirstClear).toBe(true);
+    expect(m3Elite.isEliteClear).toBe(true);
+    expect(m3Elite.pickups.map((p) => p.id)).toEqual(["bonk_squad"]);
 
     const m10 = computeFirstClearUnlocks(10, [1, 2, 3, 4, 5, 6, 7, 8, 9], true, "en");
     expect(m10.isFirstClear).toBe(true);

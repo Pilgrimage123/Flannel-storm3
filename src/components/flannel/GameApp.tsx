@@ -135,6 +135,7 @@ export function GameApp() {
   const [movieOpen, setMovieOpen] = useState<boolean>(getInitialMovieOpen);
   const [save, setSave] = useState<SaveData>(blankSave);
   const [selectedMissionId, setSelectedMissionId] = useState<MissionId>(1);
+  const [eliteMode, setEliteMode] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
   const [offers, setOffers] = useState<UpgradeOffer[] | null>(null);
   const [over, setOver] = useState<RunResult | null>(null);
@@ -203,6 +204,8 @@ export function GameApp() {
       );
       const clampedId = clampVisibleMissionId(requested, effectiveCompleted);
       const chosen = getMissionDef(clampedId).id;
+      const isChosenCleared = effectiveCompleted.includes(chosen);
+      const activeElite = isChosenCleared && eliteMode;
       setSelectedMissionId(chosen);
       synth.ensure();
       if (!readyRef.current) {
@@ -230,9 +233,11 @@ export function GameApp() {
         missionId: chosen,
         parachuteDrop: !!options?.parachuteDrop,
         completedMissions: effectiveCompleted,
+        eliteCompletedMissions: stored.eliteCompletedMissions ?? [],
+        eliteMode: activeElite,
       });
     },
-    [selectedMissionId],
+    [eliteMode, selectedMissionId],
   );
 
   const toggleMute = useCallback(
@@ -271,9 +276,12 @@ export function GameApp() {
     setLocale(initialLocale);
     syncDocumentLocale(initialLocale);
     setSave(stored);
-    setSelectedMissionId(
-      resolveDefaultSelectedMission(stored.unlockedMission ?? 1, stored.completedMissions ?? []),
+    const defaultMissionId = resolveDefaultSelectedMission(
+      stored.unlockedMission ?? 1,
+      stored.completedMissions ?? [],
     );
+    setSelectedMissionId(defaultMissionId);
+    setEliteMode((stored.completedMissions ?? []).includes(defaultMissionId));
     synth.muted = stored.muted;
     const offReady = bus.on("engine-ready", () => {
       readyRef.current = true;
@@ -547,13 +555,16 @@ export function GameApp() {
           menuOpen={menuOpen}
           statsOpen={statsOpen}
           selectedMissionId={selectedMissionId}
+          eliteMode={eliteMode}
           justUnlockedActTwo={justUnlockedActTwo}
           onSelectMission={(id) => {
             setSelectedMissionId(id);
+            setEliteMode((save.completedMissions ?? []).includes(id));
             if (justUnlockedActTwo && id > ACT_ONE_MISSION_COUNT) {
               setJustUnlockedActTwo(false);
             }
           }}
+          onToggleEliteMode={() => setEliteMode((prev) => !prev)}
           onToggleMenu={() => setMenuOpen((prev) => !prev)}
           onToggleStats={() => setStatsOpen((prev) => !prev)}
           onDeploy={() => deploy()}
@@ -678,8 +689,10 @@ function Menu({
   menuOpen,
   statsOpen,
   selectedMissionId,
+  eliteMode,
   justUnlockedActTwo,
   onSelectMission,
+  onToggleEliteMode,
   onToggleMenu,
   onToggleStats,
   onDeploy,
@@ -699,8 +712,10 @@ function Menu({
   menuOpen: boolean;
   statsOpen: boolean;
   selectedMissionId: MissionId;
+  eliteMode: boolean;
   justUnlockedActTwo: boolean;
   onSelectMission: (id: MissionId) => void;
+  onToggleEliteMode: () => void;
   onToggleMenu: () => void;
   onToggleStats: () => void;
   onDeploy: () => void;
@@ -713,6 +728,7 @@ function Menu({
   onChangeLocale: (next: Locale) => void;
 }) {
   const completedSet = new Set(save.completedMissions ?? []);
+  const eliteCompletedSet = new Set(save.eliteCompletedMissions ?? []);
   const visibleMissions = getVisibleMissions(save.completedMissions, locale);
   const summary = getVisibleCampaignSummary(save.completedMissions);
   const activeMission = getMissionDef(
@@ -765,6 +781,7 @@ function Menu({
             {visibleMissions.map((m) => {
               const selected = activeMission.id === m.id;
               const done = completedSet.has(m.id);
+              const eliteDone = eliteCompletedSet.has(m.id);
               const locked = m.id > (save.unlockedMission ?? 1);
               const newlyRevealed = justUnlockedActTwo && m.id > ACT_ONE_MISSION_COUNT;
               return (
@@ -772,7 +789,7 @@ function Menu({
                   key={m.id}
                   type="button"
                   disabled={locked}
-                  className={`mission-tab ${selected ? "selected" : ""} ${done ? "done" : ""} ${locked ? "locked" : ""} ${newlyRevealed ? "newly-unlocked" : ""}`}
+                  className={`mission-tab ${selected ? "selected" : ""} ${done ? "done" : ""} ${eliteDone ? "elite-done" : ""} ${locked ? "locked" : ""} ${newlyRevealed ? "newly-unlocked" : ""}`}
                   aria-pressed={selected}
                   data-testid={`mission-tab-${m.id}`}
                   aria-label={interpolate(pick(APP_UI_COPY.missionHeader, locale), {
@@ -791,7 +808,13 @@ function Menu({
                   }}
                 >
                   <span>{m.code}</span>
-                  {done ? <Check className="mission-tab-icon" /> : null}
+                  {eliteDone ? (
+                    <span className="mission-tab-icon" style={{ color: "#ffd60a" }}>
+                      ★
+                    </span>
+                  ) : done ? (
+                    <Check className="mission-tab-icon" />
+                  ) : null}
                 </button>
               );
             })}
@@ -802,8 +825,42 @@ function Menu({
                 id: activeMission.id,
                 title: activeMission.title,
               })}
+              {completedSet.has(activeMission.id) ? (
+                <button
+                  type="button"
+                  data-testid="elite-mode-toggle"
+                  onClick={onToggleEliteMode}
+                  style={{
+                    marginLeft: "0.6rem",
+                    padding: "0.2rem 0.55rem",
+                    fontSize: "0.65rem",
+                    border: eliteMode ? "1px solid #ffd60a" : "1px solid rgba(255,255,255,0.28)",
+                    background: eliteMode ? "rgba(250, 204, 21, 0.2)" : "rgba(15, 23, 42, 0.6)",
+                    color: eliteMode ? "#ffd60a" : "#cbd5e1",
+                    cursor: "pointer",
+                  }}
+                  title={pick(APP_UI_COPY.eliteModeDesc, locale)}
+                >
+                  {eliteMode
+                    ? pick(APP_UI_COPY.eliteModeActive, locale)
+                    : pick(APP_UI_COPY.eliteModeBtn, locale)}
+                </button>
+              ) : null}
             </div>
             <strong>{activeMission.shortObjective}</strong>
+            <div
+              style={{
+                fontSize: "0.65rem",
+                color: eliteMode && completedSet.has(activeMission.id) ? "#ffd60a" : "#94a3b8",
+                marginTop: "0.15rem",
+              }}
+            >
+              {completedSet.has(activeMission.id) && eliteMode
+                ? activeMission.id === 4
+                  ? pick(APP_UI_COPY.eliteEncoreHint, locale)
+                  : pick(APP_UI_COPY.eliteRewardHint, locale)
+                : pick(APP_UI_COPY.normalRewardHint, locale)}
+            </div>
             <div className="mission-meta" data-testid="mission-meta">
               <span className="mission-tier">{activeMission.threatTier}</span>
               <span className="mission-sector">{activeMission.terrain.sectorName}</span>
@@ -1664,6 +1721,13 @@ function PlayChrome({
                 {stats?.endless
                   ? pick(APP_UI_COPY.hudEndless, locale)
                   : `M${stats?.missionId ?? 1}`}{" "}
+                {stats?.eliteMode ? (
+                  <em style={{ color: "#ffd60a", fontStyle: "normal", marginRight: "0.3rem" }}>
+                    {stats.missionId === 4
+                      ? pick(APP_UI_COPY.eliteInflatableBadge, locale)
+                      : pick(APP_UI_COPY.eliteHudBadge, locale)}
+                  </em>
+                ) : null}
                 · <i className="hud-lbl-full">{pick(APP_UI_COPY.hudWaveFull, locale)}</i>
                 <i className="hud-lbl-short">{pick(APP_UI_COPY.hudWaveShort, locale)}</i>
                 {stats?.wave ?? 1} · {formatTime(stats?.time ?? 0)}

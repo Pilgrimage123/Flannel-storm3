@@ -1271,6 +1271,12 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerCanvas(tex, "golden_chest_open", buildGoldenChestTexture(true));
   registerCanvas(tex, "ghost_jet", buildGhostJetTexture());
   registerCanvas(tex, "ghost_trident", buildGhostTridentTexture());
+  registerCanvas(tex, "flannel_shirt", buildFlannelShirtTexture());
+  registerCanvas(tex, "pickle_jar", buildPickleJarTexture());
+  registerCanvas(tex, "tractor_keys", buildTractorKeysTexture());
+  registerCanvas(tex, "piggy_bank", buildPiggyBankTexture());
+  registerCanvas(tex, "bonk_squad", buildBonkSquadTexture());
+  registerCanvas(tex, "klid_megaphone", buildKlidMegaphoneTexture());
 }
 
 /**
@@ -1429,6 +1435,209 @@ function buildGhostTridentTexture(): HTMLCanvasElement {
   return c;
 }
 
+/**
+ * Freshly Pressed Flannel Shirt Pickup (`flannel_shirt`, 44x44)
+ */
+function buildFlannelShirtTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(44, 44);
+  const pen = new PixelPen(ctx, 2);
+
+  // Soft gold-cyan ground aura
+  pen.ellipse(11, 13, 9, 7, "rgba(0, 245, 212, 0.20)", null);
+
+  // Folded shirt ink silhouette
+  pen.rect(3, 5, 16, 13, INK);
+  pen.rect(5, 3, 12, 3, INK);
+  // Crimson flannel base
+  pen.rect(4, 6, 14, 11, "#dc2626");
+  // Black plaid grid
+  pen.rect(4, 9, 14, 2, "#18181b");
+  pen.rect(4, 13, 14, 2, "#18181b");
+  pen.rect(7, 6, 2, 11, "#18181b");
+  pen.rect(13, 6, 2, 11, "#18181b");
+  // Brighter red intersections & warm highlight
+  pen.rect(9, 7, 4, 2, "#ef4444");
+  pen.rect(9, 11, 4, 2, "#ef4444");
+  // Folded collar + buttons
+  pen.rect(6, 4, 4, 3, "#f87171");
+  pen.rect(12, 4, 4, 3, "#f87171");
+  pen.rect(9, 5, 4, 2, "#f8fafc");
+  pen.px(10, 8, "#fde047");
+  pen.px(10, 12, "#fde047");
+  // Gold star glint
+  pen.px(17, 4, "#ffd60a");
+  pen.px(16, 4, "#fef08a");
+  pen.px(18, 4, "#fef08a");
+  pen.px(17, 3, "#fef08a");
+  pen.px(17, 5, "#fef08a");
+
+  return c;
+}
+
+/**
+ * Kyiv Grandma's Pickle Jar Pickup (`pickle_jar`, 40x44)
+ */
+function buildPickleJarTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(40, 44);
+  const pen = new PixelPen(ctx, 2);
+
+  // Teal-gold glow halo
+  pen.ellipse(10, 14, 8, 6, "rgba(45, 212, 191, 0.22)", null);
+
+  // Jar outline
+  pen.rect(4, 7, 12, 13, INK);
+  pen.rect(5, 4, 10, 4, INK);
+  // Glass & brine fill
+  pen.rect(5, 8, 10, 11, "#0d9488");
+  pen.rect(6, 9, 8, 9, "#2dd4bf");
+  // Pickled tomatoes & dill inside
+  pen.rect(6, 13, 4, 4, "#dc2626");
+  pen.rect(10, 11, 4, 4, "#ef4444");
+  pen.px(7, 14, "#fca5a5");
+  pen.px(11, 12, "#fca5a5");
+  pen.rect(7, 10, 2, 3, "#15803d");
+  pen.rect(11, 15, 2, 2, "#16a34a");
+  // Gingham cloth lid + twine
+  pen.rect(6, 5, 8, 2, "#fef3c7");
+  pen.px(7, 5, "#dc2626");
+  pen.px(9, 5, "#dc2626");
+  pen.px(11, 5, "#dc2626");
+  pen.px(13, 5, "#dc2626");
+  pen.rect(6, 7, 8, 1, "#eab308");
+  // Glass specular highlight
+  pen.rect(6, 9, 1, 7, "#ecfeff");
+
+  return c;
+}
+
+/**
+ * Allied Tractor Keys Pickup (`tractor_keys`, 44x44)
+ */
+function buildTractorKeysTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(44, 44);
+  const pen = new PixelPen(ctx, 2);
+
+  // Blue-and-yellow aura
+  pen.ellipse(11, 14, 9, 6, "rgba(56, 189, 248, 0.22)", null);
+
+  // Steel key ring
+  pen.rect(7, 3, 8, 6, INK);
+  pen.rect(8, 4, 6, 4, "#cbd5e1");
+  pen.rect(9, 5, 4, 2, "#0f172a");
+
+  // Ukrainian blue-and-yellow key fob
+  pen.rect(4, 8, 9, 10, INK);
+  pen.rect(5, 9, 7, 4, "#0284c7");
+  pen.rect(5, 13, 7, 4, "#facc15");
+  pen.px(6, 10, "#7dd3fc");
+  pen.px(6, 14, "#fef08a");
+
+  // Brass tractor ignition key + teeth
+  pen.rect(13, 8, 5, 11, INK);
+  pen.rect(14, 9, 3, 9, "#f59e0b");
+  pen.rect(14, 9, 2, 7, "#fde047");
+  pen.rect(17, 13, 2, 2, INK);
+  pen.px(17, 13, "#fde047");
+  pen.rect(17, 16, 2, 2, INK);
+  pen.px(17, 16, "#fde047");
+
+  return c;
+}
+
+/**
+ * Golden Crowdfund Piggy Bank Jackpot Pickup (`piggy_bank`, 48x48)
+ */
+function buildPiggyBankTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(48, 48);
+  const pen = new PixelPen(ctx, 2);
+
+  pen.ellipse(12, 16, 10, 7, "rgba(250, 204, 21, 0.25)", null);
+  // Piggy legs + body
+  pen.rect(6, 17, 3, 4, INK);
+  pen.rect(14, 17, 3, 4, INK);
+  pen.rect(4, 9, 16, 10, INK);
+  pen.rect(5, 10, 14, 8, "#eab308");
+  pen.rect(6, 11, 11, 5, "#facc15");
+  pen.rect(7, 11, 7, 2, "#fef08a");
+  // Snout + curly tail
+  pen.rect(19, 12, 3, 4, INK);
+  pen.rect(20, 13, 1, 2, "#fde047");
+  pen.rect(2, 11, 2, 2, "#facc15");
+  // Blue NATO helmet on top
+  pen.rect(7, 5, 9, 5, INK);
+  pen.rect(8, 6, 7, 3, "#0284c7");
+  pen.rect(9, 6, 4, 1, "#38bdf8");
+  // Coin slot + floating coin glints
+  pen.rect(11, 10, 4, 1, INK);
+  pen.px(17, 5, "#ffd60a");
+  pen.px(5, 6, "#fef08a");
+  pen.px(16, 13, INK);
+
+  return c;
+}
+
+/**
+ * NAFO Bonk-Squad Jackpot Pickup (`bonk_squad`, 48x48)
+ */
+function buildBonkSquadTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(48, 48);
+  const pen = new PixelPen(ctx, 2);
+
+  pen.ellipse(12, 16, 10, 7, "rgba(251, 146, 60, 0.24)", null);
+  // Shiba ears + head
+  pen.rect(5, 5, 4, 4, INK);
+  pen.rect(13, 5, 4, 4, INK);
+  pen.rect(5, 8, 12, 11, INK);
+  pen.rect(6, 6, 2, 3, "#f59e0b");
+  pen.rect(14, 6, 2, 3, "#f59e0b");
+  pen.rect(6, 9, 10, 9, "#f59e0b");
+  pen.rect(7, 13, 8, 5, "#fef3c7");
+  // Aviator shades
+  pen.rect(7, 10, 4, 3, INK);
+  pen.rect(12, 10, 4, 3, INK);
+  pen.px(8, 11, "#38bdf8");
+  pen.px(13, 11, "#38bdf8");
+  pen.px(11, 15, INK);
+  // Oversized wooden BONK mallet on right
+  pen.rect(17, 5, 5, 6, INK);
+  pen.rect(18, 6, 3, 4, "#b45309");
+  pen.rect(18, 6, 2, 2, "#f59e0b");
+  pen.rect(19, 11, 2, 9, INK);
+  pen.rect(19, 11, 1, 8, "#fde68a");
+
+  return c;
+}
+
+/**
+ * Presidential "KLID A ŘÁD!" Megaphone Jackpot Pickup (`klid_megaphone`, 48x48)
+ */
+function buildKlidMegaphoneTexture(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(48, 48);
+  const pen = new PixelPen(ctx, 2);
+
+  pen.ellipse(12, 15, 10, 7, "rgba(56, 189, 248, 0.24)", null);
+  // Handle
+  pen.rect(6, 14, 4, 6, INK);
+  pen.rect(7, 15, 2, 4, "#334155");
+  // Megaphone cone (chrome + gold rim)
+  pen.rect(4, 9, 6, 6, INK);
+  pen.rect(9, 7, 6, 10, INK);
+  pen.rect(14, 5, 5, 14, INK);
+  pen.rect(5, 10, 4, 4, "#94a3b8");
+  pen.rect(10, 8, 4, 8, "#e2e8f0");
+  pen.rect(15, 6, 3, 12, "#facc15");
+  pen.rect(15, 7, 1, 10, "#fef08a");
+  // Pavel white mustache-beard stencil on cone
+  pen.rect(11, 11, 3, 2, "#ffffff");
+  pen.px(12, 13, "#cbd5e1");
+  // Cyan-gold sonic crest sparks
+  pen.px(20, 8, "#38bdf8");
+  pen.px(21, 12, "#ffd60a");
+  pen.px(20, 16, "#38bdf8");
+
+  return c;
+}
+
 const ghostPreviewCache: Partial<Record<"ghost_jet" | "ghost_trident", string>> = {};
 
 export function buildGhostPreviewDataUrl(key: "ghost_jet" | "ghost_trident"): string {
@@ -1567,7 +1776,13 @@ export type FactoryItemSpriteKey =
   | "golden_chest"
   | "golden_chest_open"
   | "ghost_jet"
-  | "ghost_trident";
+  | "ghost_trident"
+  | "flannel_shirt"
+  | "pickle_jar"
+  | "tractor_keys"
+  | "piggy_bank"
+  | "bonk_squad"
+  | "klid_megaphone";
 
 export function buildFactoryItemSpriteCanvas(key: FactoryItemSpriteKey): HTMLCanvasElement {
   switch (key) {
@@ -1657,5 +1872,17 @@ export function buildFactoryItemSpriteCanvas(key: FactoryItemSpriteKey): HTMLCan
       return buildGhostJetTexture();
     case "ghost_trident":
       return buildGhostTridentTexture();
+    case "flannel_shirt":
+      return buildFlannelShirtTexture();
+    case "pickle_jar":
+      return buildPickleJarTexture();
+    case "tractor_keys":
+      return buildTractorKeysTexture();
+    case "piggy_bank":
+      return buildPiggyBankTexture();
+    case "bonk_squad":
+      return buildBonkSquadTexture();
+    case "klid_megaphone":
+      return buildKlidMegaphoneTexture();
   }
 }

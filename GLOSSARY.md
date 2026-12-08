@@ -28,6 +28,9 @@ The starting Sector and battlefield preset where General Pavel deploys at the st
 **Endless Patrol**:
 Continuous survival mode entered after winning any mission, drawing its Unit Roster from all regular hostiles unlocked up to the player's current campaign progress and rotating across all 8 major bosses.
 
+**Elite Mode**:
+An opt-in higher-difficulty replay tier unlocked per mission after clearing it once on Normal difficulty, boosting hostile health, speed, damage, wave density, and non-prank boss durability while preserving Entrance Grace, Phase Gates, and Mission 4's prank punchline.
+
 **Rally Flag**:
 One of 5 tactical sector flagpoles on the battlefield that all start occupied and can be liberated by holding their perimeter or detonating an Article 5 Ambush nearby.
 
@@ -68,6 +71,30 @@ The kill-bloom mechanic that sprouts new Living Sunflowers across open steppe gr
 
 **Pilsner Rage**:
 A temporary combat frenzy triggered by picking up Pilsner kegs or Field Rations, granting faster fire rate, higher damage, and incoming damage resistance.
+
+**Freshly Pressed Flannel (`Čerstvá flanelka`)**:
+Rare arena pickup dropped by elites, caches, or liberated Rally Flags that refills stealth battery, maxes Article 5 Overcharge stacks (`8/8`), widens the next Washing Machine Decoy lure, and pulses Flannel Fear if collected in stealth.
+
+**Kyiv Grandma's Pickle Jar (`Babiččina zavařenina`)**:
+Rare arena pickup that erases nearby hostile projectiles in a teal-and-gold brine splash, stuns anti-stealth hunters (`Geran-2`, `K-9 Recon Hound`, `North Korean Ninja`), leaves a slowing brine slick, and sprouts Living Sunflowers.
+
+**Allied Tractor Keys (`Klíčky od traktoru`)**:
+Rare Tactical Pickup that summons a Blue-and-Yellow Allied Tractor sweeping across an enemy lane to smash armored vehicles, tug visible bosses, and scatter salvaged dog tags.
+
+**Tactical Pickup**:
+A mid-rarity arena pickup (`Freshly Pressed Flannel`, `Kyiv Grandma's Pickle Jar`, `Allied Tractor Keys`) unlocked progressively through Normal campaign clears.
+
+**Jackpot Pickup**:
+An ultra-rare, high-spectacle arena pickup (`Golden Crowdfund Piggy Bank`, `NAFO Bonk-Squad`, `Presidential "KLID A ŘÁD!" Megaphone`) unlocked through Elite Mode clears and rolled on a separate rarity channel.
+
+**Golden Crowdfund Piggy Bank (`Zlaté prasátko · 800K`)**:
+Jackpot Pickup that bursts in a fountain of coins and calls down a carnival barrage of bouncing Czech 155mm shells onto decoy-lured or dense hostile clusters.
+
+**NAFO Bonk-Squad (`NAFO Bonk-četa`)**:
+Jackpot Pickup that deploys 5 bouncing caricature Shiba Fellas to flatten infantry squads, shatter Riot Shields, and nudge active boss staggers.
+
+**Presidential `"KLID A ŘÁD!"` Megaphone (`Prezidentský megafon`)**:
+Jackpot Pickup that equips General Pavel with pixel sunglasses and sweeps cyan-gold `"KLID!"` / `"A ŘÁD!"` rings across the arena, silencing squads in a rigid salute, erasing hostile bullets, and accelerating Rally Flag liberation.
 
 **Resistance Shield (`Odporový štít`)**:
 Mission 8's stackable defensive barrier (up to 2 charges) fueled by collecting **Sunflower Seeds** scattered around the ruined Petrograd plaza and dropped by Potemkin barricades or gear stuns; each charge absorbs an incoming hit cleanly with brief invulnerability.

@@ -19,7 +19,6 @@ export type TerrainPropKind =
   | "street_sign"
   | "church"
   | "sunflower_patch"
-  | "tractor"
   | "bunker"
   | "checkpoint"
   | "hay_bales";
@@ -525,14 +524,11 @@ export function generateTerrainBlueprint(
   }> = [
     // Near Central Crossroads (visible right after deployment!)
     { kind: "checkpoint", x: 1520, y: 1690, solid: true, destructible: true, hp: 55, h: 92 },
-    { kind: "tractor", x: 2110, y: 1640, solid: true, destructible: false, hp: 999, h: 120 },
     { kind: "sunflower_patch", x: 1590, y: 1990, solid: false, destructible: false, hp: 0, h: 86 },
     { kind: "hay_bales", x: 2040, y: 2030, solid: true, destructible: true, hp: 45, h: 78 },
     { kind: "bunker", x: 1710, y: 1410, solid: true, destructible: false, hp: 999, h: 116 },
 
     // Northwest Golden Sunflower Collective
-    { kind: "tractor", x: 740, y: 820, solid: true, destructible: false, hp: 999, h: 120 },
-    { kind: "tractor", x: 1140, y: 980, solid: true, destructible: false, hp: 999, h: 120 },
     { kind: "church", x: 640, y: 580, solid: true, destructible: false, hp: 999, h: 156 },
     { kind: "hay_bales", x: 920, y: 690, solid: true, destructible: true, hp: 45, h: 80 },
     { kind: "hay_bales", x: 620, y: 1040, solid: true, destructible: true, hp: 45, h: 80 },
@@ -552,7 +548,6 @@ export function generateTerrainBlueprint(
     // Southeast Cope-Cage & Radar Boneyard
     { kind: "ruin", x: 2680, y: 2660, solid: true, destructible: false, hp: 999, h: 136 },
     { kind: "bunker", x: 2940, y: 2820, solid: true, destructible: false, hp: 999, h: 118 },
-    { kind: "tractor", x: 2420, y: 2860, solid: true, destructible: false, hp: 999, h: 120 },
     { kind: "checkpoint", x: 2820, y: 2440, solid: true, destructible: true, hp: 55, h: 92 },
   ];
 
@@ -584,7 +579,7 @@ export function generateTerrainBlueprint(
               ? "tree"
               : roll < 0.9
                 ? "flowers"
-                : "tractor";
+                : "hay_bales";
     } else if (isSW) {
       kind =
         roll < 0.3
@@ -625,7 +620,6 @@ export function generateTerrainBlueprint(
       kind === "church" ||
       kind === "ruin" ||
       kind === "dragon_teeth" ||
-      kind === "tractor" ||
       kind === "bunker" ||
       kind === "checkpoint" ||
       kind === "hay_bales";
@@ -641,17 +635,15 @@ export function generateTerrainBlueprint(
             ? 132
             : kind === "bunker"
               ? 116
-              : kind === "tractor"
-                ? 120
-                : kind === "checkpoint"
-                  ? 90
-                  : kind === "sunflower_patch"
-                    ? 84
-                    : kind === "hay_bales"
-                      ? 76
-                      : kind === "dragon_teeth"
-                        ? 68
-                        : 68;
+              : kind === "checkpoint"
+                ? 90
+                : kind === "sunflower_patch"
+                  ? 84
+                  : kind === "hay_bales"
+                    ? 76
+                    : kind === "dragon_teeth"
+                      ? 68
+                      : 68;
 
     addProp(kind, x, y, solid, destructible, hp, targetHeight);
   }
@@ -1061,45 +1053,6 @@ function pxEllipse(
 }
 
 /**
- * 1. Ukrainian Blue & Yellow Farm Tractor (`tractor`) — Iconic Tractor Brigade landmark!
- */
-function buildTractorPropTexture(): HTMLCanvasElement {
-  const [c, ctx] = makeCanvas(136, 112);
-  // Ground shadow
-  pxEllipse(ctx, 34, 48, 28, 7, "rgba(10, 14, 8, 0.45)", null);
-
-  // Rear oversized mud tire
-  pxEllipse(ctx, 20, 39, 11, 11, "#18181b", INK);
-  pxEllipse(ctx, 20, 39, 6, 6, "#facc15", INK);
-  pxRect(ctx, 19, 38, 2, 2, "#475569");
-
-  // Front steerable tire
-  pxEllipse(ctx, 49, 43, 7, 7, "#18181b", INK);
-  pxEllipse(ctx, 49, 43, 3, 3, "#facc15", INK);
-
-  // Tractor chassis & engine hood (Ukrainian sky-blue & golden-yellow)
-  pxBox(ctx, 14, 22, 40, 14, "#0284c7", INK);
-  pxRect(ctx, 15, 23, 38, 4, "#38bdf8"); // hood highlight
-  pxRect(ctx, 15, 29, 38, 3, "#facc15"); // yellow racing stripe
-  // Radiator grille & headlights
-  pxBox(ctx, 51, 23, 4, 11, "#334155", INK);
-  pxRect(ctx, 54, 25, 2, 3, "#fef08a");
-
-  // Tall glass cab
-  pxBox(ctx, 13, 8, 20, 16, "#0369a1", INK);
-  pxBox(ctx, 15, 10, 16, 9, "#7dd3fc", INK);
-  pxRect(ctx, 16, 11, 5, 3, "#e0f2fe"); // sun glint
-  // Tractor roof cap
-  pxBox(ctx, 11, 6, 24, 4, "#facc15", INK);
-
-  // Exhaust stack with towing chain on rear hitch
-  pxBox(ctx, 38, 11, 3, 12, "#334155", INK);
-  pxRect(ctx, 5, 36, 9, 3, "#94a3b8");
-
-  return c;
-}
-
-/**
  * 2. Golden Ukrainian Sunflower Patch (`sunflower_patch`)
  */
 function buildSunflowerPatchTexture(): HTMLCanvasElement {
@@ -1381,9 +1334,6 @@ export function installTerrainTextures(textures: Phaser.Textures.TextureManager)
     textures.addCanvas(key, canvas);
   };
 
-  if (!textures.exists("tractor")) {
-    register("tractor", buildTractorPropTexture());
-  }
   if (!textures.exists("sunflower_patch")) {
     register("sunflower_patch", buildSunflowerPatchTexture());
   }
@@ -1420,7 +1370,6 @@ export function installTerrainTextures(textures: Phaser.Textures.TextureManager)
 }
 
 export type TerrainSpriteKey =
-  | "tractor"
   | "sunflower_patch"
   | "bunker"
   | "checkpoint"
@@ -1435,8 +1384,6 @@ export type TerrainSpriteKey =
 
 export function buildTerrainSpriteCanvas(key: TerrainSpriteKey): HTMLCanvasElement {
   switch (key) {
-    case "tractor":
-      return buildTractorPropTexture();
     case "sunflower_patch":
       return buildSunflowerPatchTexture();
     case "bunker":

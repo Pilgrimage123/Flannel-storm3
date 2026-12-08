@@ -74,6 +74,19 @@ import {
 } from "../missions";
 import { SpatialGrid } from "../spatial/SpatialGrid";
 import {
+  BONK_BOSS_STAGGER_EXTEND_SEC,
+  BONK_SQUAD_DMG,
+  BONK_SQUASH_SEC,
+  getEliteDifficultyModifiers,
+  isArmoredTractorTarget,
+  isPickleJarHunterKind,
+  PIGGY_MIN_PLAYER_CLEARANCE,
+  TRACTOR_SWEEP_ARMOR_DMG,
+  TRACTOR_SWEEP_BOSS_TUG_SEC,
+  TRACTOR_SWEEP_BOSS_TUG_SLOW_MUL,
+  TRACTOR_SWEEP_INFANTRY_DMG,
+} from "../arenaPickups";
+import {
   advanceRedLineBluff,
   computeLongTableSweepHit,
   computeOpenWindowPull,
@@ -500,6 +513,8 @@ export interface EnemyContext {
   onKilled(x: number, y: number, kind: Kind): void;
   onFinaleVictory?(): void;
   getGhostContrailSlowMul?(x: number, y: number): number;
+  getBrineSlickSlowMul?(x: number, y: number): number;
+  isEliteMode?(): boolean;
   delayedCall(delay: number, callback: () => void): void;
 }
 
@@ -1412,6 +1427,225 @@ export class EnemySystem {
     e.roleStunT = Math.max(e.roleStunT ?? 0, sec);
   }
 
+  applyPickleJarEffect(x: number, y: number, stunRadius: number, stunSec: number): number {
+    const r2 = stunRadius * stunRadius;
+    let stunned = 0;
+    for (let i = 0; i < this.activeEnemies.length; i++) {
+      const s = this.activeEnemies[i]!;
+      if (!s.active) continue;
+      const e = this.ed(s);
+      if (!isPickleJarHunterKind(e.kind)) continue;
+      const dx = s.x - x;
+      const dy = s.y - y;
+      if (dx * dx + dy * dy <= r2) {
+        this.stunRegularEnemy(s, stunSec);
+        this.ctx.sparks?.(s.x, s.y, 6, [0x2dd4bf, 0xffd60a, 0xffffff], 40, 120);
+        stunned++;
+      }
+    }
+    return stunned;
+  }
+
+  findBestTractorTargetCluster(playerX: number, playerY: number): { x: number; y: number } | null {
+    let bestArmor: Phaser.Physics.Arcade.Sprite | null = null;
+    let bestArmorScore = -Infinity;
+    let fallbackBoss: Phaser.Physics.Arcade.Sprite | null = null;
+    let fallbackRegular: Phaser.Physics.Arcade.Sprite | null = null;
+    let bestRegDistSq = Infinity;
+
+    for (let i = 0; i < this.activeEnemies.length; i++) {
+      const s = this.activeEnemies[i]!;
+      if (!s.active || !this.isEnemyVisibleOnScreen(s, 80)) continue;
+      const e = this.ed(s);
+      const sepY = Math.abs(s.y - playerY);
+      const distSq = (s.x - playerX) * (s.x - playerX) + (s.y - playerY) * (s.y - playerY);
+
+      if (isArmoredTractorTarget(e.kind)) {
+        const score = (sepY >= 120 ? 100000 : 0) - distSq * 0.01;
+        if (score > bestArmorScore) {
+          bestArmorScore = score;
+          bestArmor = s;
+        }
+      } else if (this.isMissionBossSprite(e)) {
+        if (!fallbackBoss) fallbackBoss = s;
+      } else if (distSq < bestRegDistSq) {
+        bestRegDistSq = distSq;
+        fallbackRegular = s;
+      }
+    }
+
+    const chosen = bestArmor ?? fallbackBoss ?? fallbackRegular;
+    return chosen ? { x: chosen.x, y: chosen.y } : null;
+  }
+
+  applyTractorSweepHit(
+    tx: number,
+    ty: number,
+    halfWidth: number,
+    hitIds: Int32Array,
+    hitCount: number,
+    dmgMul: number,
+  ): { hitCount: number; armoredHit: number; bossTugged: boolean } {
+    let nextCount = hitCount;
+    let armoredHit = 0;
+    let bossTugged = false;
+    const hwSq = halfWidth * halfWidth;
+
+    for (let i = 0; i < this.activeEnemies.length; i++) {
+      const s = this.activeEnemies[i]!;
+      if (!s.active) continue;
+      const dx = s.x - tx;
+      const dy = s.y - ty;
+      if (dx * dx + dy * dy > hwSq) continue;
+
+      const e = this.ed(s);
+      let seen = false;
+      for (let h = 0; h < nextCount; h++) {
+        if (hitIds[h] === e.id) {
+          seen = true;
+          break;
+        }
+      }
+      if (seen) continue;
+      if (nextCount < hitIds.length) {
+        hitIds[nextCount] = e.id;
+        nextCount++;
+      }
+
+      if (this.isMissionBossSprite(e)) {
+        if (!isPrankBossKind(e.kind) && this.isEnemyVisibleOnScreen(s)) {
+          e.tractorTugT = Math.max(e.tractorTugT ?? 0, TRACTOR_SWEEP_BOSS_TUG_SEC);
+          this.ctx.sparks?.(s.x, s.y, 10, [0x0284c7, 0xfacc15, 0xffffff], 50, 150);
+          bossTugged = true;
+        }
+        continue;
+      }
+
+      const armored = isArmoredTractorTarget(e.kind);
+      const baseDmg = armored ? TRACTOR_SWEEP_ARMOR_DMG : TRACTOR_SWEEP_INFANTRY_DMG;
+      if (armored) armoredHit++;
+      const pushY = s.y >= ty ? 240 : -240;
+      this.damageEnemy(s, baseDmg * dmgMul, 220, pushY, armored);
+    }
+
+    return { hitCount: nextCount, armoredHit, bossTugged };
+  }
+
+  applyBonkSquadHit(
+    x: number,
+    y: number,
+    radius: number,
+    dmgMul: number,
+    bonkedBossIds: Int32Array,
+    bonkedBossCount: number,
+  ): {
+    hit: boolean;
+    isBoss: boolean;
+    bonkedBossCount: number;
+    hx: number;
+    hy: number;
+  } {
+    const r2 = radius * radius;
+    for (let i = 0; i < this.activeEnemies.length; i++) {
+      const s = this.activeEnemies[i]!;
+      if (!s.active) continue;
+      const dx = s.x - x;
+      const dy = s.y - y;
+      if (dx * dx + dy * dy > r2) continue;
+
+      const e = this.ed(s);
+      if (this.isMissionBossSprite(e)) {
+        if (!this.isEnemyVisibleOnScreen(s)) continue;
+        let seen = false;
+        for (let b = 0; b < bonkedBossCount; b++) {
+          if (bonkedBossIds[b] === e.id) {
+            seen = true;
+            break;
+          }
+        }
+        if (seen) continue;
+        let nextBossCount = bonkedBossCount;
+        if (nextBossCount < bonkedBossIds.length) {
+          bonkedBossIds[nextBossCount] = e.id;
+          nextBossCount++;
+        }
+        this.ctx.clearHostileBulletsInRadius?.(s.x, s.y, 240);
+        if ((e.vladimirStunT ?? 0) > 0) e.vladimirStunT! += BONK_BOSS_STAGGER_EXTEND_SEC;
+        if ((e.catherineStunT ?? 0) > 0) e.catherineStunT! += BONK_BOSS_STAGGER_EXTEND_SEC;
+        if ((e.babaStaggerT ?? 0) > 0) e.babaStaggerT! += BONK_BOSS_STAGGER_EXTEND_SEC;
+        if ((e.volokovStaggerT ?? 0) > 0) e.volokovStaggerT! += BONK_BOSS_STAGGER_EXTEND_SEC;
+        if ((e.mechStaggerT ?? 0) > 0) e.mechStaggerT! += BONK_BOSS_STAGGER_EXTEND_SEC;
+        if ((e.prigozhinStaggerT ?? 0) > 0) e.prigozhinStaggerT! += BONK_BOSS_STAGGER_EXTEND_SEC;
+        if ((e.s400StaggerT ?? 0) > 0) e.s400StaggerT! += BONK_BOSS_STAGGER_EXTEND_SEC;
+        this.ctx.sparks?.(s.x, s.y, 10, [0xffd60a, 0xf97316, 0xffffff], 50, 160);
+        return { hit: true, isBoss: true, bonkedBossCount: nextBossCount, hx: s.x, hy: s.y };
+      }
+
+      e.squashT = BONK_SQUASH_SEC;
+      if (e.kind === "riot") {
+        e.panicT = Math.max(e.panicT ?? 0, 2.2);
+      }
+      this.damageEnemy(s, BONK_SQUAD_DMG * dmgMul, 160, -140, false);
+      this.ctx.sparks?.(s.x, s.y, 8, [0xffd60a, 0xf97316, 0xffffff], 45, 140);
+      return { hit: true, isBoss: false, bonkedBossCount, hx: s.x, hy: s.y };
+    }
+    return { hit: false, isBoss: false, bonkedBossCount, hx: x, hy: y };
+  }
+
+  applyKlidMegaphoneWave(x: number, y: number, radius: number, stunSec: number): number {
+    const r2 = radius * radius;
+    let saluting = 0;
+    for (let i = 0; i < this.activeEnemies.length; i++) {
+      const s = this.activeEnemies[i]!;
+      if (!s.active) continue;
+      const e = this.ed(s);
+      if (this.isMissionBossSprite(e) || isPrankBossKind(e.kind)) continue;
+      const dx = s.x - x;
+      const dy = s.y - y;
+      if (dx * dx + dy * dy <= r2) {
+        e.saluteStunT = Math.max(e.saluteStunT ?? 0, stunSec);
+        this.ctx.sparks?.(s.x, s.y - 12, 4, [0x38bdf8, 0xffd60a, 0xffffff], 30, 90);
+        saluting++;
+      }
+    }
+    return saluting;
+  }
+
+  findPiggyBarrageTarget(
+    decoyActive: boolean,
+    decoyX: number,
+    decoyY: number,
+    playerX: number,
+    playerY: number,
+  ): { x: number; y: number } {
+    if (
+      decoyActive &&
+      Math.hypot(decoyX - playerX, decoyY - playerY) >= PIGGY_MIN_PLAYER_CLEARANCE
+    ) {
+      return { x: decoyX, y: decoyY };
+    }
+    let best: Phaser.Physics.Arcade.Sprite | null = null;
+    let bestScore = -Infinity;
+    for (let i = 0; i < this.activeEnemies.length; i++) {
+      const s = this.activeEnemies[i]!;
+      if (!s.active || !this.isEnemyVisibleOnScreen(s, 60)) continue;
+      const d = Math.hypot(s.x - playerX, s.y - playerY);
+      if (d < PIGGY_MIN_PLAYER_CLEARANCE) continue;
+      const e = this.ed(s);
+      const score = (this.isMissionBossSprite(e) ? 200 : 50) - d * 0.1;
+      if (score > bestScore) {
+        bestScore = score;
+        best = s;
+      }
+    }
+    if (best) return { x: best.x, y: best.y };
+    const ang = Math.random() * Math.PI * 2;
+    return {
+      x: Math.max(120, Math.min(3480, playerX + Math.cos(ang) * 240)),
+      y: Math.max(120, Math.min(3480, playerY + Math.sin(ang) * 240)),
+    };
+  }
+
   pullNonBossToward(
     sprite: Phaser.Physics.Arcade.Sprite,
     tx: number,
@@ -1595,7 +1829,8 @@ export class EnemySystem {
   }
 
   damageScale() {
-    return computeEnemyDamageScale(this.ctx.getTimeSurvived());
+    const eliteMods = getEliteDifficultyModifiers(Boolean(this.ctx.isEliteMode?.()));
+    return computeEnemyDamageScale(this.ctx.getTimeSurvived()) * eliteMods.hostileDmgMul;
   }
 
   rollKind(): Kind {
@@ -2035,6 +2270,10 @@ export class EnemySystem {
     delete e.rocketTargetY;
     delete e.vulcanWindup;
     delete e.vulcanBurstLeft;
+    delete e.tractorTugT;
+    delete e.roleStunT;
+    delete e.squashT;
+    delete e.saluteStunT;
     delete e.vulcanShotCd;
     delete e.novaWindup;
     delete e.novaWindupMax;
@@ -2113,6 +2352,10 @@ export class EnemySystem {
     delete e.rocketTargetY;
     delete e.vulcanWindup;
     delete e.vulcanBurstLeft;
+    delete e.tractorTugT;
+    delete e.roleStunT;
+    delete e.squashT;
+    delete e.saluteStunT;
     delete e.vulcanShotCd;
     delete e.novaWindup;
     delete e.novaWindupMax;
@@ -6464,7 +6707,8 @@ export class EnemySystem {
     s.clearTint();
     const pressure = this.pressure();
     const dmgScale = this.damageScale();
-    const hp =
+    const eliteMods = getEliteDifficultyModifiers(Boolean(this.ctx.isEliteMode?.()));
+    const rawHp =
       kind === "vladimir"
         ? computeVladimirMaxHp(pressure)
         : kind === "balloon_tank"
@@ -6516,6 +6760,12 @@ export class EnemySystem {
                                                       : kind === "tiktok"
                                                         ? 19 * pressure
                                                         : 14 * pressure;
+    const hp =
+      kind === "balloon_tank"
+        ? rawHp
+        : isMissionBossKind(kind, false) || kind === "boss"
+          ? Math.round(rawHp * eliteMods.bossHpMul)
+          : Math.round(rawHp * eliteMods.hostileHpMul);
     const height =
       kind === "vladimir"
         ? VLADIMIR_THRONE_DISPLAY_HEIGHT
@@ -6733,6 +6983,10 @@ export class EnemySystem {
     delete e.vulcanCd;
     delete e.vulcanWindup;
     delete e.vulcanBurstLeft;
+    delete e.tractorTugT;
+    delete e.roleStunT;
+    delete e.squashT;
+    delete e.saluteStunT;
     delete e.vulcanShotCd;
     delete e.vulcanAim;
     delete e.mechPhase;
@@ -7382,7 +7636,8 @@ export class EnemySystem {
     }
 
     this.spawnAcc += dt;
-    const rateMul = this.endlessMode ? 1.2 : mission.spawnRateMul;
+    const eliteMods = getEliteDifficultyModifiers(Boolean(this.ctx.isEliteMode?.()));
+    const rateMul = (this.endlessMode ? 1.2 : mission.spawnRateMul) * eliteMods.waveDensityMul;
     const baseInterval = clamp(0.72 - timeSurvived * 0.0019, 0.17, 0.72);
     const interval = clamp(baseInterval / rateMul, 0.15, 0.72);
     const cap = Math.min(440, Math.round(26 + timeSurvived * 1.35));
@@ -8660,6 +8915,8 @@ export class EnemySystem {
                 e.vulcanBurstLeft -= 1;
                 if (e.vulcanBurstLeft <= 0) {
                   delete e.vulcanBurstLeft;
+                  delete e.tractorTugT;
+                  delete e.roleStunT;
                   e.mechActiveAttack = null;
                 }
               }
@@ -11058,6 +11315,15 @@ export class EnemySystem {
         vy *= contrailSlow;
       }
 
+      // Pickle Jar brine slicks slow non-boss invaders crossing the spill
+      if (!this.isMissionBossSprite(e)) {
+        const brineSlow = this.ctx.getBrineSlickSlowMul?.(s.x, s.y) ?? 1;
+        if (brineSlow < 1) {
+          vx *= brineSlow;
+          vy *= brineSlow;
+        }
+      }
+
       if (e.kind === "boss") {
         // M2 Escalating Inflatable S-400 Triumph Decoy (Variants #1, #2, #3)
         const vIdx = (e.s400VariantIdx ?? 1) as S400VariantIndex;
@@ -11168,6 +11434,26 @@ export class EnemySystem {
           this.ctx.puff?.(s.x, s.y + 18, "tire", 0.32, s.y - 2);
         }
       }
+      if (e.kind !== "bear" && !this.isMissionBossSprite(e) && (e.roleStunT ?? 0) > 0) {
+        e.roleStunT = Math.max(0, e.roleStunT! - dt);
+        vx = 0;
+        vy = 0;
+      }
+      if (!this.isMissionBossSprite(e) && (e.saluteStunT ?? 0) > 0) {
+        e.saluteStunT = Math.max(0, e.saluteStunT! - dt);
+        vx = 0;
+        vy = 0;
+      }
+      if (!this.isMissionBossSprite(e) && !isPrankBossKind(e.kind)) {
+        const eliteMods = getEliteDifficultyModifiers(Boolean(this.ctx.isEliteMode?.()));
+        vx *= eliteMods.hostileSpeedMul;
+        vy *= eliteMods.hostileSpeedMul;
+      }
+      if ((e.tractorTugT ?? 0) > 0) {
+        e.tractorTugT = Math.max(0, e.tractorTugT! - dt);
+        vx *= TRACTOR_SWEEP_BOSS_TUG_SLOW_MUL;
+        vy *= TRACTOR_SWEEP_BOSS_TUG_SLOW_MUL;
+      }
       const body = s.body as Phaser.Physics.Arcade.Body | null;
       if (!body) continue;
       body.setVelocity(vx, vy);
@@ -11212,6 +11498,10 @@ export class EnemySystem {
         const bounceBoost =
           (e.balloonTankBounceT ?? 0) > 0 ? Math.abs(Math.sin(timeSurvived * 14)) * 0.14 : 0;
         s.setScale(baseScale * squash.scaleX, baseScale * (squash.scaleY + bounceBoost));
+      } else if ((e.squashT ?? 0) > 0) {
+        e.squashT = Math.max(0, e.squashT! - dt);
+        const normScale = s.scaleX;
+        s.setScale(normScale, e.squashT > 0 ? normScale * 0.45 : normScale);
       }
 
       s.setFlipX(false);

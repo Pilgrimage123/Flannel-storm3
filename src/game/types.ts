@@ -142,6 +142,7 @@ export type Stats = {
   missionTarget: number;
   missionSpawned: number;
   endless?: boolean;
+  eliteMode?: boolean;
   ambush: number;
   weapons: WeaponId[];
   weaponRanks: Partial<Record<WeaponId, number>>;
@@ -195,6 +196,7 @@ export type RunResult = {
   maxCombo: number;
   rankTitle: string;
   victory?: boolean;
+  eliteMode?: boolean;
   missionId?: MissionId;
   missionTitle?: string;
   missionObjectiveLabel?: string;
@@ -216,6 +218,7 @@ export type SaveData = {
   locale?: Locale;
   unlockedMission?: number;
   completedMissions?: number[];
+  eliteCompletedMissions?: number[];
   vanity?: VanityProfile;
 };
 
@@ -543,6 +546,9 @@ export type EData = {
   roleTargetY?: number;
   roleFlaged?: boolean;
   roleStunT?: number;
+  squashT?: number;
+  saluteStunT?: number;
+  tractorTugT?: number;
   turtleArmorCrackedT?: number;
   tiktokHypeBoosted?: boolean;
 };

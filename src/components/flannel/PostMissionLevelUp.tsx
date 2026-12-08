@@ -8,7 +8,7 @@ import {
 } from "@/game/graphics/VanityPixelArt";
 import type { MissionId } from "@/game/missions";
 import { formatNumber, interpolate, pick, useLocale } from "@/game/i18n";
-import { CEREMONY_COPY } from "@/game/i18n/ui";
+import { APP_UI_COPY, CEREMONY_COPY } from "@/game/i18n/ui";
 import {
   computeArcadeFeverState,
   computeCeremonyBeatTimeline,
@@ -117,7 +117,8 @@ export function PostMissionLevelUp({
 
   const pixelUrls = useMemo(() => getVanityPixelDataUrls(), []);
   const hasUnlocks = Boolean(
-    unlocks?.isFirstClear && (unlocks.arsenal.length > 0 || unlocks.hostiles.length > 0),
+    unlocks?.isFirstClear &&
+    (unlocks.arsenal.length > 0 || unlocks.pickups.length > 0 || unlocks.hostiles.length > 0),
   );
 
   // Adaptive duration for the 3-beat 90s arcade choreography
@@ -1037,9 +1038,16 @@ export function PostMissionLevelUp({
           <div className="ceremony-unlocks-panel" data-testid="ceremony-unlocks">
             <div className="ceremony-unlocks-header">
               <span>
+                {unlocks.isEliteClear ? (
+                  <em style={{ color: "#ffd60a", fontStyle: "normal", marginRight: "0.5rem" }}>
+                    {pick(APP_UI_COPY.eliteClearBadge, locale)}
+                  </em>
+                ) : null}
                 {unlocks.arsenal.length > 0
                   ? pick(CEREMONY_COPY.unlockBannerArsenal, locale)
-                  : pick(CEREMONY_COPY.unlockBannerHostiles, locale)}
+                  : unlocks.pickups.length > 0
+                    ? pick(APP_UI_COPY.unlockPickupsTitle, locale)
+                    : pick(CEREMONY_COPY.unlockBannerHostiles, locale)}
               </span>
               {unlocks.unlockedNextMissionId ? (
                 <span className="ceremony-unlock-mission-pill">
@@ -1065,6 +1073,27 @@ export function PostMissionLevelUp({
                       {item.kind === "weapon"
                         ? pick(CEREMONY_COPY.unlockKindWeapon, locale)
                         : pick(CEREMONY_COPY.unlockKindPassive, locale)}
+                    </span>
+                    <strong>{item.name}</strong>
+                    <small>{item.blurb}</small>
+                  </div>
+                </div>
+              ))}
+
+              {unlocks.pickups.map((item) => (
+                <div
+                  key={item.id}
+                  className="ceremony-unlock-card arsenal"
+                  data-testid={`unlock-pickup-${item.id}`}
+                >
+                  {pixelUrls.arsenalUnlock ? (
+                    <img src={pixelUrls.arsenalUnlock} alt="" className="ceremony-unlock-icon" />
+                  ) : null}
+                  <div className="ceremony-unlock-copy">
+                    <span className="ceremony-unlock-kind">
+                      {item.tier === "jackpot"
+                        ? pick(APP_UI_COPY.pickupTierJackpot, locale)
+                        : pick(APP_UI_COPY.pickupTierTactical, locale)}
                     </span>
                     <strong>{item.name}</strong>
                     <small>{item.blurb}</small>

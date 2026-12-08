@@ -178,7 +178,8 @@ describe("save system", () => {
     expect(winM1.save.completedMissions).toEqual([1]);
     expect(winM1.unlockedActTwoNow).toBe(false);
     expect(winM1.unlocks.isFirstClear).toBe(true);
-    expect(winM1.unlocks.arsenal.map((a) => a.id)).toEqual(["drone", "optics"]);
+    expect(winM1.unlocks.arsenal.map((a) => a.id)).toEqual(["drone"]);
+    expect(winM1.unlocks.pickups.map((p) => p.id)).toEqual(["flannel_shirt"]);
 
     const winM3 = recordRunWithVanity({
       time: 225,
@@ -243,6 +244,39 @@ describe("save system", () => {
     const loaded = loadSave();
     expect(loaded.unlockedMission).toBe(10);
     expect(loaded.completedMissions).toEqual([1, 2, 7, 9, 10]);
+    expect(loaded.eliteCompletedMissions).toEqual([]);
+  });
+
+  it("persists eliteCompletedMissions and triggers Beat 3 unlocks on Elite victories", () => {
+    recordRunWithVanity({
+      time: 120,
+      kills: 40,
+      dogTags: 20,
+      level: 4,
+      wave: 2,
+      maxCombo: 10,
+      rankTitle: "TROOPER",
+      victory: true,
+      missionId: 3,
+      eliteMode: false,
+    });
+    const eliteWin = recordRunWithVanity({
+      time: 140,
+      kills: 60,
+      dogTags: 30,
+      level: 5,
+      wave: 3,
+      maxCombo: 15,
+      rankTitle: "ELITE",
+      victory: true,
+      missionId: 3,
+      eliteMode: true,
+    });
+    expect(eliteWin.save.eliteCompletedMissions).toEqual([3]);
+    expect(eliteWin.unlocks.isFirstClear).toBe(true);
+    expect(eliteWin.unlocks.isEliteClear).toBe(true);
+    expect(eliteWin.unlocks.pickups.map((p) => p.id)).toEqual(["bonk_squad"]);
+    expect(eliteWin.vanityResult.shouldShowCeremony).toBe(true);
   });
 
   it("migrates version 2 saves to version 3 and remaps shifted M4-M9 missions", () => {

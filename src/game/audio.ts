@@ -1280,6 +1280,78 @@ export class Synth {
     });
   }
 
+  /** Freshly Pressed Flannel: crisp fabric snap + heroic 3-note stealth charge chord */
+  flannelPickup() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.08, 0.09, 2600, 900);
+    const notes = [440, 554.37, 659.25];
+    notes.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.13, "triangle", 0.085, f * 1.03);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 42);
+      this.timers.push(id);
+    });
+  }
+
+  /** Kyiv Grandma's Pickle Jar: glass pop + bubbly brine splash */
+  pickleJarSplash() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(720, 0.09, "sine", 0.09, 1080);
+    this.noise(0.18, 0.12, 1800, 420);
+    const id = window.setTimeout(() => {
+      this.tone(523.25, 0.14, "triangle", 0.075, 784);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 65);
+    this.timers.push(id);
+  }
+
+  /** Allied Tractor Keys: chunky diesel chug + two-tone farm tractor horn */
+  tractorHorn() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(185, 0.18, "sawtooth", 0.09, 180);
+    this.tone(233.08, 0.18, "square", 0.06, 228);
+    const id = window.setTimeout(() => {
+      this.tone(185, 0.24, "sawtooth", 0.085, 176);
+      this.tone(246.94, 0.24, "square", 0.06, 240);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 150);
+    this.timers.push(id);
+  }
+
+  /** Golden Crowdfund Piggy Bank: ceramic shatter + celebratory cash register chime */
+  piggyBankSmash() {
+    if (this.muted || typeof window === "undefined") return;
+    this.noise(0.14, 0.14, 3800, 900);
+    const notes = [880, 1174.66, 1567.98];
+    notes.forEach((f, idx) => {
+      const id = window.setTimeout(() => {
+        this.tone(f, 0.14, "square", 0.075, f * 1.02);
+        this.timers = this.timers.filter((t) => t !== id);
+      }, idx * 48);
+      this.timers.push(id);
+    });
+  }
+
+  /** NAFO Bonk-Squad: cartoon wooden mallet bonk */
+  bonkSquadHit() {
+    if (this.muted) return;
+    this.tone(360, 0.07, "triangle", 0.11, 140);
+    this.tone(180, 0.09, "sine", 0.09, 95);
+  }
+
+  /** Presidential "KLID A ŘÁD!" Megaphone: authoritative brass-synth fanfare pulse */
+  klidMegaphonePulse() {
+    if (this.muted || typeof window === "undefined") return;
+    this.tone(392, 0.16, "sawtooth", 0.075, 440);
+    this.tone(587.33, 0.18, "triangle", 0.075, 659.25);
+    const id = window.setTimeout(() => {
+      this.tone(783.99, 0.22, "triangle", 0.08, 783.99);
+      this.timers = this.timers.filter((t) => t !== id);
+    }, 90);
+    this.timers.push(id);
+  }
+
   /** Act 2 Intro: loud hydraulic armored door hiss + mechanical slide */
   movieDoorHiss() {
     if (this.muted) return;

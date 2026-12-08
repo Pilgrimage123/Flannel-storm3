@@ -58,6 +58,46 @@ import {
   type GhostStrikeSource,
 } from "./ghostOfKyiv";
 import {
+  ALLIED_TRACTOR_DISPLAY_H,
+  ARENA_PICKUP_COLLECT_RADIUS,
+  ARENA_PICKUP_DROP_COOLDOWN_SEC,
+  ARENA_PICKUP_LIFETIME_SEC,
+  ARENA_PICKUP_MAGNET_RADIUS,
+  BONK_SQUAD_COUNT,
+  BONK_SQUAD_DURATION_SEC,
+  computeBrineSlickSlowMul,
+  computeFlannelShirtEffect,
+  computeTractorSweepCorridor,
+  FLANNEL_BOOST_DECOY_RADIUS_MUL,
+  FLANNEL_STEALTH_FEAR_DURATION_SEC,
+  FLANNEL_STEALTH_FEAR_LOOT_CHANCE,
+  FLANNEL_STEALTH_FEAR_RADIUS,
+  getArenaPickupDisplayHeight,
+  isJackpotPickupKind,
+  JACKPOT_PICKUP_DROP_COOLDOWN_SEC,
+  KLID_FLAG_LIBERATION_BOOST,
+  KLID_MEGAPHONE_DURATION_SEC,
+  KLID_SALUTE_STUN_SEC,
+  KLID_WAVE_INTERVAL_SEC,
+  KLID_WAVE_RADIUS,
+  PICKLE_BRINE_DURATION_SEC,
+  PICKLE_BRINE_MAX_ACTIVE,
+  PICKLE_BRINE_RADIUS,
+  PICKLE_JAR_BULLET_CLEAR_RADIUS,
+  PICKLE_JAR_HUNTER_STUN_RADIUS,
+  PICKLE_JAR_HUNTER_STUN_SEC,
+  PIGGY_BARRAGE_DURATION_SEC,
+  PIGGY_BARRAGE_SHELL_COUNT,
+  PIGGY_SHELL_DMG,
+  PIGGY_SHELL_RADIUS,
+  shouldDropArenaPickup,
+  shouldDropJackpotPickup,
+  TRACTOR_SWEEP_DOG_TAG_INTERVAL_SEC,
+  TRACTOR_SWEEP_HALF_WIDTH,
+  type ArenaPickupKind,
+  type BrineSlickSpec,
+} from "./arenaPickups";
+import {
   AMBUSH_DURATION_SEC,
   AMBUSH_STACK_DMG_BONUS,
   applyAmbushToRallyFlag,
@@ -128,8 +168,10 @@ import {
 } from "./missions";
 import type { BData, Kind, PassiveId, Stats, UpgradeId, WeaponId } from "./types";
 import {
+  computeUnlockedPickups,
   computeUnlockedRegularHostiles,
   computeUnlockedUpgrades,
+  getAllPickupIdsSet,
   getAllUpgradeIdsSet,
 } from "./unlocks";
 import { getVladimirChestItem } from "./vladimirBoss";
@@ -313,13 +355,75 @@ export class GameScene extends Phaser.Scene {
   private ghostTridentPool: Phaser.GameObjects.Image[] = [];
   private ghostTridentDropCd = 0;
   private ghostTridentId = 1;
+  private fieldArenaPickups: Array<{
+    id: number;
+    kind: ArenaPickupKind;
+    x: number;
+    y: number;
+    life: number;
+    sprite: Phaser.GameObjects.Image | null;
+  }> = [];
+  private arenaPickupPool: Phaser.GameObjects.Image[] = [];
+  private arenaPickupDropCd = 0;
+  private jackpotDropCd = 0;
+  private arenaPickupId = 1;
+  private flannelDecoyBoosted = false;
+  private brineSlicks: BrineSlickSpec[] = [];
+  private piggyBarrageT = 0;
+  private piggyShellCd = 0;
+  private piggyShellsLeft = 0;
+  private bonkSquadT = 0;
+  private bonkSquadHitCd = 0;
+  private bonkedBossCount = 0;
+  private bonkedBossIds = new Int32Array(16);
+  private bonkSquadAgents: Array<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    sprite: Phaser.GameObjects.Image | null;
+  }> = [];
+  private klidMegaphoneT = 0;
+  private klidWaveCd = 0;
+  private klidWaveStep = 0;
+  private summonedTractor: {
+    active: boolean;
+    x: number;
+    y: number;
+    startX: number;
+    endX: number;
+    vx: number;
+    vy: number;
+    faceX: -1 | 1;
+    life: number;
+    tagCd: number;
+    hitCount: number;
+    hitIds: Int32Array;
+    sprite: Phaser.GameObjects.Image | null;
+  } = {
+    active: false,
+    x: 0,
+    y: 0,
+    startX: 0,
+    endX: 0,
+    vx: 0,
+    vy: 0,
+    faceX: 1,
+    life: 0,
+    tagCd: 0,
+    hitCount: 0,
+    hitIds: new Int32Array(128),
+    sprite: null,
+  };
 
   fxSystem!: FxSystem;
   weaponSystem!: WeaponSystem;
   lootSystem!: LootSystem;
   enemySystem!: EnemySystem;
 
+  private eliteMode = false;
   private unlockedUpgrades: Set<WeaponId | PassiveId> = getAllUpgradeIdsSet();
+  private unlockedPickups: Set<ArenaPickupKind> = getAllPickupIdsSet();
   private unlockedHostiles: readonly RegularHostileKind[] | undefined = undefined;
   private unsubs: Array<() => void> = [];
 
@@ -332,14 +436,25 @@ export class GameScene extends Phaser.Scene {
     missionId?: MissionId;
     parachuteDrop?: boolean;
     completedMissions?: number[];
+    eliteCompletedMissions?: number[];
+    eliteMode?: boolean;
   }) {
     this.missionId = data?.missionId ?? this.missionId ?? 1;
     this.started = data?.started ?? false;
+    this.eliteMode = Boolean(data?.eliteMode);
     if (data?.completedMissions) {
-      this.unlockedUpgrades = computeUnlockedUpgrades(data.completedMissions);
+      this.unlockedUpgrades = computeUnlockedUpgrades(
+        data.completedMissions,
+        data.eliteCompletedMissions,
+      );
+      this.unlockedPickups = computeUnlockedPickups(
+        data.completedMissions,
+        data.eliteCompletedMissions,
+      );
       this.unlockedHostiles = computeUnlockedRegularHostiles(data.completedMissions);
     } else {
       this.unlockedUpgrades = getAllUpgradeIdsSet();
+      this.unlockedPickups = getAllPickupIdsSet();
       this.unlockedHostiles = undefined;
     }
     this.parachuteDropPending = !!data?.parachuteDrop;
@@ -427,6 +542,27 @@ export class GameScene extends Phaser.Scene {
     this.ghostTridentPool = [];
     this.ghostTridentDropCd = 0;
     this.ghostTridentId = 1;
+    this.fieldArenaPickups = [];
+    this.arenaPickupPool = [];
+    this.arenaPickupDropCd = 0;
+    this.jackpotDropCd = 0;
+    this.arenaPickupId = 1;
+    this.flannelDecoyBoosted = false;
+    this.brineSlicks = [];
+    this.piggyBarrageT = 0;
+    this.piggyShellCd = 0;
+    this.piggyShellsLeft = 0;
+    this.bonkSquadT = 0;
+    this.bonkSquadHitCd = 0;
+    this.bonkedBossCount = 0;
+    this.bonkSquadAgents = [];
+    this.klidMegaphoneT = 0;
+    this.klidWaveCd = 0;
+    this.klidWaveStep = 0;
+    this.summonedTractor.active = false;
+    this.summonedTractor.life = 0;
+    this.summonedTractor.hitCount = 0;
+    this.summonedTractor.sprite = null;
     this.blocks = [];
     this.swayProps = [];
     this.sunflowerPatches = [];
@@ -709,25 +845,14 @@ export class GameScene extends Phaser.Scene {
         spawnSunflowerSeedAt: (worldX, worldY) => {
           this.spawnSunflowerSeed(worldX - this.player.x, worldY - this.player.y);
         },
-        clearHostileBulletsInRadius: (x, y, radius) => {
-          let cleared = 0;
-          const r2 = radius * radius;
-          for (const child of this.hostile.getChildren()) {
-            const b = child as Phaser.Physics.Arcade.Sprite;
-            if (!b.active) continue;
-            const dx = b.x - x;
-            const dy = b.y - y;
-            if (dx * dx + dy * dy <= r2) {
-              this.recycle(b);
-              cleared++;
-            }
-          }
-          return cleared;
-        },
+        clearHostileBulletsInRadius: (x, y, radius) =>
+          this.clearHostileBulletsInRadius(x, y, radius),
         getLumberjackRank: () => this.lootSystem.ranks.lumberjack,
         getOpticsRank: () => this.lootSystem.ranks.optics,
         getVeraRank: () => this.lootSystem.ranks.vera,
         getSandalsRank: () => this.lootSystem.ranks.sandals,
+        getBrineSlickSlowMul: (x, y) => computeBrineSlickSlowMul(x, y, this.brineSlicks),
+        isEliteMode: () => this.eliteMode,
         onIgniteFlame: (x, y) => {
           const mlrsLv = Math.max(1, this.weaponSystem.wlevel("mlrs"));
           this.weaponSystem.spawnFlamePatch(x, y, 48, (26 + mlrsLv * 6) * this.dmgMul(), 2.2, 1.05);
@@ -775,6 +900,28 @@ export class GameScene extends Phaser.Scene {
             )
           ) {
             this.spawnGhostTrident(x - this.player.x, y - this.player.y);
+          }
+
+          const eliteArenaDrop = shouldDropArenaPickup({
+            source: "elite",
+            cooldownSec: this.arenaPickupDropCd,
+            activeCount: this.countActiveTacticalPickups(),
+            enemyKind: kind,
+            unlockedPickups: this.unlockedPickups,
+          });
+          if (eliteArenaDrop) {
+            this.spawnArenaPickup(eliteArenaDrop, x - this.player.x, y - this.player.y);
+          } else {
+            const eliteJackpotDrop = shouldDropJackpotPickup({
+              source: "elite",
+              cooldownSec: this.jackpotDropCd,
+              activeCount: this.countActiveJackpotPickups(),
+              enemyKind: kind,
+              unlockedPickups: this.unlockedPickups,
+            });
+            if (eliteJackpotDrop) {
+              this.spawnArenaPickup(eliteJackpotDrop, x - this.player.x, y - this.player.y);
+            }
           }
 
           // Combat Kill-Capture Surge: eliminating invaders near an occupied flagpole accelerates liberation!
@@ -1234,6 +1381,12 @@ export class GameScene extends Phaser.Scene {
     this.enemySystem.resolvePlayerCatherineObstacles(this.player);
     this.tickSunflowerSeeds(dt);
     this.tickGhostTridents(dt);
+    this.tickArenaPickups(dt);
+    this.tickBrineSlicks(dt);
+    this.tickSummonedTractor(dt);
+    this.tickPiggyBarrage(dt);
+    this.tickBonkSquad(dt);
+    this.tickKlidMegaphone(dt);
     this.tickGhostOfKyiv(dt);
     this.tickCompanionDrone(dt);
     this.tickBullets(dt, this.bullets);
@@ -1356,12 +1509,20 @@ export class GameScene extends Phaser.Scene {
         typeof payload === "object" && payload !== null ? !!payload.parachuteDrop : false;
       const completedMissions =
         typeof payload === "object" && payload !== null ? payload.completedMissions : undefined;
+      const eliteCompletedMissions =
+        typeof payload === "object" && payload !== null
+          ? payload.eliteCompletedMissions
+          : undefined;
+      const eliteMode =
+        typeof payload === "object" && payload !== null ? Boolean(payload.eliteMode) : false;
       if (this.scene.isPaused()) this.scene.resume();
       this.scene.restart({
         started: true,
         missionId: missionId ?? this.missionId,
         parachuteDrop,
         completedMissions,
+        eliteCompletedMissions,
+        eliteMode,
       });
     };
     const onQuit = () => {
@@ -1837,6 +1998,32 @@ export class GameScene extends Phaser.Scene {
         this.pushStats();
         return this.fieldGhostTridents.length;
       },
+      spawnArenaPickup: (kind: ArenaPickupKind, dx = 96, dy = 0) => {
+        this.spawnArenaPickup(kind, dx, dy);
+        this.pushStats();
+        return this.fieldArenaPickups.length;
+      },
+      getArenaPickupState: () => ({
+        active: this.fieldArenaPickups.map((p) => ({
+          id: p.id,
+          kind: p.kind,
+          x: Math.round(p.x),
+          y: Math.round(p.y),
+        })),
+        flannelDecoyBoosted: this.flannelDecoyBoosted,
+        brineSlicks: this.brineSlicks.length,
+        summonedTractorActive: this.summonedTractor.active,
+        piggyBarrageActive: this.piggyBarrageT > 0,
+        bonkSquadActive: this.bonkSquadT > 0,
+        klidMegaphoneActive: this.klidMegaphoneT > 0,
+        unlockedPickups: Array.from(this.unlockedPickups),
+      }),
+      setEliteMode: (on: boolean) => {
+        this.eliteMode = Boolean(on);
+        this.pushStats();
+        return this.eliteMode;
+      },
+      getEliteMode: () => this.eliteMode,
       triggerGhostStrike: (source: GhostStrikeSource = "pickup") => {
         const ok = this.triggerGhostStrike(source);
         this.pushStats();
@@ -1980,6 +2167,7 @@ export class GameScene extends Phaser.Scene {
           ghostMoralePct: this.ghostMoralePct,
           ghostMoraleT: Number(this.ghostMoraleT.toFixed(2)),
           ghostTridentsActive: this.fieldGhostTridents.length,
+          arenaPickupsActive: this.fieldArenaPickups.length,
         };
       },
     };
@@ -2012,10 +2200,8 @@ export class GameScene extends Phaser.Scene {
         s.setDepth(p.y);
         s.refreshBody();
         const body = s.body as Phaser.Physics.Arcade.StaticBody;
-        const hitW =
-          p.kind === "bunker" || p.kind === "tractor" || p.kind === "panelak" ? 0.52 : 0.34;
-        const hitH =
-          p.kind === "bunker" || p.kind === "tractor" || p.kind === "panelak" ? 0.34 : 0.28;
+        const hitW = p.kind === "bunker" || p.kind === "panelak" ? 0.52 : 0.34;
+        const hitH = p.kind === "bunker" || p.kind === "panelak" ? 0.34 : 0.28;
         body.setSize(s.displayWidth * hitW, s.displayHeight * hitH, false);
         body.setOffset(s.displayWidth * ((1 - hitW) / 2), s.displayHeight * 0.56);
         s.setData("isSolidBlock", true);
@@ -2177,6 +2363,26 @@ export class GameScene extends Phaser.Scene {
       shouldDropGhostTrident("crate", this.ghostTridentDropCd, this.fieldGhostTridents.length)
     ) {
       this.spawnGhostTrident(cx - this.player.x, cy - this.player.y);
+    }
+
+    const crateArenaDrop = shouldDropArenaPickup({
+      source: "crate",
+      cooldownSec: this.arenaPickupDropCd,
+      activeCount: this.countActiveTacticalPickups(),
+      unlockedPickups: this.unlockedPickups,
+    });
+    if (crateArenaDrop) {
+      this.spawnArenaPickup(crateArenaDrop, cx - this.player.x, cy - this.player.y);
+    } else {
+      const crateJackpotDrop = shouldDropJackpotPickup({
+        source: "crate",
+        cooldownSec: this.jackpotDropCd,
+        activeCount: this.countActiveJackpotPickups(),
+        unlockedPickups: this.unlockedPickups,
+      });
+      if (crateJackpotDrop) {
+        this.spawnArenaPickup(crateJackpotDrop, cx - this.player.x, cy - this.player.y);
+      }
     }
   }
 
@@ -2502,6 +2708,520 @@ export class GameScene extends Phaser.Scene {
         item.sprite.setScale(baseScale * pulse);
         item.sprite.setDepth(item.y - 12);
         item.sprite.setAlpha(item.life < 5 ? 0.35 + 0.55 * Math.abs(Math.sin(item.life * 9)) : 1);
+      }
+    }
+  }
+
+  private countActiveTacticalPickups(): number {
+    let n = 0;
+    for (let i = 0; i < this.fieldArenaPickups.length; i++) {
+      if (!isJackpotPickupKind(this.fieldArenaPickups[i]!.kind)) n++;
+    }
+    return n;
+  }
+
+  private countActiveJackpotPickups(): number {
+    let n = 0;
+    for (let i = 0; i < this.fieldArenaPickups.length; i++) {
+      if (isJackpotPickupKind(this.fieldArenaPickups[i]!.kind)) n++;
+    }
+    return n;
+  }
+
+  private spawnArenaPickup(kind: ArenaPickupKind, dx?: number, dy?: number) {
+    let sx: number;
+    let sy: number;
+    if (dx !== undefined || dy !== undefined) {
+      sx = clamp(this.player.x + (dx ?? 0), 150, WORLD - 150);
+      sy = clamp(this.player.y + (dy ?? 0), 150, WORLD - 150);
+    } else {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 120 + Math.random() * 120;
+      sx = clamp(this.player.x + Math.cos(ang) * dist, 150, WORLD - 150);
+      sy = clamp(this.player.y + Math.sin(ang) * dist, 150, WORLD - 150);
+    }
+    let sprite = this.arenaPickupPool.pop() ?? null;
+    if (!sprite) {
+      sprite = this.add.image(sx, sy, kind);
+    } else {
+      sprite.setTexture(kind).setPosition(sx, sy).setActive(true).setVisible(true);
+    }
+    const targetH = getArenaPickupDisplayHeight(kind);
+    sprite.setScale(targetH / Math.max(1, sprite.height)).setDepth(sy - 12);
+    this.fieldArenaPickups.push({
+      id: this.arenaPickupId++,
+      kind,
+      x: sx,
+      y: sy,
+      life: ARENA_PICKUP_LIFETIME_SEC,
+      sprite,
+    });
+    if (isJackpotPickupKind(kind)) {
+      this.jackpotDropCd = JACKPOT_PICKUP_DROP_COOLDOWN_SEC;
+    } else {
+      this.arenaPickupDropCd = ARENA_PICKUP_DROP_COOLDOWN_SEC;
+    }
+
+    const loc = getLocale();
+    const label =
+      kind === "flannel_shirt"
+        ? pick(SCENE_COPY.flannelDropFloater, loc)
+        : kind === "pickle_jar"
+          ? pick(SCENE_COPY.pickleDropFloater, loc)
+          : kind === "tractor_keys"
+            ? pick(SCENE_COPY.tractorKeysDropFloater, loc)
+            : kind === "piggy_bank"
+              ? pick(SCENE_COPY.piggyDropFloater, loc)
+              : kind === "bonk_squad"
+                ? pick(SCENE_COPY.bonkDropFloater, loc)
+                : pick(SCENE_COPY.klidDropFloater, loc);
+    const color =
+      kind === "flannel_shirt"
+        ? "#00f5d4"
+        : kind === "pickle_jar"
+          ? "#2dd4bf"
+          : kind === "tractor_keys"
+            ? "#38bdf8"
+            : "#ffd60a";
+    this.fxSystem.sparks(sx, sy, 12, [0x00f5d4, 0xffd60a, 0x38bdf8], 55, 175);
+    this.fxSystem.floater(sx, sy - 26, label, color, isJackpotPickupKind(kind) ? 1.2 : 1.05);
+  }
+
+  private tickArenaPickups(dt: number) {
+    if (this.arenaPickupDropCd > 0) {
+      this.arenaPickupDropCd = Math.max(0, this.arenaPickupDropCd - dt);
+    }
+    if (this.jackpotDropCd > 0) {
+      this.jackpotDropCd = Math.max(0, this.jackpotDropCd - dt);
+    }
+    const px = this.player.x;
+    const py = this.player.y;
+    for (let i = this.fieldArenaPickups.length - 1; i >= 0; i--) {
+      const item = this.fieldArenaPickups[i]!;
+      item.life -= dt;
+      const dx = px - item.x;
+      const dy = py - item.y;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq < ARENA_PICKUP_MAGNET_RADIUS * ARENA_PICKUP_MAGNET_RADIUS && distSq > 1) {
+        const d = Math.sqrt(distSq);
+        const pull = 300 * dt;
+        item.x += (dx / d) * pull;
+        item.y += (dy / d) * pull;
+      }
+
+      if (distSq < ARENA_PICKUP_COLLECT_RADIUS * ARENA_PICKUP_COLLECT_RADIUS) {
+        const kind = item.kind;
+        const cx = item.x;
+        const cy = item.y;
+        if (item.sprite) {
+          item.sprite.setActive(false).setVisible(false);
+          this.arenaPickupPool.push(item.sprite);
+          item.sprite = null;
+        }
+        this.fieldArenaPickups.splice(i, 1);
+        this.collectArenaPickup(kind, cx, cy);
+        this.pushStats();
+        continue;
+      }
+
+      if (item.life <= 0) {
+        if (item.sprite) {
+          item.sprite.setActive(false).setVisible(false);
+          this.arenaPickupPool.push(item.sprite);
+          item.sprite = null;
+        }
+        this.fieldArenaPickups.splice(i, 1);
+        continue;
+      }
+
+      if (item.sprite) {
+        const bob = Math.sin(this.timeSurvived * 6 + item.id) * 4;
+        const targetH = getArenaPickupDisplayHeight(item.kind);
+        const baseScale = targetH / Math.max(1, item.sprite.height);
+        const pulse = 1 + 0.08 * Math.sin(this.timeSurvived * 7 + item.id);
+        item.sprite.setPosition(item.x, item.y + bob);
+        item.sprite.setScale(baseScale * pulse);
+        item.sprite.setDepth(item.y - 12);
+        item.sprite.setAlpha(item.life < 5 ? 0.35 + 0.55 * Math.abs(Math.sin(item.life * 9)) : 1);
+      }
+    }
+  }
+
+  private collectArenaPickup(kind: ArenaPickupKind, x: number, y: number) {
+    const loc = getLocale();
+    if (kind === "flannel_shirt") {
+      const fx = computeFlannelShirtEffect({
+        inStealth: this.stealth,
+        maxBattery: this.maxBattery,
+      });
+      this.battery = fx.nextBattery;
+      if (fx.clearStealthCooldown) this.stealthCd = 0;
+      this.flannelDecoyBoosted = true;
+      if (this.stealth) {
+        this.stacks = fx.nextStacks;
+        if (fx.triggerStealthFearPulse && this.decoy.active) {
+          this.enemySystem.triggerFearWave(
+            this.decoy.x,
+            this.decoy.y,
+            FLANNEL_STEALTH_FEAR_RADIUS,
+            FLANNEL_STEALTH_FEAR_DURATION_SEC,
+            FLANNEL_STEALTH_FEAR_LOOT_CHANCE,
+          );
+        }
+      }
+      synth.flannelPickup();
+      this.fxSystem.sparks(x, y, 16, [0x00f5d4, 0xffd60a, 0xef4444], 70, 210);
+      this.fxSystem.floater(
+        this.player.x,
+        this.player.y - 44,
+        pick(SCENE_COPY.flannelPickupFloater, loc),
+        "#00f5d4",
+        1.15,
+      );
+      return;
+    }
+
+    if (kind === "pickle_jar") {
+      this.clearHostileBulletsInRadius(x, y, PICKLE_JAR_BULLET_CLEAR_RADIUS);
+      this.enemySystem.applyPickleJarEffect(
+        x,
+        y,
+        PICKLE_JAR_HUNTER_STUN_RADIUS,
+        PICKLE_JAR_HUNTER_STUN_SEC,
+      );
+      if (this.brineSlicks.length >= PICKLE_BRINE_MAX_ACTIVE) {
+        this.brineSlicks.shift();
+      }
+      this.brineSlicks.push({
+        x,
+        y,
+        radius: PICKLE_BRINE_RADIUS,
+        life: PICKLE_BRINE_DURATION_SEC,
+      });
+      this.trySproutSunflower(x, y, "conscript", true);
+      synth.pickleJarSplash();
+      this.fxSystem.sparks(x, y, 18, [0x2dd4bf, 0xffd60a, 0xffffff], 85, 220);
+      this.fxSystem.floater(
+        this.player.x,
+        this.player.y - 44,
+        pick(SCENE_COPY.picklePickupFloater, loc),
+        "#2dd4bf",
+        1.15,
+      );
+      return;
+    }
+
+    if (kind === "tractor_keys") {
+      this.startSummonedTractor();
+      synth.tractorHorn();
+      this.fxSystem.sparks(x, y, 16, [0x0284c7, 0xfacc15, 0xffffff], 75, 210);
+      this.fxSystem.banner(
+        this.player.x,
+        this.player.y,
+        pick(SCENE_COPY.tractorKeysPickupBanner, loc),
+        "#38bdf8",
+      );
+      return;
+    }
+
+    if (kind === "piggy_bank") {
+      this.piggyBarrageT = PIGGY_BARRAGE_DURATION_SEC;
+      this.piggyShellsLeft = PIGGY_BARRAGE_SHELL_COUNT;
+      this.piggyShellCd = 0.15;
+      synth.piggyBankSmash();
+      this.fxSystem.sparks(x, y, 22, [0xfacc15, 0x38bdf8, 0xffffff], 90, 260);
+      this.fxSystem.comic(x, y - 36, pick(SCENE_COPY.piggyCrateStamp, loc), "#ffd60a");
+      this.fxSystem.banner(
+        this.player.x,
+        this.player.y,
+        pick(SCENE_COPY.piggyPickupBanner, loc),
+        "#ffd60a",
+      );
+      return;
+    }
+
+    if (kind === "bonk_squad") {
+      this.startBonkSquad();
+      synth.bonkSquadHit();
+      this.fxSystem.sparks(x, y, 20, [0xf59e0b, 0xffd60a, 0xffffff], 85, 240);
+      this.fxSystem.banner(
+        this.player.x,
+        this.player.y,
+        pick(SCENE_COPY.bonkPickupBanner, loc),
+        "#fb923c",
+      );
+      return;
+    }
+
+    // Presidential "KLID A ŘÁD!" Megaphone
+    this.klidMegaphoneT = KLID_MEGAPHONE_DURATION_SEC;
+    this.klidWaveCd = 0.05;
+    this.klidWaveStep = 0;
+    synth.klidMegaphonePulse();
+    this.fxSystem.sparks(x, y, 22, [0x38bdf8, 0xffd60a, 0xffffff], 90, 250);
+    this.fxSystem.banner(
+      this.player.x,
+      this.player.y,
+      pick(SCENE_COPY.klidPickupBanner, loc),
+      "#38bdf8",
+    );
+  }
+
+  private tickPiggyBarrage(dt: number) {
+    if (this.piggyBarrageT <= 0) return;
+    this.piggyBarrageT = Math.max(0, this.piggyBarrageT - dt);
+    this.piggyShellCd -= dt;
+    if (this.piggyShellCd <= 0 && this.piggyShellsLeft > 0) {
+      this.piggyShellsLeft -= 1;
+      this.piggyShellCd = PIGGY_BARRAGE_DURATION_SEC / PIGGY_BARRAGE_SHELL_COUNT;
+      const target = this.enemySystem.findPiggyBarrageTarget(
+        this.decoy.active,
+        this.decoy.x,
+        this.decoy.y,
+        this.player.x,
+        this.player.y,
+      );
+      const tx = clamp(target.x + (Math.random() - 0.5) * 90, 100, WORLD - 100);
+      const ty = clamp(target.y + (Math.random() - 0.5) * 90, 100, WORLD - 100);
+      this.fxSystem.explode(tx, ty, 1.85, "firework");
+      synth.explodeSound("artillery", 1.2);
+      this.aoe(tx, ty, PIGGY_SHELL_RADIUS, PIGGY_SHELL_DMG * this.dmgMul(), 240);
+      this.lootSystem.spawnGem(tx + (Math.random() - 0.5) * 32, ty, 10, false);
+    }
+  }
+
+  private startBonkSquad() {
+    this.bonkSquadT = BONK_SQUAD_DURATION_SEC;
+    this.bonkSquadHitCd = 0.08;
+    this.bonkedBossCount = 0;
+    for (let i = 0; i < BONK_SQUAD_COUNT; i++) {
+      const ang = (i / BONK_SQUAD_COUNT) * Math.PI * 2;
+      const sx = clamp(this.player.x + Math.cos(ang) * 95, 80, WORLD - 80);
+      const sy = clamp(this.player.y + Math.sin(ang) * 95, 80, WORLD - 80);
+      let entry = this.bonkSquadAgents[i];
+      if (!entry) {
+        const sprite = this.add.image(sx, sy, "shiba").setDepth(2600);
+        entry = { x: sx, y: sy, vx: Math.cos(ang) * 380, vy: Math.sin(ang) * 380, sprite };
+        this.bonkSquadAgents.push(entry);
+      } else {
+        entry.x = sx;
+        entry.y = sy;
+        entry.vx = Math.cos(ang) * 380;
+        entry.vy = Math.sin(ang) * 380;
+        if (entry.sprite) {
+          entry.sprite.setPosition(sx, sy).setActive(true).setVisible(true);
+        }
+      }
+      if (entry.sprite) {
+        entry.sprite
+          .setScale(48 / Math.max(1, entry.sprite.height))
+          .setTint(0xffd60a)
+          .setActive(true)
+          .setVisible(true);
+      }
+    }
+  }
+
+  private tickBonkSquad(dt: number) {
+    if (this.bonkSquadT <= 0) return;
+    this.bonkSquadT = Math.max(0, this.bonkSquadT - dt);
+    this.bonkSquadHitCd = Math.max(0, this.bonkSquadHitCd - dt);
+    const canHit = this.bonkSquadHitCd <= 0;
+    if (canHit) this.bonkSquadHitCd = 0.14;
+
+    const loc = getLocale();
+    for (let i = 0; i < this.bonkSquadAgents.length; i++) {
+      const a = this.bonkSquadAgents[i]!;
+      const nearest = this.enemySystem.nearest(a.x, a.y, true);
+      if (nearest && nearest.active) {
+        const dx = nearest.x - a.x;
+        const dy = nearest.y - a.y;
+        const d = Math.hypot(dx, dy) || 1;
+        a.vx = (dx / d) * 440;
+        a.vy = (dy / d) * 440;
+      }
+      a.x = clamp(a.x + a.vx * dt, 60, WORLD - 60);
+      a.y = clamp(a.y + a.vy * dt, 60, WORLD - 60);
+
+      if (canHit) {
+        const res = this.enemySystem.applyBonkSquadHit(
+          a.x,
+          a.y,
+          56,
+          this.dmgMul(),
+          this.bonkedBossIds,
+          this.bonkedBossCount,
+        );
+        this.bonkedBossCount = res.bonkedBossCount;
+        if (res.hit) {
+          synth.bonkSquadHit();
+          this.fxSystem.comic(res.hx, res.hy - 30, pick(SCENE_COPY.bonkHitFloater, loc), "#ffd60a");
+          a.vx = -a.vx;
+          a.vy = -a.vy;
+        }
+      }
+
+      if (a.sprite) {
+        if (this.bonkSquadT <= 0) {
+          a.sprite.setActive(false).setVisible(false);
+        } else {
+          const hop = Math.abs(Math.sin(this.timeSurvived * 14 + i)) * 12;
+          a.sprite
+            .setPosition(a.x, a.y - hop)
+            .setFlipX(a.vx < 0)
+            .setDepth(a.y + 10);
+        }
+      }
+    }
+  }
+
+  private tickKlidMegaphone(dt: number) {
+    if (this.klidMegaphoneT <= 0) return;
+    this.klidMegaphoneT = Math.max(0, this.klidMegaphoneT - dt);
+    this.klidWaveCd -= dt;
+    if (this.klidWaveCd <= 0) {
+      this.klidWaveCd = KLID_WAVE_INTERVAL_SEC;
+      const loc = getLocale();
+      const waveText =
+        this.klidWaveStep % 2 === 0
+          ? pick(SCENE_COPY.klidWaveA, loc)
+          : pick(SCENE_COPY.klidWaveB, loc);
+      this.klidWaveStep += 1;
+
+      this.clearHostileBulletsInRadius(this.player.x, this.player.y, KLID_WAVE_RADIUS);
+      this.enemySystem.applyKlidMegaphoneWave(
+        this.player.x,
+        this.player.y,
+        KLID_WAVE_RADIUS,
+        KLID_SALUTE_STUN_SEC,
+      );
+      synth.klidMegaphonePulse();
+      this.fxSystem.shockwave(this.player.x, this.player.y, 2.4, "ring_flannel");
+      this.fxSystem.comic(
+        this.player.x,
+        this.player.y - 56,
+        waveText,
+        this.klidWaveStep % 2 === 1 ? "#38bdf8" : "#ffd60a",
+      );
+
+      for (let i = 0; i < this.flagSprites.length; i++) {
+        const entry = this.flagSprites[i]!;
+        if (entry.flag.liberated) continue;
+        entry.flag.progress = Math.min(1, entry.flag.progress + KLID_FLAG_LIBERATION_BOOST);
+        if (entry.flag.progress >= 1) {
+          this.onFlagLiberated(entry.flag, entry.sprite);
+        }
+      }
+    }
+  }
+
+  private clearHostileBulletsInRadius(x: number, y: number, radius: number): number {
+    let cleared = 0;
+    const r2 = radius * radius;
+    for (const child of this.hostile.getChildren()) {
+      const b = child as Phaser.Physics.Arcade.Sprite;
+      if (!b.active) continue;
+      const dx = b.x - x;
+      const dy = b.y - y;
+      if (dx * dx + dy * dy <= r2) {
+        this.recycle(b);
+        cleared++;
+      }
+    }
+    return cleared;
+  }
+
+  private tickBrineSlicks(dt: number) {
+    for (let i = this.brineSlicks.length - 1; i >= 0; i--) {
+      const slick = this.brineSlicks[i]!;
+      slick.life -= dt;
+      if (slick.life <= 0) {
+        this.brineSlicks.splice(i, 1);
+      }
+    }
+  }
+
+  private startSummonedTractor() {
+    const target = this.enemySystem.findBestTractorTargetCluster(this.player.x, this.player.y);
+    const corridor = computeTractorSweepCorridor({
+      playerX: this.player.x,
+      playerY: this.player.y,
+      targetX: target?.x,
+      targetY: target?.y,
+      viewWidth: this.scale.width || 1280,
+      viewHeight: this.scale.height || 720,
+      worldSize: WORLD,
+    });
+    const st = this.summonedTractor;
+    st.active = true;
+    st.x = corridor.startX;
+    st.y = corridor.startY;
+    st.startX = corridor.startX;
+    st.endX = corridor.endX;
+    st.vx = corridor.vx;
+    st.vy = corridor.vy;
+    st.faceX = corridor.faceX;
+    st.life = corridor.durationSec;
+    st.tagCd = 0.12;
+    st.hitCount = 0;
+
+    if (!st.sprite) {
+      st.sprite = this.add.image(st.x, st.y, "cyber_tractor");
+    } else {
+      st.sprite.setTexture("cyber_tractor").setPosition(st.x, st.y);
+    }
+    const scale = ALLIED_TRACTOR_DISPLAY_H / Math.max(1, st.sprite.height);
+    st.sprite
+      .setScale(scale)
+      .setFlipX(st.faceX < 0)
+      .setDepth(st.y + 8)
+      .setActive(true)
+      .setVisible(true);
+  }
+
+  private tickSummonedTractor(dt: number) {
+    const st = this.summonedTractor;
+    if (!st.active) return;
+
+    st.life -= dt;
+    st.x += st.vx * dt;
+    st.y += st.vy * dt;
+    st.tagCd -= dt;
+    if (st.tagCd <= 0) {
+      st.tagCd = TRACTOR_SWEEP_DOG_TAG_INTERVAL_SEC;
+      this.lootSystem.spawnGem(st.x - st.faceX * 26, st.y + 18, 8, false);
+      this.fxSystem.puff(st.x - st.faceX * 28, st.y + 20, "tire", 0.35, st.y - 2);
+    }
+
+    const res = this.enemySystem.applyTractorSweepHit(
+      st.x,
+      st.y,
+      TRACTOR_SWEEP_HALF_WIDTH,
+      st.hitIds,
+      st.hitCount,
+      this.dmgMul(),
+    );
+    st.hitCount = res.hitCount;
+    if (res.bossTugged) {
+      this.fxSystem.floater(
+        st.x,
+        st.y - 46,
+        pick(SCENE_COPY.tractorBossTugFloater, getLocale()),
+        "#38bdf8",
+        1.1,
+      );
+    }
+
+    if (st.sprite) {
+      const rumble = Math.sin(this.timeSurvived * 34) * 1.8;
+      st.sprite.setPosition(st.x, st.y + rumble).setDepth(st.y + 8);
+    }
+
+    if (st.life <= 0) {
+      st.active = false;
+      if (st.sprite) {
+        st.sprite.setActive(false).setVisible(false);
       }
     }
   }
@@ -2956,6 +3676,42 @@ export class GameScene extends Phaser.Scene {
       this.shadowGfx.strokeCircle(px, py + 24, 41 + mPulse * 4);
     }
 
+    // Pickle Jar teal-and-gold brine slicks
+    for (let i = 0; i < this.brineSlicks.length; i++) {
+      const slick = this.brineSlicks[i]!;
+      const fade = clamp(slick.life / PICKLE_BRINE_DURATION_SEC, 0, 1);
+      this.shadowGfx.fillStyle(0x2dd4bf, 0.16 * fade);
+      this.shadowGfx.fillCircle(slick.x, slick.y, slick.radius);
+      this.shadowGfx.lineStyle(2, 0xffd60a, 0.45 * fade);
+      this.shadowGfx.strokeCircle(slick.x, slick.y, slick.radius * 0.88);
+    }
+
+    // Allied Tractor lane preview line (blue-and-gold, ADR-0013)
+    if (this.summonedTractor.active) {
+      const st = this.summonedTractor;
+      this.hudOverlayGfx.lineStyle(3, 0x38bdf8, 0.5);
+      this.hudOverlayGfx.beginPath();
+      this.hudOverlayGfx.moveTo(st.x, st.y);
+      this.hudOverlayGfx.lineTo(st.endX, st.y);
+      this.hudOverlayGfx.strokePath();
+    }
+
+    // Presidential "KLID A ŘÁD!" Megaphone aura & pixel sunglasses on Pavel
+    if (this.klidMegaphoneT > 0) {
+      const pulse = 0.5 + 0.5 * Math.sin(this.timeSurvived * 10);
+      this.hudOverlayGfx.lineStyle(2.5, 0x38bdf8, 0.55 + pulse * 0.35);
+      this.hudOverlayGfx.strokeCircle(px, py, 44 + pulse * 8);
+      this.hudOverlayGfx.lineStyle(2, 0xffd60a, 0.5 + pulse * 0.3);
+      this.hudOverlayGfx.strokeCircle(px, py, 54 + pulse * 10);
+      // Deal-with-it pixel sunglasses
+      this.hudOverlayGfx.fillStyle(0x0f172a, 0.95);
+      this.hudOverlayGfx.fillRect(px - 10, py - 27, 9, 4);
+      this.hudOverlayGfx.fillRect(px + 1, py - 27, 9, 4);
+      this.hudOverlayGfx.fillStyle(0x38bdf8, 0.85);
+      this.hudOverlayGfx.fillRect(px - 8, py - 26, 3, 2);
+      this.hudOverlayGfx.fillRect(px + 3, py - 26, 3, 2);
+    }
+
     // Stage 1 Telegraph: Diagonal AWACS corridor vector + radar lock reticles on bosses & elites
     if (this.ghostPhase === "telegraph" && this.ghostCorridor) {
       const c = this.ghostCorridor;
@@ -3137,6 +3893,25 @@ export class GameScene extends Phaser.Scene {
     this.fxSystem.rustlingPetals(flag.x, flag.y, 12, 150);
     this.fxSystem.sparks(flag.x, flag.y - 28, 16, [0x0057b7, 0xffd60a, 0xffffff], 110, 260);
     this.enemySystem.triggerFearWave(flag.x, flag.y, 260, 2.8, 0.45);
+    const flagArenaDrop = shouldDropArenaPickup({
+      source: "flag",
+      cooldownSec: this.arenaPickupDropCd,
+      activeCount: this.countActiveTacticalPickups(),
+      unlockedPickups: this.unlockedPickups,
+    });
+    if (flagArenaDrop) {
+      this.spawnArenaPickup(flagArenaDrop, flag.x - this.player.x, flag.y - this.player.y + 38);
+    } else {
+      const flagJackpotDrop = shouldDropJackpotPickup({
+        source: "flag",
+        cooldownSec: this.jackpotDropCd,
+        activeCount: this.countActiveJackpotPickups(),
+        unlockedPickups: this.unlockedPickups,
+      });
+      if (flagJackpotDrop) {
+        this.spawnArenaPickup(flagJackpotDrop, flag.x - this.player.x, flag.y - this.player.y + 38);
+      }
+    }
     synth.fanfare();
     this.shakeCam(210, 0.013);
     const flagLoc = getLocale();
@@ -4193,7 +4968,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.stealth = true;
-    this.stacks = 0;
+    this.stacks = this.flannelDecoyBoosted ? ARTICLE5_MAX_STACKS : 0;
     this.overAcc = 0;
     this.swapPopT = 0.14;
     const golden =
@@ -4249,7 +5024,10 @@ export class GameScene extends Phaser.Scene {
     this.beacon.setVisible(false);
     const baseMul = 1 + stacks * AMBUSH_STACK_DMG_BONUS;
     const area = 1 + stacks * 0.22;
-    const veraDecoyMul = computeVeraDecoyRadiusMul(this.lootSystem.ranks.vera);
+    const veraDecoyMul =
+      computeVeraDecoyRadiusMul(this.lootSystem.ranks.vera) *
+      (this.flannelDecoyBoosted ? FLANNEL_BOOST_DECOY_RADIUS_MUL : 1);
+    this.flannelDecoyBoosted = false;
 
     // Decoy Lure Jackpot: reward packing invaders tightly around the washing machine!
     const baitedCount = this.enemySystem.countNear(x, y, 185 * area * veraDecoyMul);
@@ -4771,6 +5549,7 @@ export class GameScene extends Phaser.Scene {
       wave,
       maxCombo: this.maxCombo,
       rankTitle,
+      eliteMode: this.eliteMode,
       missionId: this.missionId,
       missionTitle: mission.title,
       missionObjectiveLabel: mission.objectiveLabel,
@@ -4851,6 +5630,7 @@ export class GameScene extends Phaser.Scene {
       maxCombo: this.maxCombo,
       rankTitle: computeRankTitle(this.kills, true),
       victory: true,
+      eliteMode: this.eliteMode,
       missionId: this.missionId,
       missionTitle: mission.title,
       missionObjectiveLabel: mission.objectiveLabel,
@@ -4907,6 +5687,7 @@ export class GameScene extends Phaser.Scene {
       missionTarget: mission.targetCount,
       missionSpawned: this.enemySystem.missionSpawned,
       endless: this.enemySystem.isEndlessMode(),
+      eliteMode: this.eliteMode,
       ambush: Math.max(0, this.ambushT),
       weapons: this.weaponSystem.weapons.map((w) => w.id),
       weaponRanks,
@@ -5061,6 +5842,19 @@ declare global {
       teleportToNearestFlag: () => { id: string; name: string; progress: number } | null;
       liberateNearestFlag: () => string | null;
       spawnGhostTrident: (dx?: number, dy?: number) => number;
+      spawnArenaPickup: (kind: ArenaPickupKind, dx?: number, dy?: number) => number;
+      getArenaPickupState: () => {
+        active: Array<{ id: number; kind: ArenaPickupKind; x: number; y: number }>;
+        flannelDecoyBoosted: boolean;
+        brineSlicks: number;
+        summonedTractorActive: boolean;
+        piggyBarrageActive: boolean;
+        bonkSquadActive: boolean;
+        klidMegaphoneActive: boolean;
+        unlockedPickups: ArenaPickupKind[];
+      };
+      setEliteMode: (on: boolean) => boolean;
+      getEliteMode: () => boolean;
       triggerGhostStrike: (source?: GhostStrikeSource) => boolean;
       grantGhostPassive: (rank?: number) => number;
       setPlayerHp: (hp: number) => number;
@@ -5155,6 +5949,7 @@ declare global {
         ghostMoralePct: number;
         ghostMoraleT: number;
         ghostTridentsActive: number;
+        arenaPickupsActive: number;
       };
     };
   }

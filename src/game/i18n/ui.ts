@@ -1143,4 +1143,71 @@ export const APP_UI_COPY = {
     sandals: { en: "SOCKS", cs: "SANDÁL", uk: "САНДАЛ" },
   } satisfies Record<PassiveId, Localized>,
   passiveTierPrefix: { en: "T", cs: "Ú", uk: "Р" },
+
+  // Elite Mode & Progressive Pickup Unlocks
+  eliteModeBtn: {
+    en: "ELITE MODE",
+    cs: "ELITNÍ REŽIM",
+    uk: "ЕЛІТНИЙ РЕЖИМ",
+  },
+  eliteModeActive: {
+    en: "★ ELITE MODE ON",
+    cs: "★ ELITNÍ REŽIM ZAP.",
+    uk: "★ ЕЛІТНИЙ РЕЖИМ УВІМК.",
+  },
+  eliteModeLockedHint: {
+    en: "Clear mission once to unlock Elite Mode",
+    cs: "Dokonči misi pro odemčení Elitního režimu",
+    uk: "Пройди місію раз, щоб відкрити Елітний режим",
+  },
+  eliteModeDesc: {
+    en: "Fiercer hostiles, denser waves & faster boss cadence",
+    cs: "Tvrdší nepřátelé, hustší vlny a rychlejší bossové",
+    uk: "Сильніші вороги, щільніші хвилі та швидші боси",
+  },
+  eliteHudBadge: {
+    en: "★ ELITE",
+    cs: "★ ELITA",
+    uk: "★ ЕЛІТА",
+  },
+  eliteInflatableBadge: {
+    en: "★ ELITE INFLATABLE",
+    cs: "★ ELITNÍ NAFUKOVAČKA",
+    uk: "★ ЕЛІТНА НАДУВНА",
+  },
+  eliteClearBadge: {
+    en: "★ ELITE CLEAR ★",
+    cs: "★ ELITNÍ VÍTĚZSTVÍ ★",
+    uk: "★ ЕЛІТНА ПЕРЕМОГА ★",
+  },
+  unlockPickupsTitle: {
+    en: "ARENA PICKUPS UNLOCKED",
+    cs: "ODEMČENÉ SBÍRKY V ARÉNĚ",
+    uk: "ВІДКРИТІ ЗНАХІДКИ АРЕНИ",
+  },
+  pickupTierTactical: {
+    en: "TACTICAL PICKUP",
+    cs: "TAKTICKÝ PŘEDMĚT",
+    uk: "ТАКТИЧНА ЗНАХІДКА",
+  },
+  pickupTierJackpot: {
+    en: "★ JACKPOT PICKUP",
+    cs: "★ JACKPOT PŘEDMĚT",
+    uk: "★ ДЖЕКПОТ-ЗНАХІДКА",
+  },
+  normalRewardHint: {
+    en: "Normal clear: new Arsenal & Tactical Pickups",
+    cs: "Normální výhra: nová výzbroj a taktické sbírky",
+    uk: "Звичайна перемога: нове озброєння та знахідки",
+  },
+  eliteRewardHint: {
+    en: "Elite clear: bonus Arsenal & rare Jackpot Pickups",
+    cs: "Elitní výhra: bonusová výzbroj a vzácné Jackpoty",
+    uk: "Елітна перемога: бонусна зброя та рідкісні Джекпоти",
+  },
+  eliteEncoreHint: {
+    en: "Elite encore: comedy parade challenge",
+    cs: "Elitní přídavek: komediální přehlídková výzva",
+    uk: "Елітний біс: комедійний парадний виклик",
+  },
 } as const;

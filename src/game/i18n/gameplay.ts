@@ -1,4 +1,95 @@
+import type { ArenaPickupKind } from "../arenaPickups";
 import type { Localized } from "./types";
+
+export const ARENA_PICKUP_COPY: Record<
+  ArenaPickupKind,
+  Localized<{ name: string; blurb: string }>
+> = {
+  flannel_shirt: {
+    en: {
+      name: "Freshly Pressed Flannel",
+      blurb: "Refills stealth battery, maxes Article 5 stacks & widens decoy lure.",
+    },
+    cs: {
+      name: "Čerstvá flanelka",
+      blurb: "Dobije baterii maskování, naplní Článek 5 a rozšíří návnadu.",
+    },
+    uk: {
+      name: "Свіжа фланелька",
+      blurb: "Заряджає батарею, максимізує Статтю 5 і розширює приманку.",
+    },
+  },
+  pickle_jar: {
+    en: {
+      name: "Kyiv Grandma's Pickle Jar",
+      blurb: "Clears enemy fire, stuns anti-stealth hunters & slows squads.",
+    },
+    cs: {
+      name: "Babiččina zavařenina",
+      blurb: "Smaže palbu, omráčí lovce maskování a zpomalí nepřátele.",
+    },
+    uk: {
+      name: "Банка огірків з балкона",
+      blurb: "Збиває кулі, оглушує мисливців і сповільнює ворогів.",
+    },
+  },
+  tractor_keys: {
+    en: {
+      name: "Allied Tractor Keys",
+      blurb: "Summons a Blue-Yellow Tractor to smash armor & tug bosses.",
+    },
+    cs: {
+      name: "Klíčky od traktoru",
+      blurb: "Přivolá modro-žlutý traktor, který drtí pancíř a brzdí bosse.",
+    },
+    uk: {
+      name: "Ключі від трактора",
+      blurb: "Викликає синьо-жовтий трактор, що трощить броню й тягне босів.",
+    },
+  },
+  piggy_bank: {
+    en: {
+      name: "Golden Crowdfund Piggy Bank",
+      blurb: "Unleashes a bouncing 155mm Czech artillery carnival barrage.",
+    },
+    cs: {
+      name: "Zlaté prasátko · 800K",
+      blurb: "Spustí karnevalovou baráž skákajících českých 155mm granátů.",
+    },
+    uk: {
+      name: "Золота скарбничка · 800K",
+      blurb: "Запускає карнавальний залп стрибучих 155мм снарядів.",
+    },
+  },
+  bonk_squad: {
+    en: {
+      name: "NAFO Bonk-Squad",
+      blurb: "Deploys 5 Shiba Fellas to flatten squads & shatter riot shields.",
+    },
+    cs: {
+      name: "NAFO Bonk-četa",
+      blurb: "Vysadí 5 Shiba Fellas, kteří rozplácnou davy a rozbijí štíty.",
+    },
+    uk: {
+      name: "Загін Бонк NAFO",
+      blurb: "Висаджує 5 бійців NAFO, що плющать натовп і трощать щити.",
+    },
+  },
+  klid_megaphone: {
+    en: {
+      name: 'Presidential "KLID A ŘÁD!" Megaphone',
+      blurb: "Silences squads in a rigid salute & rallies occupied flags.",
+    },
+    cs: {
+      name: "Prezidentský megafon „KLID A ŘÁD!“",
+      blurb: "Zmrazí vetřelce v pozoru a zrychlí osvobození vlajek.",
+    },
+    uk: {
+      name: 'Президентський мегафон "KLID A ŘÁD!"',
+      blurb: "Змушує ворогів завмерти струнко й прискорює підняття прапорів.",
+    },
+  },
+};
 
 export const FX_STAMPS = {
   loot: { en: "LOOT!", cs: "KOŘIST!", uk: "ЛУТ!" },
@@ -236,6 +327,91 @@ export const SCENE_COPY = {
     en: "WINGED TRIDENT!",
     cs: "OKŘÍDLENÝ TROJZUBEC!",
     uk: "КРИЛАТИЙ ТРИЗУБ!",
+  },
+  flannelDropFloater: {
+    en: "FRESH FLANNEL!",
+    cs: "ČERSTVÁ FLANELKA!",
+    uk: "СВІЖА ФЛАНЕЛЬКА!",
+  },
+  flannelPickupFloater: {
+    en: "ARTICLE 5 CHARGED! 8/8",
+    cs: "ČLÁNEK 5 NABITÝ! 8/8",
+    uk: "СТАТТЯ 5 ЗАРЯДЖЕНА! 8/8",
+  },
+  pickleDropFloater: {
+    en: "PICKLE JAR!",
+    cs: "ZAVAŘENINA!",
+    uk: "БАНКА ОГІРКІВ!",
+  },
+  picklePickupFloater: {
+    en: "DRONE DOWN! BRINE CLEAR!",
+    cs: "DRON DOLE! LÁK ČISTÍ!",
+    uk: "ДРОН ЗБИТО! РОЗСІЛ ЧИСТИТЬ!",
+  },
+  tractorKeysDropFloater: {
+    en: "TRACTOR KEYS!",
+    cs: "KLÍČKY OD TRAKTORU!",
+    uk: "КЛЮЧІ ВІД ТРАКТОРА!",
+  },
+  tractorKeysPickupBanner: {
+    en: "[TRACTOR BRIGADE] ALLIED TRACTOR SWEEPING THE LANE!",
+    cs: "[TRAKTOROVÁ BRIGÁDA] SPOJENECKÝ TRAKTOR ČISTÍ PRUH!",
+    uk: "[ТРАКТОРНА БРИГАДА] СОЮЗНИЙ ТРАКТОР ЗАЧИЩАЄ СМУГУ!",
+  },
+  tractorBossTugFloater: {
+    en: "TOW TUG! -35% SPD",
+    cs: "ODTAH! -35% RYCHL.",
+    uk: "БУКСИР! -35% ШВИДК.",
+  },
+  piggyDropFloater: {
+    en: "PIGGY BANK!",
+    cs: "ZLATÉ PRASÁTKO!",
+    uk: "ЗОЛОТА СКАРБНИЧКА!",
+  },
+  piggyPickupBanner: {
+    en: "[PAID IN FULL] 800K CROWDFUND BARRAGE INBOUND!",
+    cs: "[ZAPLACENO V HOTOVOSTI] BARÁŽ 800K ZE SBÍRKY!",
+    uk: "[ОПЛАЧЕНО ПОВНІСТЮ] ЗАЛП 800K З НАРОДНОГО ЗБОРУ!",
+  },
+  piggyCrateStamp: {
+    en: "PAID IN FULL!",
+    cs: "ZAPLACENO!",
+    uk: "ОПЛАЧЕНО!",
+  },
+  bonkDropFloater: {
+    en: "NAFO BONK-SQUAD!",
+    cs: "NAFO BONK-ČETA!",
+    uk: "ЗАГІН БОНК NAFO!",
+  },
+  bonkPickupBanner: {
+    en: "[BONK-SQUAD] 5 NAFO FELLAS DEPLOYED — BONK THE INVADERS!",
+    cs: "[BONK-ČETA] 5 NAFO FELLAS NASAZENO — BONK NA VETŘELCE!",
+    uk: "[БОНК-ЗАГІН] 5 БІЙЦІВ NAFO НА ПОЛІ — БОНК ОКУПАНТІВ!",
+  },
+  bonkHitFloater: {
+    en: "BONK!",
+    cs: "BONK!",
+    uk: "БОНК!",
+  },
+  klidDropFloater: {
+    en: "PRESIDENTIAL MEGAPHONE!",
+    cs: "PREZIDENTSKÝ MEGAFON!",
+    uk: "ПРЕЗИДЕНТСЬКИЙ МЕГАФОН!",
+  },
+  klidPickupBanner: {
+    en: "[KLID A ŘÁD!] TOTAL BATTLEFIELD ORDER ENFORCED!",
+    cs: "[KLID A ŘÁD!] NAŘÍZEN TOTÁLNÍ POŘÁDEK NA BOJIŠTI!",
+    uk: "[KLID A ŘÁD!] НАВЕДЕНО ПОВНИЙ ПОРЯДОК НА ПОЛІ БОЮ!",
+  },
+  klidWaveA: {
+    en: "KLID!",
+    cs: "KLID!",
+    uk: "ТИША!",
+  },
+  klidWaveB: {
+    en: "A ŘÁD!",
+    cs: "A ŘÁD!",
+    uk: "І ПОРЯДОК!",
   },
   scrambleHealFloater: {
     en: "+{amt} HP · SCRAMBLE!",

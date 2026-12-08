@@ -28,6 +28,7 @@ const empty = (): SaveData => ({
   shake: true,
   unlockedMission: 1,
   completedMissions: [],
+  eliteCompletedMissions: [],
   vanity: createDefaultVanityProfile(),
 });
 
@@ -124,6 +125,7 @@ export function loadSave(): SaveData {
       locale: sanitizeLocale(parsed.locale),
       unlockedMission,
       completedMissions,
+      eliteCompletedMissions: sanitizeCompletedMissions(parsed.eliteCompletedMissions),
       vanity: sanitizeVanityProfile(parsed.vanity),
     };
     if (parsed.version === 1 || parsed.version === 2) {
@@ -152,6 +154,7 @@ export function recordRunWithVanity(result: RunResult): {
 } {
   const data = loadSave();
   const previousCompleted = [...(data.completedMissions ?? [])];
+  const previousEliteCompleted = [...(data.eliteCompletedMissions ?? [])];
   const wasActTwoUnlocked = areHiddenMissionsUnlocked(previousCompleted);
   if (!result.endlessContinuation) {
     data.runs += 1;
@@ -167,6 +170,11 @@ export function recordRunWithVanity(result: RunResult): {
     const completed = new Set<number>(previousCompleted);
     completed.add(missionId);
     data.completedMissions = Array.from(completed).sort((a, b) => a - b);
+    if (result.eliteMode) {
+      const eliteCompleted = new Set<number>(previousEliteCompleted);
+      eliteCompleted.add(missionId);
+      data.eliteCompletedMissions = Array.from(eliteCompleted).sort((a, b) => a - b);
+    }
   }
   data.unlockedMission = computeUnlockedMissionAfterRun(
     data.unlockedMission ?? 1,
@@ -185,8 +193,15 @@ export function recordRunWithVanity(result: RunResult): {
     previousCompleted,
     !!result.victory,
     data.locale,
+    {
+      eliteMode: !!result.eliteMode,
+      previouslyEliteCompleted: previousEliteCompleted,
+    },
   );
-  if (unlocks.isFirstClear && (unlocks.arsenal.length > 0 || unlocks.hostiles.length > 0)) {
+  if (
+    unlocks.isFirstClear &&
+    (unlocks.arsenal.length > 0 || unlocks.pickups.length > 0 || unlocks.hostiles.length > 0)
+  ) {
     vanityResult.shouldShowCeremony = true;
   }
   data.vanity = vanityResult.next;

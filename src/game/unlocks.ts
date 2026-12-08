@@ -1,5 +1,7 @@
+import { ARENA_PICKUP_KINDS, isJackpotPickupKind, type ArenaPickupKind } from "./arenaPickups";
 import { offerFor, PASSIVES, WEAPONS } from "./catalog";
-import { getLocale, type Locale } from "./i18n";
+import { getLocale, pick, type Locale } from "./i18n";
+import { ARENA_PICKUP_COPY } from "./i18n/gameplay";
 import {
   ALL_REGULAR_HOSTILES,
   computeUnlockedMission,
@@ -14,16 +16,55 @@ export const STARTER_WEAPONS: readonly WeaponId[] = ["bren", "artillery", "knife
 export const STARTER_PASSIVES: readonly PassiveId[] = ["lumberjack", "pilsner", "nafo"];
 
 export const MISSION_ARSENAL_UNLOCKS: Record<MissionId, readonly (WeaponId | PassiveId)[]> = {
-  1: ["drone", "optics"],
-  2: ["moto", "kegs"],
-  3: ["spy", "logistics"],
-  4: ["mlrs", "sandals"],
-  5: ["ghost", "vortex"],
-  6: ["flagpole", "lasereyes"],
+  1: ["drone"],
+  2: ["moto"],
+  3: ["spy"],
+  4: ["mlrs"],
+  5: ["ghost"],
+  6: ["flagpole"],
   7: ["cz75"],
   8: ["viktor"],
   9: ["vera"],
   10: ["sunflower"],
+};
+
+export const MISSION_ELITE_ARSENAL_UNLOCKS: Record<MissionId, readonly (WeaponId | PassiveId)[]> = {
+  1: ["optics"],
+  2: ["kegs"],
+  3: [],
+  4: [],
+  5: ["vortex"],
+  6: [],
+  7: ["sandals"],
+  8: ["logistics"],
+  9: ["lasereyes"],
+  10: [],
+};
+
+export const MISSION_PICKUP_UNLOCKS: Record<MissionId, readonly ArenaPickupKind[]> = {
+  1: ["flannel_shirt"],
+  2: [],
+  3: ["pickle_jar"],
+  4: [],
+  5: ["tractor_keys"],
+  6: [],
+  7: [],
+  8: [],
+  9: [],
+  10: [],
+};
+
+export const MISSION_ELITE_PICKUP_UNLOCKS: Record<MissionId, readonly ArenaPickupKind[]> = {
+  1: [],
+  2: [],
+  3: ["bonk_squad"],
+  4: [],
+  5: [],
+  6: ["piggy_bank"],
+  7: [],
+  8: [],
+  9: [],
+  10: ["klid_megaphone"],
 };
 
 export interface ArsenalUnlockEntry {
@@ -33,10 +74,19 @@ export interface ArsenalUnlockEntry {
   blurb: string;
 }
 
+export interface PickupUnlockEntry {
+  id: ArenaPickupKind;
+  tier: "tactical" | "jackpot";
+  name: string;
+  blurb: string;
+}
+
 export interface PostMissionUnlocks {
   isFirstClear: boolean;
+  isEliteClear: boolean;
   unlockedNextMissionId: MissionId | null;
   arsenal: ArsenalUnlockEntry[];
+  pickups: PickupUnlockEntry[];
   hostiles: string[];
   hideNextHostilesForActTwoTwist: boolean;
 }
@@ -47,37 +97,103 @@ export function isWeaponUpgradeId(id: WeaponId | PassiveId): id is WeaponId {
   return WEAPON_ID_SET.has(id);
 }
 
-/**
- * Returns the MissionId whose first-time clear unlocks `id`, or `null` if it is part
- * of the Mission 1 starter kit.
- */
-export function getUpgradeUnlockMission(id: WeaponId | PassiveId): MissionId | null {
+export function getUpgradeUnlockRequirement(
+  id: WeaponId | PassiveId,
+): { missionId: MissionId; elite: boolean } | null {
   for (const m of MISSIONS) {
     if (MISSION_ARSENAL_UNLOCKS[m.id].includes(id)) {
-      return m.id;
+      return { missionId: m.id, elite: false };
+    }
+    if (MISSION_ELITE_ARSENAL_UNLOCKS[m.id].includes(id)) {
+      return { missionId: m.id, elite: true };
     }
   }
   return null;
 }
 
 /**
- * Derives the full set of unlocked Weapons & Passives purely from `completedMissions`.
+ * Returns the MissionId whose first-time clear (Normal or Elite) unlocks `id`,
+ * or `null` if it is part of the Mission 1 starter kit.
+ */
+export function getUpgradeUnlockMission(id: WeaponId | PassiveId): MissionId | null {
+  return getUpgradeUnlockRequirement(id)?.missionId ?? null;
+}
+
+export function getPickupUnlockRequirement(
+  id: ArenaPickupKind,
+): { missionId: MissionId; elite: boolean } | null {
+  for (const m of MISSIONS) {
+    if (MISSION_PICKUP_UNLOCKS[m.id].includes(id)) {
+      return { missionId: m.id, elite: false };
+    }
+    if (MISSION_ELITE_PICKUP_UNLOCKS[m.id].includes(id)) {
+      return { missionId: m.id, elite: true };
+    }
+  }
+  return null;
+}
+
+/**
+ * Derives the full set of unlocked Weapons & Passives purely from `completedMissions`
+ * and `eliteCompletedMissions`.
  */
 export function computeUnlockedUpgrades(
   completedMissions: readonly number[] | undefined | null,
+  eliteCompletedMissions?: readonly number[] | undefined | null,
 ): Set<WeaponId | PassiveId> {
   const unlocked = new Set<WeaponId | PassiveId>([...STARTER_WEAPONS, ...STARTER_PASSIVES]);
-  if (!completedMissions) return unlocked;
-
-  for (const rawId of completedMissions) {
-    if (typeof rawId !== "number" || !Number.isInteger(rawId)) continue;
-    const list = MISSION_ARSENAL_UNLOCKS[rawId as MissionId];
-    if (!list) continue;
-    for (const item of list) {
-      unlocked.add(item);
+  if (completedMissions) {
+    for (const rawId of completedMissions) {
+      if (typeof rawId !== "number" || !Number.isInteger(rawId)) continue;
+      const list = MISSION_ARSENAL_UNLOCKS[rawId as MissionId];
+      if (!list) continue;
+      for (const item of list) {
+        unlocked.add(item);
+      }
+    }
+  }
+  if (eliteCompletedMissions) {
+    for (const rawId of eliteCompletedMissions) {
+      if (typeof rawId !== "number" || !Number.isInteger(rawId)) continue;
+      const list = MISSION_ELITE_ARSENAL_UNLOCKS[rawId as MissionId];
+      if (!list) continue;
+      for (const item of list) {
+        unlocked.add(item);
+      }
     }
   }
   return unlocked;
+}
+
+/**
+ * Derives the set of unlocked Tactical & Jackpot Arena Pickups from Normal and Elite clears.
+ */
+export function computeUnlockedPickups(
+  completedMissions: readonly number[] | undefined | null,
+  eliteCompletedMissions?: readonly number[] | undefined | null,
+): Set<ArenaPickupKind> {
+  const unlocked = new Set<ArenaPickupKind>();
+  if (completedMissions) {
+    for (const rawId of completedMissions) {
+      if (typeof rawId !== "number" || !Number.isInteger(rawId)) continue;
+      const list = MISSION_PICKUP_UNLOCKS[rawId as MissionId];
+      if (!list) continue;
+      for (const item of list) unlocked.add(item);
+    }
+  }
+  if (eliteCompletedMissions) {
+    for (const rawId of eliteCompletedMissions) {
+      if (typeof rawId !== "number" || !Number.isInteger(rawId)) continue;
+      const list = MISSION_ELITE_PICKUP_UNLOCKS[rawId as MissionId];
+      if (!list) continue;
+      for (const item of list) unlocked.add(item);
+    }
+  }
+  return unlocked;
+}
+
+export function getAllPickupIdsSet(): Set<ArenaPickupKind> {
+  return new Set<ArenaPickupKind>(ARENA_PICKUP_KINDS);
 }
 
 /**
@@ -138,13 +254,67 @@ export function computeFirstClearUnlocks(
   previouslyCompleted: readonly number[] | undefined | null,
   victory: boolean,
   locale: Locale = getLocale(),
+  options?: {
+    eliteMode?: boolean;
+    previouslyEliteCompleted?: readonly number[] | null;
+  },
 ): PostMissionUnlocks {
+  const isElite = Boolean(options?.eliteMode);
+  if (isElite) {
+    const alreadyElite = Boolean(options?.previouslyEliteCompleted?.includes(missionId));
+    if (!victory || alreadyElite) {
+      return {
+        isFirstClear: false,
+        isEliteClear: false,
+        unlockedNextMissionId: null,
+        arsenal: [],
+        pickups: [],
+        hostiles: [],
+        hideNextHostilesForActTwoTwist: false,
+      };
+    }
+
+    const eliteArsenalIds = MISSION_ELITE_ARSENAL_UNLOCKS[missionId] ?? [];
+    const arsenal: ArsenalUnlockEntry[] = eliteArsenalIds.map((id) => {
+      const offer = offerFor(id, 1, locale);
+      return {
+        id,
+        kind: isWeaponUpgradeId(id) ? "weapon" : "passive",
+        name: offer.name,
+        blurb: offer.blurb,
+      };
+    });
+
+    const elitePickupIds = MISSION_ELITE_PICKUP_UNLOCKS[missionId] ?? [];
+    const pickups: PickupUnlockEntry[] = elitePickupIds.map((id) => {
+      const copy = pick(ARENA_PICKUP_COPY[id], locale);
+      return {
+        id,
+        tier: isJackpotPickupKind(id) ? "jackpot" : "tactical",
+        name: copy.name,
+        blurb: copy.blurb,
+      };
+    });
+
+    return {
+      isFirstClear: true,
+      isEliteClear: true,
+      unlockedNextMissionId: null,
+      arsenal,
+      pickups,
+      hostiles: [],
+      hideNextHostilesForActTwoTwist: false,
+    };
+  }
+
   const alreadyCleared = Boolean(previouslyCompleted?.includes(missionId));
   if (!victory || alreadyCleared) {
     return {
       isFirstClear: false,
+      isEliteClear: false,
       unlockedNextMissionId: null,
       arsenal: [],
+      pickups: [],
       hostiles: [],
       hideNextHostilesForActTwoTwist: false,
     };
@@ -161,11 +331,24 @@ export function computeFirstClearUnlocks(
     };
   });
 
+  const pickupIds = MISSION_PICKUP_UNLOCKS[missionId] ?? [];
+  const pickups: PickupUnlockEntry[] = pickupIds.map((id) => {
+    const copy = pick(ARENA_PICKUP_COPY[id], locale);
+    return {
+      id,
+      tier: isJackpotPickupKind(id) ? "jackpot" : "tactical",
+      name: copy.name,
+      blurb: copy.blurb,
+    };
+  });
+
   if (missionId === 4) {
     return {
       isFirstClear: true,
+      isEliteClear: false,
       unlockedNextMissionId: null,
       arsenal,
+      pickups,
       hostiles: [],
       hideNextHostilesForActTwoTwist: true,
     };
@@ -176,8 +359,10 @@ export function computeFirstClearUnlocks(
 
   return {
     isFirstClear: true,
+    isEliteClear: false,
     unlockedNextMissionId: nextId,
     arsenal,
+    pickups,
     hostiles,
     hideNextHostilesForActTwoTwist: false,
   };

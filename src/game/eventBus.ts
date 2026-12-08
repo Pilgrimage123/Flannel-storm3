@@ -4,7 +4,13 @@ import type { RunResult, Stats, UpgradeId, UpgradeOffer } from "./types";
 
 export type DeployPayload =
   | MissionId
-  | { missionId: MissionId; parachuteDrop?: boolean; completedMissions?: number[] }
+  | {
+      missionId: MissionId;
+      parachuteDrop?: boolean;
+      completedMissions?: number[];
+      eliteCompletedMissions?: number[];
+      eliteMode?: boolean;
+    }
   | null;
 
 export type BusMap = {

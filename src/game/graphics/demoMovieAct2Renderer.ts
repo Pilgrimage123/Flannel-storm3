@@ -1,8 +1,16 @@
-import { DEMO_MOVIE_HD_WIDTH, type DemoMovieState } from "../demoMovie";
+import { DEMO_MOVIE_HD_HEIGHT, DEMO_MOVIE_HD_WIDTH, type DemoMovieState } from "../demoMovie";
 import { getLocale, pick } from "../i18n";
 import { DEMO_EXTRA_COPY } from "../i18n/demo";
 import { VZ95_PALETTE } from "./demoMovieAct2Sprites";
-import { fillPixelEllipse, INK, px } from "./demoMoviePixelArt";
+import {
+  drawArcadeSpeedlines,
+  drawBeveledArcadePlate,
+  drawStarburstImpact,
+  fillPixelEllipse,
+  INK,
+  px,
+  SOR_INK,
+} from "./demoMoviePixelArt";
 import type { DemoMovieSpriteBank } from "./demoMovieRenderer";
 
 function drawShadedLimb(
@@ -355,19 +363,47 @@ function renderWorkoutMontageHD(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
+  reducedMotion = false,
 ) {
   const { armory } = state;
   const t = state.timeSec;
 
-  // 1. Pre-baked 640x360 Synth-Metal Gym Backdrop
+  // 1. Pre-baked 640x360 Streets-of-Rage-2 Neon Gym Backdrop
   ctx.drawImage(bank.act2.gymBackdrop, 0, 0);
 
-  // Dynamic neon arcade speed lines streaking behind Pavel
-  for (let i = 0; i < 14; i++) {
-    const lx = ((i * 78 + t * 260) % 740) - 60;
-    const ly = 72 + (i % 6) * 32;
-    px(ctx, Math.round(lx), ly, 68, 3, i % 3 === 0 ? "#00f5d4" : "#7e22ce");
-    px(ctx, Math.round(lx) + 8, ly, 24, 1, "#ffffff");
+  // Dynamic diagonal neon arcade speed lines streaking behind Pavel
+  drawArcadeSpeedlines(
+    ctx,
+    0,
+    0,
+    DEMO_MOVIE_HD_WIDTH,
+    270,
+    "#22d3ee",
+    t * 2.4,
+    "diagonal",
+    0.75,
+    reducedMotion,
+  );
+  drawArcadeSpeedlines(
+    ctx,
+    0,
+    0,
+    DEMO_MOVIE_HD_WIDTH,
+    270,
+    "#ec4899",
+    t * 1.9 + 0.4,
+    "horizontal",
+    0.45,
+    reducedMotion,
+  );
+
+  // Rising electric/fiery aura sparks around Pavel
+  if (!reducedMotion) {
+    for (let s = 0; s < 10; s++) {
+      const sx = 240 + ((s * 39 + Math.floor(t * 90)) % 160);
+      const sy = 266 - ((Math.floor(t * 140) + s * 27) % 150);
+      px(ctx, sx, sy, 3, 6, s % 2 === 0 ? "#22d3ee" : "#fde047");
+    }
   }
 
   if (armory.subScene === "pushups") {
@@ -393,16 +429,19 @@ function renderWorkoutMontageHD(
       ctx.restore();
     }
 
+    if (armory.pushupCount >= 45) {
+      drawStarburstImpact(ctx, 146, 114, 52, 34, 12, "#fde047", "#ef4444", SOR_INK);
+    }
     drawComicBurstHD(ctx, 146, 114, `${armory.pushupCount} / 50`, VZ95_PALETTE.goldHi, INK, 1.08);
-    const popY1 = Math.round(182 - ((t * 68) % 58));
-    const popY2 = Math.round(206 - (((t + 0.35) * 68) % 58));
+    const popY1 = Math.round(176 - ((t * 68) % 58));
+    const popY2 = Math.round(210 - (((t + 0.35) * 68) % 58));
     ctx.font = 'bold 22px "Pixelify Sans", monospace';
     ctx.fillStyle = INK;
-    ctx.fillText("+10 STR", 400, popY1 + 2);
-    ctx.fillText("+25 STAMINA", 436, popY2 + 2);
+    ctx.fillText("+10 STR", 404, popY1 + 2);
+    ctx.fillText("+25 STAMINA", 494, popY2 + 2);
     ctx.fillStyle = "#4ade80";
-    ctx.fillText("+10 STR", 398, popY1);
-    ctx.fillText("+25 STAMINA", 434, popY2);
+    ctx.fillText("+10 STR", 402, popY1);
+    ctx.fillText("+25 STAMINA", 492, popY2);
     return;
   }
 
@@ -612,14 +651,32 @@ function renderGearAndArsenalHD(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
+  reducedMotion = false,
 ) {
   const { armory } = state;
   const t = state.timeSec;
 
-  // 1. Pre-baked 640x360 Armored NATO/Czech Tactical Vault Backdrop
+  // 1. Pre-baked 640x360 Streets-of-Rage-2 Neon Armory Backdrop
   ctx.drawImage(bank.act2.armoryBackdrop, 0, 0);
 
   if (armory.subScene === "suit_rip") {
+    // Radial crimson/gold arcade speedlines & impact starburst on suit rip
+    drawArcadeSpeedlines(
+      ctx,
+      0,
+      0,
+      DEMO_MOVIE_HD_WIDTH,
+      DEMO_MOVIE_HD_HEIGHT,
+      "#ef4444",
+      t * 3.2,
+      "radial",
+      0.85,
+      reducedMotion,
+    );
+    if (!reducedMotion && armory.suitRipProgress > 0.05) {
+      drawStarburstImpact(ctx, 272, 180, 118, 78, 14, "#fde047", "#ef4444", SOR_INK);
+    }
+
     // Detailed 32-Bit Bristle Dartboard on Right Armor Wall (bullseye at 518, 150)
     ctx.drawImage(bank.act2.dartboard, 476, 108);
 
@@ -658,6 +715,13 @@ function renderGearAndArsenalHD(
   }
 
   if (armory.subScene === "robo_dress") {
+    // Glowing cyan vertical scanner sweep behind Pavel during gear-up
+    if (!reducedMotion) {
+      const scanY = 90 + Math.round((t * 180) % 210);
+      px(ctx, 210, scanY, 220, 3, "#22d3ee");
+      px(ctx, 230, scanY + 1, 180, 1, "#ffffff");
+    }
+
     const heroSprite =
       armory.warpaintProgress > 0.35 ? bank.act2.pavelVz95Warpaint : bank.act2.pavelVz95Base;
     const hx = Math.round(DEMO_MOVIE_HD_WIDTH / 2 - heroSprite.width / 2);
@@ -734,8 +798,20 @@ function renderGearAndArsenalHD(
     }
   }
 
-  // Radiant Golden God-Ray Aura behind Pavel on CZ BREN 2 Pickup!
+  // Radiant Golden God-Ray Aura + Arcade Speedlines behind Pavel on CZ BREN 2 Pickup!
   if (armory.brenAuraAlpha > 0.05) {
+    drawArcadeSpeedlines(
+      ctx,
+      104,
+      88,
+      432,
+      180,
+      "#fde047",
+      t * 3.0,
+      "radial",
+      armory.brenAuraAlpha * 0.8,
+      reducedMotion,
+    );
     ctx.save();
     ctx.globalAlpha = armory.brenAuraAlpha * (0.62 + 0.25 * Math.sin(t * 14));
     fillPixelEllipse(ctx, 320, 196, 104, 112, "#f59e0b");
@@ -801,12 +877,27 @@ function renderDramaticCloseupHD(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
+  reducedMotion = false,
 ) {
   const { armory } = state;
   const t = state.timeSec;
 
   // 1. Pre-baked 640x360 Ribbed Transport Cargo Bay Backdrop
   ctx.drawImage(bank.act2.cargoBayBackdrop, 0, 0);
+
+  // Horizontal Streets-of-Rage-2 boss-intro neon speedlines behind closeup
+  drawArcadeSpeedlines(
+    ctx,
+    0,
+    56,
+    DEMO_MOVIE_HD_WIDTH,
+    256,
+    armory.jumpLightGreen ? "#22d3ee" : "#ef4444",
+    t * 2.8,
+    "horizontal",
+    0.65,
+    reducedMotion,
+  );
 
   // 2. Opening Rear Hydraulic Cargo Ramp -> Ukrainian Blue & Gold Sky + Wind Streaks!
   if (armory.jumpRampProgress > 0.02) {
@@ -901,25 +992,19 @@ function renderTopArcadeHudHD(ctx: CanvasRenderingContext2D, state: DemoMovieSta
     return;
   }
 
-  // Left Beveled Armored Gauge: DIPLOMACIE: 0 %
+  // Left Beveled Streets-of-Rage-2 Arcade Gauge: DIPLOMACIE: 0 %
   const leftW = 286;
   const barH = 38;
-  px(ctx, 18, 24, leftW, barH, INK);
-  px(ctx, 20, 26, leftW - 4, barH - 4, "#334155");
-  px(ctx, 21, 27, leftW - 6, barH - 6, "#1c0b0e");
-  px(ctx, 22, 28, leftW - 8, 1, "#ef4444");
+  drawBeveledArcadePlate(ctx, 18, 24, leftW, barH, "#2b0d14", "#0c0508", "#ef4444", "#7f1d1d");
   px(ctx, 26, 46, leftW - 16, 8, "#450a0a");
-  ctx.fillStyle = "#f87171";
+  ctx.fillStyle = "#fca5a5";
   ctx.font = 'bold 15px "Pixelify Sans", monospace';
-  ctx.fillText(`${diplomacyLabel}: 0 %`, 28, 42);
+  ctx.fillText(`${diplomacyLabel}: 0 %`, 28, 42, leftW - 20);
 
-  // Right Beveled Armored Gauge: TAKTICKÝ REŽIM surging 0% -> 100%
+  // Right Beveled Streets-of-Rage-2 Arcade Gauge: TAKTICKÝ REŽIM surging 0% -> 100%
   const barX = 330;
   const barW = 292;
-  px(ctx, barX, 24, barW, barH, INK);
-  px(ctx, barX + 2, 26, barW - 4, barH - 4, "#334155");
-  px(ctx, barX + 3, 27, barW - 6, barH - 6, "#09191c");
-  px(ctx, barX + 4, 28, barW - 8, 1, "#00f5d4");
+  drawBeveledArcadePlate(ctx, barX, 24, barW, barH, "#0c2233", "#060e1a", "#22d3ee", "#0e7490");
   const trackW = barW - 18;
   px(ctx, barX + 9, 46, trackW, 9, "#164e63");
   const segs = 16;
@@ -956,19 +1041,34 @@ function drawFieryDialogueBoxHD(
   ctx.save();
   ctx.globalAlpha = bubble.alpha;
 
-  px(ctx, bx + 3, by + 3, bw, bh, "rgba(0,0,0,0.55)");
-  px(ctx, bx - 3, by - 3, bw + 6, bh + 6, INK);
-  px(ctx, bx - 1, by - 1, bw + 2, bh + 2, "#dc2626");
-  px(ctx, bx + 2, by + 2, bw - 4, bh - 4, "#140709");
-  px(ctx, bx + 4, by + 4, bw - 8, 3, "#f97316");
+  drawBeveledArcadePlate(
+    ctx,
+    bx,
+    by,
+    bw,
+    bh,
+    "#260812",
+    "#0c0408",
+    "#f97316",
+    "#991b1b",
+    "rgba(0,0,0,0.55)",
+  );
 
   // Armored fiery speaker tag
-  px(ctx, bx + 14, by - 18, 146, 20, INK);
-  px(ctx, bx + 16, by - 16, 142, 16, "#dc2626");
-  px(ctx, bx + 18, by - 15, 138, 2, "#fca5a5");
-  ctx.fillStyle = VZ95_PALETTE.goldHi;
+  drawBeveledArcadePlate(
+    ctx,
+    bx + 14,
+    by - 18,
+    152,
+    20,
+    "#dc2626",
+    "#7f1d1d",
+    "#fde047",
+    "#450a0a",
+  );
+  ctx.fillStyle = "#ffffff";
   ctx.font = 'bold 14px "Pixelify Sans", monospace';
-  ctx.fillText(bubble.speaker, bx + 24, by - 3);
+  ctx.fillText(bubble.speaker, bx + 24, by - 3, 132);
 
   const shown = bubble.text.slice(0, bubble.visibleChars);
   ctx.font = 'bold 19px "Pixelify Sans", monospace';
@@ -984,6 +1084,7 @@ export function renderDemoMovieAct2World(
   ctx: CanvasRenderingContext2D,
   bank: DemoMovieSpriteBank,
   state: DemoMovieState,
+  reducedMotion = false,
 ) {
   switch (state.armory.subScene) {
     case "aisle":
@@ -992,15 +1093,15 @@ export function renderDemoMovieAct2World(
     case "pushups":
     case "barbell":
     case "bike":
-      renderWorkoutMontageHD(ctx, bank, state);
+      renderWorkoutMontageHD(ctx, bank, state, reducedMotion);
       break;
     case "suit_rip":
     case "robo_dress":
     case "arsenal":
-      renderGearAndArsenalHD(ctx, bank, state);
+      renderGearAndArsenalHD(ctx, bank, state, reducedMotion);
       break;
     case "closeup":
-      renderDramaticCloseupHD(ctx, bank, state);
+      renderDramaticCloseupHD(ctx, bank, state, reducedMotion);
       break;
   }
 }

@@ -1,5 +1,5 @@
 import {
-  applySelectiveOutline,
+  applyChunkyOutline,
   bayerPick,
   fillBayerVGrad,
   fillPixelEllipse,
@@ -9,6 +9,8 @@ import {
   makeCanvas,
   mirrorCanvasX,
   px,
+  SOR_INK,
+  SOR_WARM_INK,
   WARM_INK,
 } from "./demoMoviePixelArt";
 
@@ -92,7 +94,7 @@ function buildClenchedFist(): HTMLCanvasElement {
     px(ctx, 18, fy + 4, 11, 1, "#a35c3c");
     px(ctx, 27, fy + 1, 3, 3, "#e8ab88");
   }
-  applySelectiveOutline(c, ctx, WARM_INK);
+  applyChunkyOutline(c, ctx, SOR_WARM_INK, 2);
   return c;
 }
 
@@ -221,14 +223,13 @@ function buildArtMartina(): HTMLCanvasElement {
   px(ctx, 12, 82, 68, 82, "#1e1b2e");
   px(ctx, 12, 82, 68, 4, "#475569");
 
-  // MARTINA (31) 32-Bit Portrait slouched on couch
-  // Warm chestnut bob hair back volume
-  fillPixelEllipse(ctx, 138, 64, 30, 32, "#451a03");
-  fillPixelEllipse(ctx, 137, 62, 26, 28, "#78350f");
+  // MARTINA (31) Tabloid-Arcade Big-Head Caricature slouched on couch
+  fillPixelEllipse(ctx, 138, 60, 36, 38, "#451a03");
+  fillPixelEllipse(ctx, 137, 58, 32, 34, "#78350f");
 
-  // Chunky berry-rose knit sweater torso & slouching shoulders (y: 92..162)
-  for (let y = 92; y <= 162; y++) {
-    const half = Math.min(36, 22 + Math.floor((y - 92) * 0.45));
+  // Chunky berry-rose knit sweater torso & slouching shoulders (y: 96..162)
+  for (let y = 96; y <= 162; y++) {
+    const half = Math.min(36, 22 + Math.floor((y - 96) * 0.45));
     const cx = 138;
     for (let x = cx - half; x <= cx + half; x++) {
       const knit = ((x + y) & 3) === 0;
@@ -241,15 +242,14 @@ function buildArtMartina(): HTMLCanvasElement {
       ctx.fillRect(x, y, 1, 1);
     }
   }
-  // Cozy turtleneck collar
-  px(ctx, 124, 86, 28, 10, "#9d174d");
-  px(ctx, 126, 87, 24, 6, "#db2777");
+  px(ctx, 124, 90, 28, 10, "#9d174d");
+  px(ctx, 126, 91, 24, 6, "#db2777");
 
-  // Sculpted Face (x: 116..158, y: 40..88)
-  for (let y = 40; y <= 88; y++) {
-    const chin = y > 70 ? Math.round(((y - 70) / 18) * 10) : 0;
-    for (let x = 116 + chin; x <= 158 - chin; x++) {
-      const rel = (x - 116) / 42;
+  // ~45% Enlarged Caricature Face (x: 110..164, y: 32..92)
+  for (let y = 32; y <= 92; y++) {
+    const chin = y > 70 ? Math.round(((y - 70) / 22) * 14) : 0;
+    for (let x = 110 + chin; x <= 164 - chin; x++) {
+      const rel = (x - 110) / 54;
       let col: string;
       if (rel < 0.35 && y < 68) col = bayerPick(x, y, rel / 0.35, "#fce2cf", "#f3be9f");
       else if (rel < 0.78) col = bayerPick(x, y, (rel - 0.35) / 0.43, "#f3be9f", "#dfa07f");
@@ -259,30 +259,29 @@ function buildArtMartina(): HTMLCanvasElement {
     }
   }
   // Layered brown bob crown & side bangs
-  for (let y = 26; y <= 54; y++) {
-    const half = y < 38 ? 20 + (y - 26) : 31;
-    for (let x = 138 - half; x <= 138 + half; x++) {
-      if (y > 46 && x > 120 && x < 154) continue;
+  for (let y = 18; y <= 50; y++) {
+    const half = y < 32 ? 25 + (y - 18) : 37;
+    for (let x = 137 - half; x <= 137 + half; x++) {
+      if (y > 41 && x > 116 && x < 158) continue;
       const strand = (x * 2 + y) % 5 === 0;
-      ctx.fillStyle = y < 35 ? (strand ? "#b45309" : "#92400e") : strand ? "#78350f" : "#5c2610";
+      ctx.fillStyle = y < 29 ? (strand ? "#b45309" : "#92400e") : strand ? "#78350f" : "#5c2610";
       ctx.fillRect(x, y, 1, 1);
     }
   }
-  px(ctx, 110, 48, 8, 34, "#78350f");
-  px(ctx, 158, 48, 9, 36, "#5c2610");
+  px(ctx, 103, 44, 9, 40, "#78350f");
+  px(ctx, 163, 44, 10, 42, "#5c2610");
 
-  // Half-lidded deeply bored eyes & flat unimpressed mouth
-  px(ctx, 122, 57, 11, 2, "#451a03");
-  px(ctx, 141, 57, 11, 2, "#451a03");
-  px(ctx, 123, 59, 10, 5, "#ffffff");
-  px(ctx, 123, 59, 10, 2, "#dfa07f"); // droopy half-closed eyelid
-  px(ctx, 125, 61, 4, 3, "#1e293b");
-  px(ctx, 142, 59, 10, 5, "#ffffff");
-  px(ctx, 142, 59, 10, 2, "#dfa07f");
-  px(ctx, 144, 61, 4, 3, "#1e293b");
-  // Subtle blush, nose & bored mouth
-  px(ctx, 136, 63, 3, 7, "#dfa07f");
-  px(ctx, 130, 76, 12, 2, "#9f1239");
+  // Oversized half-lidded deeply bored eyes & flat unimpressed mouth
+  px(ctx, 117, 52, 14, 3, SOR_INK);
+  px(ctx, 142, 52, 14, 3, SOR_INK);
+  px(ctx, 118, 55, 13, 8, "#ffffff");
+  px(ctx, 118, 55, 13, 3, "#dfa07f");
+  px(ctx, 121, 58, 6, 5, "#1e293b");
+  px(ctx, 143, 55, 13, 8, "#ffffff");
+  px(ctx, 143, 55, 13, 3, "#dfa07f");
+  px(ctx, 146, 58, 6, 5, "#1e293b");
+  px(ctx, 135, 62, 4, 9, "#dfa07f");
+  px(ctx, 127, 77, 16, 3, "#9f1239");
 
   // Right arm & hand propping her chin on elbow
   fillPixelQuad(ctx, 162, 132, 156, 98, 12, "#be185d");
@@ -400,22 +399,22 @@ function buildArtTomas(): HTMLCanvasElement {
   px(ctx, 168, 68, 8, 8, "#cbd5e1"); // cold metal nozzle with zero flame
   px(ctx, 170, 64, 4, 4, "#94a3b8"); // tiny gray unlit puff
 
-  // Flushed Angry Face of Tomáš (48) (x: 96..136, y: 18..58)
-  px(ctx, 108, 54, 16, 8, "#b87451");
-  fillPixelEllipse(ctx, 116, 38, 20, 20, "#e89878");
-  fillPixelEllipse(ctx, 115, 36, 16, 16, "#f5b092");
+  // Flushed Angry Big-Head Caricature Face of Tomáš (48)
+  px(ctx, 106, 56, 20, 10, "#b87451");
+  fillPixelEllipse(ctx, 116, 36, 28, 27, "#e89878");
+  fillPixelEllipse(ctx, 115, 34, 24, 22, "#f5b092");
   // Short cropped brown hair & bristled angry beard stubble
-  fillPixelEllipse(ctx, 116, 21, 19, 8, "#5c2610");
-  px(ctx, 98, 20, 36, 6, "#78350f");
+  fillPixelEllipse(ctx, 116, 14, 26, 10, "#5c2610");
+  px(ctx, 91, 13, 50, 8, "#78350f");
   // Furrowed furious eyebrows
-  fillPixelQuad(ctx, 100, 30, 113, 35, 3, "#451a03");
-  fillPixelQuad(ctx, 132, 30, 119, 35, 3, "#451a03");
+  fillPixelQuad(ctx, 94, 25, 112, 33, 4, SOR_INK);
+  fillPixelQuad(ctx, 138, 25, 120, 33, 4, SOR_INK);
   // Open shouting furious mouth
-  px(ctx, 106, 46, 20, 9, "#450a0a");
-  px(ctx, 108, 47, 16, 2, "#ffffff"); // clenched top teeth
-  px(ctx, 110, 52, 12, 2, "#f87171");
+  px(ctx, 101, 46, 30, 13, "#450a0a");
+  px(ctx, 104, 47, 24, 3, "#ffffff");
+  px(ctx, 107, 55, 18, 3, "#f87171");
 
-  applySelectiveOutline(c, ctx, WARM_INK);
+  applyChunkyOutline(c, ctx, SOR_WARM_INK, 2);
   return c;
 }
 
@@ -487,7 +486,7 @@ function buildBorschtInvader(): HTMLCanvasElement {
   // Little Space Invader saucer feet
   px(ctx, 9, 21, 4, 3, "#f8fafc");
   px(ctx, 25, 21, 4, 3, "#f8fafc");
-  applySelectiveOutline(c, ctx, INK);
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -500,7 +499,7 @@ function buildVarenykInvader(): HTMLCanvasElement {
   for (let cx = 6; cx <= 26; cx += 4) {
     px(ctx, cx, 4, 2, 3, "#eab308");
   }
-  applySelectiveOutline(c, ctx, INK);
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -523,13 +522,13 @@ function buildArtKultura(): HTMLCanvasElement {
     [6, "Žilina"],
     [142, "Košice"],
   ] as const) {
-    // Slumped monochrome guitarist torso & head
-    px(ctx, gx + 10, 62, 36, 72, "#334155");
-    px(ctx, gx + 14, 64, 28, 66, "#475569");
-    fillPixelEllipse(ctx, gx + 28, 48, 12, 13, "#64748b");
-    px(ctx, gx + 22, 48, 4, 2, "#1e293b");
-    px(ctx, gx + 31, 48, 4, 2, "#1e293b");
-    px(ctx, gx + 24, 55, 8, 2, "#1e293b"); // sad frown
+    // Slumped monochrome guitarist torso & ~40% bigger caricature head
+    px(ctx, gx + 10, 72, 36, 62, "#334155");
+    px(ctx, gx + 14, 74, 28, 56, "#475569");
+    fillPixelEllipse(ctx, gx + 28, 50, 17, 18, "#64748b");
+    px(ctx, gx + 20, 48, 5, 3, SOR_INK);
+    px(ctx, gx + 31, 48, 5, 3, SOR_INK);
+    px(ctx, gx + 22, 58, 12, 3, SOR_INK);
     // Gray acoustic guitar body & neck
     fillPixelEllipse(ctx, gx + 28, 108, 14, 16, "#1e293b");
     fillPixelEllipse(ctx, gx + 28, 108, 12, 14, "#64748b");
@@ -560,35 +559,35 @@ function buildArtKultura(): HTMLCanvasElement {
       ctx.fillRect(x, y, 1, 1);
     }
   }
-  // Slender neck & dazzling face
-  px(ctx, 94, 92, 16, 14, "#e8ab88");
-  for (let y = 46; y <= 94; y++) {
-    const chin = y > 76 ? Math.round(((y - 76) / 18) * 10) : 0;
-    for (let x = 80 + chin; x <= 124 - chin; x++) {
-      const rel = (x - 80) / 44;
+  // Slender neck & ~40% enlarged dazzling caricature face
+  px(ctx, 94, 96, 16, 12, "#e8ab88");
+  for (let y = 34; y <= 98; y++) {
+    const chin = y > 76 ? Math.round(((y - 76) / 22) * 14) : 0;
+    for (let x = 72 + chin; x <= 132 - chin; x++) {
+      const rel = (x - 72) / 60;
       ctx.fillStyle = rel < 0.45 ? "#fce2cf" : rel < 0.8 ? "#f3be9f" : "#dfa07f";
       ctx.fillRect(x, y, 1, 1);
     }
   }
   // Flawless blonde sweep bangs
-  fillPixelEllipse(ctx, 102, 42, 26, 11, "#fef08a");
-  px(ctx, 84, 38, 36, 5, "#ffffff");
+  fillPixelEllipse(ctx, 102, 32, 34, 13, "#fef08a");
+  px(ctx, 78, 28, 48, 6, "#ffffff");
   // Rosy stage blush
-  fillPixelEllipse(ctx, 86, 74, 4, 2, "#fb7185");
-  fillPixelEllipse(ctx, 118, 74, 4, 2, "#fb7185");
+  fillPixelEllipse(ctx, 81, 70, 5, 3, "#fb7185");
+  fillPixelEllipse(ctx, 123, 70, 5, 3, "#fb7185");
 
   // Confident Wink (left eye) + Sparkling Blue Popstar Eye (right eye)
-  px(ctx, 85, 64, 11, 3, INK);
-  px(ctx, 83, 62, 4, 2, INK); // cheeky eyelash
-  px(ctx, 108, 60, 11, 8, "#ffffff");
-  px(ctx, 110, 61, 6, 6, "#2563eb");
-  px(ctx, 111, 62, 3, 3, "#090d16");
-  px(ctx, 111, 61, 2, 2, "#ffffff");
+  px(ctx, 79, 58, 14, 4, SOR_INK);
+  px(ctx, 77, 55, 5, 3, SOR_INK);
+  px(ctx, 109, 53, 14, 10, "#ffffff");
+  px(ctx, 112, 54, 8, 8, "#2563eb");
+  px(ctx, 114, 56, 4, 4, "#0c0a18");
+  px(ctx, 113, 55, 2, 2, "#ffffff");
 
   // Dazzling Wide Pearly-White Smile with Glossy Rose Lips
-  fillPixelEllipse(ctx, 102, 81, 13, 6, "#be123c");
-  px(ctx, 92, 78, 20, 5, "#ffffff");
-  px(ctx, 94, 83, 16, 2, "#fda4af");
+  fillPixelEllipse(ctx, 102, 81, 16, 7, "#be123c");
+  px(ctx, 89, 77, 26, 6, "#ffffff");
+  px(ctx, 92, 83, 20, 3, "#fda4af");
 
   // Sparkling Chrome & Gold Stage Microphone held in right hand (*BLING-BLING!*)
   fillPixelQuad(ctx, 126, 136, 124, 108, 10, "#f3be9f");

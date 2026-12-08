@@ -3,6 +3,7 @@ import {
   DEMO_MOVIE_HD_WIDTH,
   DEMO_MOVIE_HEIGHT,
   DEMO_MOVIE_WIDTH,
+  HLAS_LIDU_START_SEC,
   type DemoMovieState,
   type DemoPanelId,
 } from "../demoMovie";
@@ -10,6 +11,11 @@ import { getLocale, pick } from "../i18n";
 import { DEMO_EXTRA_COPY } from "../i18n/demo";
 import { renderDemoMovieAct2Overlay, renderDemoMovieAct2World } from "./demoMovieAct2Renderer";
 import { createDemoMovieAct2Sprites, type DemoMovieAct2Sprites } from "./demoMovieAct2Sprites";
+import {
+  createDemoMovieIntroPlates,
+  isPlateReady,
+  type DemoMovieIntroPlates,
+} from "./demoMovieIntroPlates";
 import {
   CABIN_PORTHOLES,
   COCKPIT_RADAR_CENTER,
@@ -22,7 +28,17 @@ import {
   createDemoMovieNewspaperSprites,
   type DemoMovieNewspaperSprites,
 } from "./demoMovieNewspaperSprites";
-import { fillPixelEllipse, INK, makeCanvas, px as pxRect } from "./demoMoviePixelArt";
+import {
+  drawArcadeSpeedlines,
+  drawBeveledArcadePlate,
+  drawCrtScanlines,
+  drawStarburstImpact,
+  fillPixelEllipse,
+  INK,
+  makeCanvas,
+  px as pxRect,
+  SOR_INK,
+} from "./demoMoviePixelArt";
 
 const HD_SCALE_X = DEMO_MOVIE_HD_WIDTH / DEMO_MOVIE_WIDTH;
 const HD_SCALE_Y = DEMO_MOVIE_HD_HEIGHT / DEMO_MOVIE_HEIGHT;
@@ -95,6 +111,7 @@ export interface DemoMovieSpriteBank {
   intro: DemoMovieIntroSprites;
   newspaper: DemoMovieNewspaperSprites;
   act2: DemoMovieAct2Sprites;
+  plates: DemoMovieIntroPlates;
 }
 
 export function createDemoMovieSpriteBank(): DemoMovieSpriteBank {
@@ -102,7 +119,35 @@ export function createDemoMovieSpriteBank(): DemoMovieSpriteBank {
     intro: createDemoMovieIntroSprites(),
     newspaper: createDemoMovieNewspaperSprites(),
     act2: createDemoMovieAct2Sprites(),
+    plates: createDemoMovieIntroPlates(),
   };
+}
+
+function drawImageCover(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+) {
+  const sw = img.naturalWidth;
+  const sh = img.naturalHeight;
+  if (sw <= 0 || sh <= 0) return;
+  const srcRatio = sw / sh;
+  const dstRatio = dw / dh;
+  let sx = 0;
+  let sy = 0;
+  let cropW = sw;
+  let cropH = sh;
+  if (srcRatio > dstRatio) {
+    cropW = sh * dstRatio;
+    sx = (sw - cropW) * 0.5;
+  } else if (srcRatio < dstRatio) {
+    cropH = sw / dstRatio;
+    sy = (sh - cropH) * 0.5;
+  }
+  ctx.drawImage(img, sx, sy, cropW, cropH, dx, dy, dw, dh);
 }
 
 function wrapPixelLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -154,6 +199,31 @@ function renderPresidentialCabinHD(
   const { intro } = bank;
   const loc = getLocale();
   const t = state.timeSec;
+
+  // Bespoke 16-bit Arcade Art Plate for the first 10 seconds (0.0s -> 10.5s)
+  if (t < HLAS_LIDU_START_SEC && isPlateReady(bank.plates.cabin)) {
+    const bobY = reducedMotion ? 0 : Math.round(cabin.breathPx * 0.6);
+    drawImageCover(
+      ctx,
+      bank.plates.cabin,
+      -4,
+      -4 + bobY,
+      DEMO_MOVIE_HD_WIDTH + 8,
+      DEMO_MOVIE_HD_HEIGHT + 8,
+    );
+    if (!reducedMotion) {
+      const pulse = 0.05 + 0.04 * Math.sin(t * 2.4);
+      ctx.fillStyle = `rgba(253, 224, 71, ${pulse.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(250, 0);
+      ctx.lineTo(390, DEMO_MOVIE_HD_HEIGHT);
+      ctx.lineTo(70, DEMO_MOVIE_HD_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+    }
+    return;
+  }
 
   // 1. Live Golden-Hour Sky & 3-Plane Volumetric Parallax Clouds behind the 3 Oval Portholes
   for (let i = 0; i < CABIN_PORTHOLES.length; i++) {
@@ -358,7 +428,7 @@ function renderPresidentialCabinHD(
   if (stand <= 0.04) {
     ctx.drawImage(pavelSprite, pxPos, pyPos);
 
-    const { leftEyeX, rightEyeX, eyeY, leftEyeW, rightEyeW } = PAVEL_FULL_ANCHORS;
+    const { leftEyeX, rightEyeX, eyeY, leftEyeW, rightEyeW, eyeH } = PAVEL_FULL_ANCHORS;
 
     // Live Saccadic Eye-Scan Pupil Tracking while Pavel calmly reads the front page (0.0s -> 2.8s)
     if (
@@ -368,28 +438,28 @@ function renderPresidentialCabinHD(
       cabin.sunglassesDrop < 0.8
     ) {
       const scanDx = reducedMotion ? 0 : Math.round(cabin.pavelEyeScanX * 2);
-      pxRect(ctx, pxPos + leftEyeX, pyPos + eyeY, leftEyeW, 5, "#ffffff");
-      pxRect(ctx, pxPos + leftEyeX + 2 + scanDx, pyPos + eyeY, 5, 5, "#1e3a5f");
-      pxRect(ctx, pxPos + leftEyeX + 3 + scanDx, pyPos + eyeY + 1, 3, 3, "#090d16");
-      pxRect(ctx, pxPos + leftEyeX + 3 + scanDx, pyPos + eyeY, 1, 1, "#ffffff");
+      pxRect(ctx, pxPos + leftEyeX, pyPos + eyeY, leftEyeW, eyeH, "#ffffff");
+      pxRect(ctx, pxPos + leftEyeX + 3 + scanDx, pyPos + eyeY, 6, eyeH, "#1e3a8a");
+      pxRect(ctx, pxPos + leftEyeX + 4 + scanDx, pyPos + eyeY + 1, 4, eyeH - 2, "#0c0a18");
+      pxRect(ctx, pxPos + leftEyeX + 4 + scanDx, pyPos + eyeY + 1, 2, 2, "#ffffff");
 
-      pxRect(ctx, pxPos + rightEyeX, pyPos + eyeY, rightEyeW, 5, "#ffffff");
-      pxRect(ctx, pxPos + rightEyeX + 2 + scanDx, pyPos + eyeY, 4, 5, "#1e3a5f");
-      pxRect(ctx, pxPos + rightEyeX + 3 + scanDx, pyPos + eyeY + 1, 2, 3, "#090d16");
-      pxRect(ctx, pxPos + rightEyeX + 3 + scanDx, pyPos + eyeY, 1, 1, "#ffffff");
+      pxRect(ctx, pxPos + rightEyeX, pyPos + eyeY, rightEyeW, eyeH, "#ffffff");
+      pxRect(ctx, pxPos + rightEyeX + 3 + scanDx, pyPos + eyeY, 5, eyeH, "#1e3a8a");
+      pxRect(ctx, pxPos + rightEyeX + 4 + scanDx, pyPos + eyeY + 1, 3, eyeH - 2, "#0c0a18");
+      pxRect(ctx, pxPos + rightEyeX + 4 + scanDx, pyPos + eyeY + 1, 2, 2, "#ffffff");
     }
 
     // Subtle skeptical brow furrow right as Pavel spots the headline (2.35s -> 2.80s)
     if (!pavelTurn && cabin.pavelBrowFurrow > 0.1 && cabin.sunglassesDrop < 0.8) {
-      const drop = Math.max(1, Math.round(cabin.pavelBrowFurrow * 2));
-      pxRect(ctx, pxPos + leftEyeX + 4, pyPos + eyeY - 4 + drop, 7, 2, "#cbd5e1");
-      pxRect(ctx, pxPos + rightEyeX - 1, pyPos + eyeY - 4 + drop, 6, 2, "#cbd5e1");
-      pxRect(ctx, pxPos + leftEyeX + 11, pyPos + eyeY - 4 + drop, 2, 3, "#a35c3c");
+      const drop = Math.max(1, Math.round(cabin.pavelBrowFurrow * 3));
+      pxRect(ctx, pxPos + leftEyeX + 4, pyPos + eyeY - 6 + drop, 10, 3, "#cbd5e1");
+      pxRect(ctx, pxPos + rightEyeX - 1, pyPos + eyeY - 6 + drop, 9, 3, "#cbd5e1");
+      pxRect(ctx, pxPos + leftEyeX + 14, pyPos + eyeY - 6 + drop, 3, 4, "#a35c3c");
     }
 
     // Natural Periodic Eyelid Blink
     if (!pavelTurn && cabin.pavelBlink > 0.25 && cabin.sunglassesDrop < 0.8) {
-      const lidH = Math.min(5, Math.max(2, Math.round(cabin.pavelBlink * 5)));
+      const lidH = Math.min(eyeH, Math.max(2, Math.round(cabin.pavelBlink * eyeH)));
       pxRect(ctx, pxPos + leftEyeX, pyPos + eyeY - 1, leftEyeW, lidH, "#e8ab88");
       pxRect(ctx, pxPos + leftEyeX, pyPos + eyeY - 1 + lidH - 1, leftEyeW, 1, "#4a2515");
       pxRect(ctx, pxPos + rightEyeX, pyPos + eyeY - 1, rightEyeW, lidH, "#cf8762");
@@ -399,28 +469,28 @@ function renderPresidentialCabinHD(
     // Live talking mouth flap under Pavel's thick silver mustache
     if (cabin.activeSpeaker === "pavel" && cabin.mouthOpen) {
       const mx = pxPos + PAVEL_FULL_ANCHORS.mouthX + (pavelTurn ? 4 : 0);
-      pxRect(ctx, mx, pyPos + PAVEL_FULL_ANCHORS.mouthY, 12, 4, "#3f1d14");
-      pxRect(ctx, mx + 2, pyPos + PAVEL_FULL_ANCHORS.mouthY + 1, 7, 2, "#f8fafc");
+      pxRect(ctx, mx, pyPos + PAVEL_FULL_ANCHORS.mouthY, 16, 5, "#3f1d14");
+      pxRect(ctx, mx + 2, pyPos + PAVEL_FULL_ANCHORS.mouthY + 1, 10, 2, "#f8fafc");
     }
 
     // Sweat drop running down Pavel's temple (Beat 2+)
     if (cabin.sweatDropProgress > 0 && cabin.sweatDropProgress < 1) {
-      const sy = pyPos + PAVEL_FULL_ANCHORS.sweatY + Math.round(cabin.sweatDropProgress * 22);
-      pxRect(ctx, pxPos + PAVEL_FULL_ANCHORS.sweatX, sy, 5, 8, INK);
-      pxRect(ctx, pxPos + PAVEL_FULL_ANCHORS.sweatX + 1, sy + 1, 3, 6, "#38bdf8");
-      pxRect(ctx, pxPos + PAVEL_FULL_ANCHORS.sweatX + 1, sy + 2, 1, 2, "#e0f2fe");
+      const sy = pyPos + PAVEL_FULL_ANCHORS.sweatY + Math.round(cabin.sweatDropProgress * 28);
+      pxRect(ctx, pxPos + PAVEL_FULL_ANCHORS.sweatX, sy, 7, 11, SOR_INK);
+      pxRect(ctx, pxPos + PAVEL_FULL_ANCHORS.sweatX + 1, sy + 1, 5, 9, "#38bdf8");
+      pxRect(ctx, pxPos + PAVEL_FULL_ANCHORS.sweatX + 2, sy + 2, 2, 3, "#ffffff");
     }
 
     // Narrowed eyes (Beat 3+)
     if (cabin.eyesNarrowed && !pavelTurn) {
-      pxRect(ctx, pxPos + leftEyeX - 1, pyPos + eyeY - 1, leftEyeW + 2, 3, "#cf8762");
-      pxRect(ctx, pxPos + rightEyeX - 1, pyPos + eyeY - 1, rightEyeW + 2, 3, "#cf8762");
+      pxRect(ctx, pxPos + leftEyeX - 1, pyPos + eyeY - 1, leftEyeW + 2, 4, "#cf8762");
+      pxRect(ctx, pxPos + rightEyeX - 1, pyPos + eyeY - 1, rightEyeW + 2, 4, "#cf8762");
     }
 
     // Right eye twitch (Beat 4+)
     if (cabin.rightEyeTwitch > 0.5 && !pavelTurn) {
-      pxRect(ctx, pxPos + leftEyeX - 1, pyPos + eyeY - 2, leftEyeW + 2, 4, "#a35c3c");
-      pxRect(ctx, pxPos + leftEyeX + 1, pyPos + eyeY + 2, leftEyeW - 2, 2, "#1e293b");
+      pxRect(ctx, pxPos + leftEyeX - 1, pyPos + eyeY - 2, leftEyeW + 2, 5, "#a35c3c");
+      pxRect(ctx, pxPos + leftEyeX + 2, pyPos + eyeY + 3, leftEyeW - 4, 2, "#1e293b");
     }
 
     // Pulsing pixel vein on Pavel's forehead (Beat 3B+)
@@ -428,22 +498,22 @@ function renderPresidentialCabinHD(
       const vScale = cabin.foreheadVeinPulse > 0.55 ? 2 : 1;
       const vx = pxPos + PAVEL_FULL_ANCHORS.veinX;
       const vy = pyPos + PAVEL_FULL_ANCHORS.veinY;
-      pxRect(ctx, vx - 1, vy - 1, 10, 10, INK);
-      pxRect(ctx, vx, vy + 2, 8, 2 * vScale, "#ef4444");
-      pxRect(ctx, vx + 3, vy, 2 * vScale, 8, "#dc2626");
+      pxRect(ctx, vx - 1, vy - 1, 12, 12, SOR_INK);
+      pxRect(ctx, vx, vy + 3, 10, 2 * vScale, "#f43f5e");
+      pxRect(ctx, vx + 4, vy, 2 * vScale, 10, "#e11d48");
     }
 
-    // White pixel sparkle on Pavel's silver mustache (*CINK!*)
+    // Arcade starburst sparkle on Pavel's silver mustache (*CINK!*)
     if (cabin.mustacheGlint > 0.05) {
       const gx = pxPos + PAVEL_FULL_ANCHORS.mustacheX + (pavelTurn ? 4 : 0);
       const gy = pyPos + PAVEL_FULL_ANCHORS.mustacheY;
-      const rLen = Math.round(cabin.mustacheGlint * 18);
+      const rLen = Math.round(cabin.mustacheGlint * 22);
+      drawStarburstImpact(ctx, gx, gy, 10 + rLen * 0.4, 4, 8, "#ffffff", "#fde047", SOR_INK);
       pxRect(ctx, gx - rLen, gy, rLen * 2, 2, "#ffffff");
       pxRect(ctx, gx, gy - rLen, 2, rLen * 2, "#ffffff");
-      pxRect(ctx, gx - 4, gy - 4, 8, 8, "#fef08a");
-      ctx.fillStyle = "#ffd60a";
+      ctx.fillStyle = "#fde047";
       ctx.font = 'bold 18px "Pixelify Sans", monospace';
-      ctx.fillText(pick(DEMO_EXTRA_COPY.mustacheGlintPop, loc), gx + 14, gy - 8);
+      ctx.fillText(pick(DEMO_EXTRA_COPY.mustacheGlintPop, loc), gx + 14, gy - 10);
     }
 
     // Giant red exclamation mark ("!") above Petr's head
@@ -452,26 +522,26 @@ function renderPresidentialCabinHD(
       ctx.globalAlpha = cabin.spyExclamationAlpha;
       const ax = pxPos + PAVEL_FULL_ANCHORS.exclaimX;
       const ay = pyPos + PAVEL_FULL_ANCHORS.exclaimY;
-      pxRect(ctx, ax, ay, 34, 44, INK);
-      pxRect(ctx, ax + 2, ay + 2, 30, 40, "#dc2626");
-      pxRect(ctx, ax + 12, ay + 7, 10, 18, "#ffffff");
-      pxRect(ctx, ax + 12, ay + 29, 10, 7, "#ffffff");
+      pxRect(ctx, ax, ay, 36, 46, SOR_INK);
+      pxRect(ctx, ax + 2, ay + 2, 32, 42, "#ef4444");
+      pxRect(ctx, ax + 13, ay + 7, 10, 19, "#ffffff");
+      pxRect(ctx, ax + 13, ay + 30, 10, 7, "#ffffff");
       ctx.restore();
     }
 
-    // Black Deal-With-It pixel sunglasses drop onto Pavel's eyes
+    // Black Deal-With-It pixel sunglasses drop onto Pavel's enlarged eyes
     if (cabin.sunglassesDrop > 0.01) {
       const targetY = pyPos + PAVEL_FULL_ANCHORS.shadesY;
       const curY = Math.round(-36 + (targetY + 36) * cabin.sunglassesDrop);
       const gx = pxPos + PAVEL_FULL_ANCHORS.shadesX + (pavelTurn ? 4 : 0);
-      pxRect(ctx, gx - 2, curY, 44, 4, INK);
-      pxRect(ctx, gx, curY + 4, 18, 10, "#090d16");
-      pxRect(ctx, gx + 23, curY + 4, 17, 10, "#090d16");
-      pxRect(ctx, gx + 18, curY + 4, 5, 4, "#111827");
-      pxRect(ctx, gx + 3, curY + 6, 4, 2, "#ffffff");
-      pxRect(ctx, gx + 6, curY + 8, 4, 2, "#ffffff");
-      pxRect(ctx, gx + 26, curY + 6, 4, 2, "#ffffff");
-      pxRect(ctx, gx + 29, curY + 8, 4, 2, "#ffffff");
+      pxRect(ctx, gx - 2, curY, 54, 5, SOR_INK);
+      pxRect(ctx, gx, curY + 5, 22, 12, "#0c0a18");
+      pxRect(ctx, gx + 28, curY + 5, 21, 12, "#0c0a18");
+      pxRect(ctx, gx + 22, curY + 5, 6, 5, "#1e1b4b");
+      pxRect(ctx, gx + 4, curY + 7, 5, 3, "#ffffff");
+      pxRect(ctx, gx + 8, curY + 10, 5, 2, "#38bdf8");
+      pxRect(ctx, gx + 32, curY + 7, 5, 3, "#ffffff");
+      pxRect(ctx, gx + 36, curY + 10, 5, 2, "#38bdf8");
     }
 
     // Foreground left club armchair near-side rolled armrest (Pavel's hip sits inside behind it!)
@@ -600,26 +670,39 @@ function renderPavelReactionCamHD(
   ctx.save();
   ctx.globalAlpha = cabin.reactionCamProgress;
 
-  // Armored beveled gunmetal monitor bezel with corner rivets
-  pxRect(ctx, rx + 3, ry + 3, rw, rh, "rgba(0,0,0,0.52)");
-  pxRect(ctx, rx - 2, ry - 2, rw + 4, rh + 4, INK);
-  pxRect(ctx, rx, ry, rw, rh, "#334155");
-  pxRect(ctx, rx + 1, ry + 1, rw - 2, 2, "#64748b");
-  pxRect(ctx, rx + 2, ry + 3, rw - 4, rh - 5, "#0f172a");
+  // Neon-rimmed Streets-of-Rage-2 arcade portrait monitor bezel
+  const rimCol =
+    cabin.pavelMood === "overload"
+      ? "#ef4444"
+      : cabin.pavelMood === "twitch" || cabin.pavelMood === "vein"
+        ? "#f59e0b"
+        : "#22d3ee";
+  drawBeveledArcadePlate(
+    ctx,
+    rx,
+    ry,
+    rw,
+    rh,
+    "#1e1b4b",
+    "#090814",
+    rimCol,
+    "#312e81",
+    "rgba(0,0,0,0.55)",
+  );
 
   const screenBg =
     cabin.pavelMood === "overload"
       ? "#7f1d1d"
       : cabin.pavelMood === "twitch"
         ? "#451a03"
-        : "#1e293b";
+        : "#1e1b4b";
   pxRect(ctx, rx + 4, ry + 24, rw - 8, rh - 28, screenBg);
 
-  // Crop 32-bit Pavel's head & collar from `intro.pavelFront`
-  const srcX = 26;
-  const srcY = 6;
-  const srcW = 74;
-  const srcH = 74;
+  // Crop enlarged ~50% bigger Pavel head & collar from `intro.pavelFront`
+  const srcX = 18;
+  const srcY = 1;
+  const srcW = 92;
+  const srcH = 92;
   const dstX = rx + 6;
   const dstY = ry + 26;
   const dstW = rw - 12;
@@ -633,64 +716,85 @@ function renderPavelReactionCamHD(
   ctx.rect(rx + 4, ry + 24, rw - 8, rh - 28);
   ctx.clip();
 
-  ctx.drawImage(bank.intro.pavelFront, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+  if (state.timeSec < HLAS_LIDU_START_SEC && isPlateReady(bank.plates.pavelCam)) {
+    const jitterX = cabin.pavelMood !== "calm" ? Math.round(Math.sin(state.timeSec * 38) * 1.5) : 0;
+    drawImageCover(ctx, bank.plates.pavelCam, dstX + jitterX, dstY, dstW, dstH);
 
-  // Subtle CRT scanlines across reaction feed
-  ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
-  for (let sy = ry + 25; sy < ry + rh - 4; sy += 3) {
-    ctx.fillRect(rx + 4, sy, rw - 8, 1);
-  }
-
-  // Anchor-mapped live reactions (sweat drop, narrowed eyes, right eye twitch, pulsing vein, overload steam)
-  if (cabin.sweatDropProgress > 0 && cabin.sweatDropProgress < 1) {
-    const sy = toY(PAVEL_FULL_ANCHORS.sweatY) + Math.round(cabin.sweatDropProgress * 30);
-    const sx = toX(PAVEL_FULL_ANCHORS.sweatX);
-    pxRect(ctx, sx, sy, 7, 11, INK);
-    pxRect(ctx, sx + 1, sy + 1, 5, 9, "#38bdf8");
-    pxRect(ctx, sx + 2, sy + 2, 2, 3, "#e0f2fe");
-  }
-  if (cabin.eyesNarrowed) {
-    const ey = toY(PAVEL_FULL_ANCHORS.eyeY) - 2;
-    pxRect(
-      ctx,
-      toX(PAVEL_FULL_ANCHORS.leftEyeX) - 2,
-      ey,
-      Math.round(PAVEL_FULL_ANCHORS.leftEyeW * sc) + 4,
-      5,
-      "#cf8762",
-    );
-    pxRect(
-      ctx,
-      toX(PAVEL_FULL_ANCHORS.rightEyeX) - 2,
-      ey,
-      Math.round(PAVEL_FULL_ANCHORS.rightEyeW * sc) + 4,
-      5,
-      "#cf8762",
-    );
-  }
-  if (cabin.rightEyeTwitch > 0.5) {
-    const ex = toX(PAVEL_FULL_ANCHORS.leftEyeX) - 2;
-    const ey = toY(PAVEL_FULL_ANCHORS.eyeY) - 3;
-    const ew = Math.round(PAVEL_FULL_ANCHORS.leftEyeW * sc) + 4;
-    pxRect(ctx, ex, ey, ew, 6, "#a35c3c");
-    pxRect(ctx, ex + 2, ey + 6, ew - 4, 3, "#1e293b");
-  }
-  if (cabin.foreheadVeinPulse > 0.05) {
-    const vs = cabin.foreheadVeinPulse > 0.55 ? 2 : 1;
-    const vx = toX(PAVEL_FULL_ANCHORS.veinX);
-    const vy = toY(PAVEL_FULL_ANCHORS.veinY);
-    pxRect(ctx, vx - 2, vy - 2, 14, 14, INK);
-    pxRect(ctx, vx, vy + 3, 10, 3 * vs, "#ef4444");
-    pxRect(ctx, vx + 4, vy, 3 * vs, 10, "#dc2626");
-  }
-  if (cabin.pavelMood === "overload") {
-    for (let s = 0; s < 4; s++) {
-      const sy = ry + 42 - ((Math.floor(state.timeSec * 36) + s * 9) % 24);
-      fillPixelEllipse(ctx, rx + 24 + s * 28, sy, 9, 5, "#fca5a5");
-      fillPixelEllipse(ctx, rx + 24 + s * 28, sy - 1, 5, 3, "#ffffff");
+    // Subtle CRT scanlines across reaction feed
+    ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+    for (let sy = ry + 25; sy < ry + rh - 4; sy += 3) {
+      ctx.fillRect(rx + 4, sy, rw - 8, 1);
     }
+
+    // Live animated cyan pixel sweat drop gliding down Pavel's temple
+    if (cabin.sweatDropProgress > 0 && cabin.sweatDropProgress < 1) {
+      const sy = ry + 48 + Math.round(cabin.sweatDropProgress * 34);
+      const sx = rx + 34;
+      pxRect(ctx, sx, sy, 7, 11, SOR_INK);
+      pxRect(ctx, sx + 1, sy + 1, 5, 9, "#38bdf8");
+      pxRect(ctx, sx + 2, sy + 2, 2, 3, "#ffffff");
+    }
+    ctx.restore();
+  } else {
+    ctx.drawImage(bank.intro.pavelFront, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+
+    // Subtle CRT scanlines across reaction feed
+    ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+    for (let sy = ry + 25; sy < ry + rh - 4; sy += 3) {
+      ctx.fillRect(rx + 4, sy, rw - 8, 1);
+    }
+
+    // Anchor-mapped live reactions (sweat drop, narrowed eyes, right eye twitch, pulsing vein, overload steam)
+    if (cabin.sweatDropProgress > 0 && cabin.sweatDropProgress < 1) {
+      const sy = toY(PAVEL_FULL_ANCHORS.sweatY) + Math.round(cabin.sweatDropProgress * 30);
+      const sx = toX(PAVEL_FULL_ANCHORS.sweatX);
+      pxRect(ctx, sx, sy, 7, 11, INK);
+      pxRect(ctx, sx + 1, sy + 1, 5, 9, "#38bdf8");
+      pxRect(ctx, sx + 2, sy + 2, 2, 3, "#e0f2fe");
+    }
+    if (cabin.eyesNarrowed) {
+      const ey = toY(PAVEL_FULL_ANCHORS.eyeY) - 2;
+      pxRect(
+        ctx,
+        toX(PAVEL_FULL_ANCHORS.leftEyeX) - 2,
+        ey,
+        Math.round(PAVEL_FULL_ANCHORS.leftEyeW * sc) + 4,
+        5,
+        "#cf8762",
+      );
+      pxRect(
+        ctx,
+        toX(PAVEL_FULL_ANCHORS.rightEyeX) - 2,
+        ey,
+        Math.round(PAVEL_FULL_ANCHORS.rightEyeW * sc) + 4,
+        5,
+        "#cf8762",
+      );
+    }
+    if (cabin.rightEyeTwitch > 0.5) {
+      const ex = toX(PAVEL_FULL_ANCHORS.leftEyeX) - 2;
+      const ey = toY(PAVEL_FULL_ANCHORS.eyeY) - 3;
+      const ew = Math.round(PAVEL_FULL_ANCHORS.leftEyeW * sc) + 4;
+      pxRect(ctx, ex, ey, ew, 6, "#a35c3c");
+      pxRect(ctx, ex + 2, ey + 6, ew - 4, 3, "#1e293b");
+    }
+    if (cabin.foreheadVeinPulse > 0.05) {
+      const vs = cabin.foreheadVeinPulse > 0.55 ? 2 : 1;
+      const vx = toX(PAVEL_FULL_ANCHORS.veinX);
+      const vy = toY(PAVEL_FULL_ANCHORS.veinY);
+      pxRect(ctx, vx - 2, vy - 2, 14, 14, INK);
+      pxRect(ctx, vx, vy + 3, 10, 3 * vs, "#ef4444");
+      pxRect(ctx, vx + 4, vy, 3 * vs, 10, "#dc2626");
+    }
+    if (cabin.pavelMood === "overload") {
+      for (let s = 0; s < 4; s++) {
+        const sy = ry + 42 - ((Math.floor(state.timeSec * 36) + s * 9) % 24);
+        fillPixelEllipse(ctx, rx + 24 + s * 28, sy, 9, 5, "#fca5a5");
+        fillPixelEllipse(ctx, rx + 24 + s * 28, sy - 1, 5, 3, "#ffffff");
+      }
+    }
+    ctx.restore();
   }
-  ctx.restore();
 
   // Header Bar with Live Recording/Stress LED
   pxRect(ctx, rx + 4, ry + 4, rw - 8, 19, "#090d16");
@@ -745,46 +849,89 @@ function renderFrontPageBroadsheetHD(
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  const base = bank.intro.frontPageBroadsheet;
-  const left = -Math.round(base.width / 2);
-  const top = -Math.round(base.height / 2);
-  ctx.drawImage(base, left, top);
+  if (isPlateReady(bank.plates.broadsheet)) {
+    const pw = DEMO_MOVIE_HD_WIDTH;
+    const ph = DEMO_MOVIE_HD_HEIGHT;
+    const left = -Math.round(pw / 2);
+    const top = -Math.round(ph / 2) - 18;
+    drawImageCover(ctx, bank.plates.broadsheet, left, top, pw, ph);
 
-  // Crisp Masthead Typography
-  ctx.fillStyle = "#fde047";
-  ctx.font = 'bold 15px "Pixelify Sans", monospace';
-  ctx.fillText(newspaper.sectionTitle, left + 52, top + 34, 280);
+    // Localized Masthead inside the red top bar of the plate
+    ctx.fillStyle = "#fde047";
+    ctx.font = 'bold 11px "Pixelify Sans", monospace';
+    ctx.fillText(newspaper.sectionTitle, left + 178, top + 77, 134);
 
-  ctx.fillStyle = "#f5eed6";
-  ctx.font = 'bold 13px "Pixelify Sans", monospace';
-  ctx.textAlign = "right";
-  ctx.fillText(pick(DEMO_EXTRA_COPY.paperMasthead, loc), left + base.width - 52, top + 33, 210);
-  ctx.textAlign = "left";
-
-  // Giant 3D Drop-Shadowed Breaking Headline inside Distressed Crimson Banner
-  ctx.font = 'bold 26px "Pixelify Sans", monospace';
-  ctx.textAlign = "center";
-  let lines = wrapPixelLines(ctx, newspaper.headline, 476);
-  let lineH = 31;
-  let startY = top + 92;
-  if (lines.length >= 3) {
-    ctx.font = 'bold 21px "Pixelify Sans", monospace';
-    lines = wrapPixelLines(ctx, newspaper.headline, 476);
-    lineH = 24;
-    startY = top + 79;
-  }
-  lines.slice(0, 3).forEach((line, idx) => {
-    const ly = startY + idx * lineH;
-    ctx.fillStyle = "#10140d";
-    ctx.fillText(line, 2, ly + 2, 482);
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(line, 0, ly, 482);
-  });
+    ctx.textAlign = "right";
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperMasthead, loc), left + 458, top + 77, 114);
+    ctx.textAlign = "left";
 
-  // Bottom Editorial Kicker Ribbon
-  ctx.fillStyle = "#fde047";
-  ctx.font = 'bold 13px "Pixelify Sans", monospace';
-  ctx.fillText(newspaper.subtext, 0, top + base.height - 17, 484);
+    // Crisp localized breaking headline centered in the blank newsprint box
+    ctx.font = 'bold 21px "Pixelify Sans", monospace';
+    ctx.textAlign = "center";
+    let lines = wrapPixelLines(ctx, newspaper.headline, 260);
+    let lineH = 25;
+    let startY = top + 126;
+    if (lines.length >= 3) {
+      ctx.font = 'bold 17px "Pixelify Sans", monospace';
+      lines = wrapPixelLines(ctx, newspaper.headline, 266);
+      lineH = 20;
+      startY = top + 118;
+    }
+    lines.slice(0, 3).forEach((line, idx) => {
+      const ly = startY + idx * lineH;
+      ctx.fillStyle = "#10140d";
+      ctx.fillText(line, -2, ly, 272);
+    });
+
+    // Bottom Editorial Kicker Bar
+    pxRect(ctx, left + 162, top + ph - 52, 316, 20, "#0c0a18");
+    ctx.fillStyle = "#fde047";
+    ctx.font = 'bold 12px "Pixelify Sans", monospace';
+    ctx.fillText(newspaper.subtext, 0, top + ph - 38, 304);
+    ctx.textAlign = "left";
+  } else {
+    const base = bank.intro.frontPageBroadsheet;
+    const left = -Math.round(base.width / 2);
+    const top = -Math.round(base.height / 2);
+    ctx.drawImage(base, left, top);
+
+    // Crisp Masthead Typography
+    ctx.fillStyle = "#fde047";
+    ctx.font = 'bold 15px "Pixelify Sans", monospace';
+    ctx.fillText(newspaper.sectionTitle, left + 52, top + 34, 280);
+
+    ctx.fillStyle = "#f5eed6";
+    ctx.font = 'bold 13px "Pixelify Sans", monospace';
+    ctx.textAlign = "right";
+    ctx.fillText(pick(DEMO_EXTRA_COPY.paperMasthead, loc), left + base.width - 52, top + 33, 210);
+    ctx.textAlign = "left";
+
+    // Giant 3D Drop-Shadowed Breaking Headline inside Distressed Crimson Banner
+    ctx.font = 'bold 26px "Pixelify Sans", monospace';
+    ctx.textAlign = "center";
+    let lines = wrapPixelLines(ctx, newspaper.headline, 476);
+    let lineH = 31;
+    let startY = top + 92;
+    if (lines.length >= 3) {
+      ctx.font = 'bold 21px "Pixelify Sans", monospace';
+      lines = wrapPixelLines(ctx, newspaper.headline, 476);
+      lineH = 24;
+      startY = top + 79;
+    }
+    lines.slice(0, 3).forEach((line, idx) => {
+      const ly = startY + idx * lineH;
+      ctx.fillStyle = "#10140d";
+      ctx.fillText(line, 2, ly + 2, 482);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(line, 0, ly, 482);
+    });
+
+    // Bottom Editorial Kicker Ribbon
+    ctx.fillStyle = "#fde047";
+    ctx.font = 'bold 13px "Pixelify Sans", monospace';
+    ctx.fillText(newspaper.subtext, 0, top + base.height - 17, 484);
+  }
   ctx.textAlign = "left";
 
   ctx.restore();
@@ -889,24 +1036,37 @@ function renderNewspaperPanelContentHD(
   const artH = 164;
 
   if (panelId === "ekonomika") {
-    ctx.drawImage(npSprites.artEkonomika, artX, artY);
-    // Live spinning 3-slot LED gas price totem digits
-    const spinA = (Math.floor(t * 24) % 80) + 19;
-    const spinB = (Math.floor(t * 31) % 80) + 19;
-    const spinC = (Math.floor(t * 27) % 80) + 19;
-    ctx.fillStyle = "#fde047";
-    ctx.font = 'bold 14px "Pixelify Sans", monospace';
-    ctx.fillText(`${spinA}.${spinB % 10}0`, artX + 128, artY + 90, 44);
-    ctx.fillStyle = "#4ade80";
-    ctx.fillText(`${spinB}.${spinC % 10}0`, artX + 128, artY + 112, 44);
-    ctx.fillStyle = "#fb7185";
-    ctx.fillText(`${spinC}.${spinA % 10}0`, artX + 128, artY + 134, 44);
-    // Rising gray smoke puffs billowing from overheating price totem
-    for (let s = 0; s < 4; s++) {
-      const sy = artY + 32 - ((Math.floor(t * 32) + s * 9) % 28);
-      const sx = artX + 148 + Math.round(Math.sin(t * 7 + s * 1.4) * 10);
-      fillPixelEllipse(ctx, sx, sy, 10, 6, "#94a3b8");
-      fillPixelEllipse(ctx, sx - 2, sy - 1, 6, 3, "#cbd5e1");
+    if (isPlateReady(bank.plates.ekonomika)) {
+      pxRect(ctx, artX - 2, artY - 2, artW + 4, artH + 4, SOR_INK);
+      drawImageCover(ctx, bank.plates.ekonomika, artX, artY, artW, artH);
+      // Live flashing fuel-price LED badge on the right-side dark price totem
+      const spinA = (Math.floor(t * 24) % 80) + 19;
+      const spinB = (Math.floor(t * 31) % 80) + 19;
+      ctx.fillStyle = "#fde047";
+      ctx.font = 'bold 11px "Pixelify Sans", monospace';
+      ctx.fillText(`${spinA}.${spinB % 10}`, artX + 168, artY + 62, 30);
+      ctx.fillStyle = "#4ade80";
+      ctx.fillText(`${spinB}.${spinA % 10}`, artX + 168, artY + 78, 30);
+    } else {
+      ctx.drawImage(npSprites.artEkonomika, artX, artY);
+      // Live spinning 3-slot LED gas price totem digits
+      const spinA = (Math.floor(t * 24) % 80) + 19;
+      const spinB = (Math.floor(t * 31) % 80) + 19;
+      const spinC = (Math.floor(t * 27) % 80) + 19;
+      ctx.fillStyle = "#fde047";
+      ctx.font = 'bold 14px "Pixelify Sans", monospace';
+      ctx.fillText(`${spinA}.${spinB % 10}0`, artX + 128, artY + 90, 44);
+      ctx.fillStyle = "#4ade80";
+      ctx.fillText(`${spinB}.${spinC % 10}0`, artX + 128, artY + 112, 44);
+      ctx.fillStyle = "#fb7185";
+      ctx.fillText(`${spinC}.${spinA % 10}0`, artX + 128, artY + 134, 44);
+      // Rising gray smoke puffs billowing from overheating price totem
+      for (let s = 0; s < 4; s++) {
+        const sy = artY + 32 - ((Math.floor(t * 32) + s * 9) % 28);
+        const sx = artX + 148 + Math.round(Math.sin(t * 7 + s * 1.4) * 10);
+        fillPixelEllipse(ctx, sx, sy, 10, 6, "#94a3b8");
+        fillPixelEllipse(ctx, sx - 2, sy - 1, 6, 3, "#cbd5e1");
+      }
     }
   } else if (panelId === "hlas_martina") {
     ctx.drawImage(npSprites.artMartina, artX, artY);
@@ -1051,23 +1211,19 @@ function renderCalmMeterHD(ctx: CanvasRenderingContext2D, state: DemoMovieState)
         ? "#f97316"
         : "#00f5d4";
 
-  // Armored beveled gunmetal arcade housing with corner rivets
-  pxRect(ctx, bx + 2, by + 2, boxW, boxH, "rgba(0,0,0,0.5)");
-  pxRect(ctx, bx - 1, by - 1, boxW + 2, boxH + 2, INK);
-  pxRect(ctx, bx, by, boxW, boxH, "#334155");
-  pxRect(ctx, bx + 1, by + 1, boxW - 2, 2, "#64748b");
-  pxRect(ctx, bx + 2, by + 3, boxW - 4, boxH - 5, "#111827");
-  ctx.strokeStyle = borderCol;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(bx + 2, by + 2, boxW - 4, boxH - 4);
-  for (const [rx, ry] of [
-    [bx + 5, by + 5],
-    [bx + boxW - 7, by + 5],
-    [bx + 5, by + boxH - 7],
-    [bx + boxW - 7, by + boxH - 7],
-  ]) {
-    pxRect(ctx, rx, ry, 2, 2, "#94a3b8");
-  }
+  // Beveled Streets-of-Rage-2 Arcade Life-Bar Housing
+  drawBeveledArcadePlate(
+    ctx,
+    bx,
+    by,
+    boxW,
+    boxH,
+    "#1e1b4b",
+    "#0c0a18",
+    borderCol,
+    "#312e81",
+    "rgba(0,0,0,0.48)",
+  );
 
   // Left Status Emblem Badge
   const badgeCol =
@@ -1119,17 +1275,15 @@ function renderCalmMeterHD(ctx: CanvasRenderingContext2D, state: DemoMovieState)
     }
   }
 
-  // Platformer damage sound popup (*BIP! TUP!*)
+  // Platformer damage sound popup (*BIP! TUP!*) with arcade starburst impact
   if (calmMeter.damagePopAlpha > 0.05 && !calmMeter.overloaded) {
     ctx.save();
     ctx.globalAlpha = calmMeter.damagePopAlpha;
-    pxRect(ctx, bx - 114, by + 7, 106, 32, INK);
-    pxRect(ctx, bx - 112, by + 9, 102, 28, "#dc2626");
-    pxRect(ctx, bx - 112, by + 9, 102, 3, "#fca5a5");
+    drawStarburstImpact(ctx, bx - 56, by + 23, 42, 29, 12, "#ef4444", "#fde047", SOR_INK);
     ctx.fillStyle = "#ffffff";
-    ctx.font = 'bold 18px "Pixelify Sans", monospace';
+    ctx.font = 'bold 17px "Pixelify Sans", monospace';
     ctx.textAlign = "center";
-    ctx.fillText(pick(DEMO_EXTRA_COPY.damagePop, loc), bx - 61, by + 29);
+    ctx.fillText(pick(DEMO_EXTRA_COPY.damagePop, loc), bx - 56, by + 29);
     ctx.restore();
   }
 
@@ -1208,15 +1362,23 @@ function drawSpeechBubbleHD(ctx: CanvasRenderingContext2D, state: DemoMovieState
       ? Math.max(bx + 28, Math.min(bx + bw - 36, 366))
       : Math.max(bx + 28, Math.min(bx + bw - 36, 102));
 
-  const bgFill = isPilot ? "#ecfeff" : isEva ? "#fff5f7" : "#f5eed6";
-  const trimFill = isPilot ? "#0891b2" : isEva ? "#be185d" : "#d97706";
-  const tagFill = isPilot ? "#0e7490" : isEva ? "#831843" : "#1f2d14";
+  const bgFill = isPilot ? "#ecfeff" : isEva ? "#fff5f7" : "#fef9e7";
+  const trimFill = isPilot ? "#22d3ee" : isEva ? "#ec4899" : "#fbbf24";
+  const darkTrim = isPilot ? "#0e7490" : isEva ? "#831843" : "#b45309";
+  const tagFill = isPilot ? "#0e7490" : isEva ? "#831843" : "#1e1b4b";
 
-  pxRect(ctx, bx + 4, by + 4, bw, bh, "rgba(0,0,0,0.45)");
-  pxRect(ctx, bx, by, bw, bh, INK);
-  pxRect(ctx, bx + 2, by + 2, bw - 4, bh - 4, bgFill);
-  pxRect(ctx, bx + 2, by + 2, bw - 4, 4, trimFill);
-  pxRect(ctx, bx + 2, by + bh - 4, bw - 4, 2, "rgba(16,20,13,0.12)");
+  drawBeveledArcadePlate(
+    ctx,
+    bx,
+    by,
+    bw,
+    bh,
+    bgFill,
+    "#e7dfc8",
+    trimFill,
+    darkTrim,
+    "rgba(0,0,0,0.45)",
+  );
 
   // Beveled Speaker Nameplate Tag with Rivets
   ctx.font = 'bold 14px "Pixelify Sans", monospace';
@@ -1279,9 +1441,23 @@ export function renderDemoMovieFrame(
   );
 
   if (state.act === 2) {
-    renderDemoMovieAct2World(ctx, bank, state);
+    renderDemoMovieAct2World(ctx, bank, state, reducedMotion);
   } else {
     renderPresidentialCabinHD(ctx, bank, state, reducedMotion);
+    if (state.beatId === "turn_ukraine" && Math.abs(state.cabin.bankAngleDeg) > 4) {
+      drawArcadeSpeedlines(
+        ctx,
+        0,
+        0,
+        DEMO_MOVIE_HD_WIDTH,
+        DEMO_MOVIE_HD_HEIGHT,
+        "#fde047",
+        state.timeSec * 3.5,
+        "diagonal",
+        0.55,
+        reducedMotion,
+      );
+    }
   }
 
   ctx.restore();
@@ -1325,13 +1501,22 @@ export function renderDemoMovieFrame(
     pxRect(ctx, 0, DEMO_MOVIE_HD_HEIGHT - hdLetterbox, DEMO_MOVIE_HD_WIDTH, hdLetterbox, "#080b07");
   }
 
+  // Subtle CRT scanline & edge-bloom polish (kept light so text stays razor-sharp)
+  drawCrtScanlines(ctx, DEMO_MOVIE_HD_WIDTH, DEMO_MOVIE_HD_HEIGHT, 0.06);
+
   // Crisp Subtitle Caption Bar at bottom safe area (Native 640x360)
-  ctx.fillStyle = "rgba(9, 13, 8, 0.94)";
-  ctx.fillRect(14, DEMO_MOVIE_HD_HEIGHT - 35, DEMO_MOVIE_HD_WIDTH - 28, 30);
-  ctx.strokeStyle = "rgba(215, 162, 26, 0.78)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(14.5, DEMO_MOVIE_HD_HEIGHT - 34.5, DEMO_MOVIE_HD_WIDTH - 29, 29);
-  ctx.fillStyle = "#f4f1de";
+  drawBeveledArcadePlate(
+    ctx,
+    14,
+    DEMO_MOVIE_HD_HEIGHT - 35,
+    DEMO_MOVIE_HD_WIDTH - 28,
+    30,
+    "#15122b",
+    "#090814",
+    "#fbbf24",
+    "#78350f",
+  );
+  ctx.fillStyle = "#fef9c3";
   ctx.textAlign = "center";
   ctx.font = 'bold 16px "Pixelify Sans", monospace';
   ctx.fillText(

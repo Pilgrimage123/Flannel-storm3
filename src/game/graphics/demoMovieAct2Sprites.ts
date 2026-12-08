@@ -1,6 +1,7 @@
 import { DEMO_MOVIE_HD_HEIGHT, DEMO_MOVIE_HD_WIDTH } from "../demoMovie";
 import {
-  applySelectiveOutline,
+  applyChunkyOutline,
+  applyDirectionalRimLight,
   bayerPick,
   fillBayerVGrad,
   fillBrushedMetal,
@@ -9,6 +10,7 @@ import {
   INK,
   makeCanvas,
   px,
+  SOR_INK,
   WARM_INK,
 } from "./demoMoviePixelArt";
 
@@ -178,127 +180,124 @@ function buildCorridorBackdrop(): HTMLCanvasElement {
 function buildGymBackdrop(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(DEMO_MOVIE_HD_WIDTH, DEMO_MOVIE_HD_HEIGHT);
 
-  // Deep synth-purple to indigo Bayer vertical sky/wall
-  fillBayerVGrad(ctx, 0, 0, 640, 272, ["#0b0514", "#170c29", "#24113f", "#1a0c2e"]);
+  // Deep Streets-of-Rage-2 Neon-Noir Indigo/Magenta Wall
+  fillBayerVGrad(ctx, 0, 0, 640, 272, ["#070312", "#140829", "#240a3d", "#180828"]);
 
-  // Architectural steel support ribs & overhead lighting truss
+  // Architectural steel support ribs with glowing cyan & magenta neon tubes
   for (let gx = 48; gx < 640; gx += 136) {
-    px(ctx, gx, 0, 18, 270, "#12091f");
-    px(ctx, gx + 2, 0, 14, 270, "#271442");
-    px(ctx, gx + 4, 0, 3, 270, "#4c1d95");
+    px(ctx, gx, 0, 20, 270, "#0c051a");
+    px(ctx, gx + 2, 0, 16, 270, "#1e0d3b");
+    px(ctx, gx + 4, 0, 3, 270, "#22d3ee");
+    px(ctx, gx + 15, 0, 2, 270, "#ec4899");
     for (let ry = 40; ry < 260; ry += 28) {
-      px(ctx, gx + 7, ry, 4, 4, "#7e22ce");
+      px(ctx, gx + 8, ry, 4, 4, "#f43f5e");
     }
   }
-  // Overhead horizontal truss bar + purple/cyan spotlights
-  px(ctx, 0, 42, 640, 10, "#11081d");
-  px(ctx, 0, 44, 640, 4, "#3b0764");
+  // Overhead horizontal truss bar + blazing cyan/magenta spotlights
+  px(ctx, 0, 40, 640, 12, "#090414");
+  px(ctx, 0, 43, 640, 4, "#4c1d95");
   for (const sx of [110, 320, 530]) {
-    px(ctx, sx - 18, 48, 36, 8, "#090d16");
-    px(ctx, sx - 12, 54, 24, 3, "#c084fc");
+    px(ctx, sx - 20, 46, 40, 10, "#0c0a18");
+    px(ctx, sx - 14, 53, 28, 4, sx === 320 ? "#22d3ee" : "#f43f5e");
+    px(ctx, sx - 8, 54, 16, 2, "#ffffff");
   }
 
   // Backlit wall biometric monitors (left & right background accents)
   for (const mx of [88, 456]) {
-    px(ctx, mx, 106, 96, 54, "#090d16");
-    px(ctx, mx + 2, 108, 92, 50, "#0c1f24");
-    px(ctx, mx + 4, 110, 88, 2, "#00f5d4");
-    // Stylized flat ECG / power waveform bars
+    px(ctx, mx, 106, 96, 54, "#0c0a18");
+    px(ctx, mx + 2, 108, 92, 50, "#061b24");
+    px(ctx, mx + 4, 110, 88, 2, "#22d3ee");
     for (let i = 0; i < 10; i++) {
       const bh = 8 + ((i * 13 + mx) % 24);
-      px(ctx, mx + 8 + i * 8, 150 - bh, 5, bh, i > 7 ? "#f59e0b" : "#00f5d4");
+      px(ctx, mx + 8 + i * 8, 150 - bh, 5, bh, i > 7 ? "#f43f5e" : "#00f5d4");
     }
   }
 
-  // Heavy Ribbed Metallic Training Deck Floor (y: 270..360)
-  fillBayerVGrad(ctx, 0, 270, 640, 90, ["#2e164a", "#1e0f33", "#120820"]);
-  px(ctx, 0, 268, 640, 4, "#a855f7");
-  px(ctx, 0, 268, 640, 1, "#f3e8ff");
-  // Perspective metallic deck grid lines
+  // Heavy Ribbed Neon-Grid Training Deck Floor (y: 270..360)
+  fillBayerVGrad(ctx, 0, 270, 640, 90, ["#220d42", "#140829", "#0a0414"]);
+  px(ctx, 0, 267, 640, 5, "#22d3ee");
+  px(ctx, 0, 268, 640, 2, "#ecfeff");
   for (let i = -5; i <= 5; i++) {
-    fillPixelQuad(ctx, 320 + i * 54, 272, 320 + i * 116, 360, 2, "#3b1763");
+    fillPixelQuad(ctx, 320 + i * 54, 272, 320 + i * 116, 360, 2, "#0891b2");
   }
   for (const fy of [288, 310, 336]) {
-    px(ctx, 0, fy, 640, 1, "#4c1d95");
+    px(ctx, 0, fy, 640, 1, "#6366f1");
   }
 
   return c;
 }
 
 /**
- * Pre-baked 640x360 NATO/Czech Armored Tactical Armory Bay (Beat 9 Suit Rip, Robo Dress, Arsenal).
+ * Pre-baked 640x360 Streets-of-Rage-2 Neon Armory Bay (Beat 9 Suit Rip, Robo Dress, Arsenal).
  */
 function buildArmoryBackdrop(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(DEMO_MOVIE_HD_WIDTH, DEMO_MOVIE_HD_HEIGHT);
 
-  fillBrushedMetal(ctx, 0, 0, 640, 268, ["#081012", "#0f1c1e", "#17292c", "#21383c"]);
+  fillBrushedMetal(ctx, 0, 0, 640, 268, ["#060b14", "#0c1624", "#132236", "#1d324d"]);
 
-  // Heavy vertical armor plate seams & industrial rivets
+  // Heavy vertical armor plate seams & glowing cyan/crimson rivets
   for (let pxX = 80; pxX < 640; pxX += 80) {
-    px(ctx, pxX, 0, 2, 266, "#040809");
-    px(ctx, pxX + 2, 0, 1, 266, "#2c464a");
+    px(ctx, pxX, 0, 2, 266, "#04080e");
+    px(ctx, pxX + 2, 0, 1, 266, "#38bdf8");
     for (let ry = 44; ry < 252; ry += 34) {
-      px(ctx, pxX - 7, ry, 3, 3, "#3b595e");
-      px(ctx, pxX + 6, ry, 3, 3, "#3b595e");
+      px(ctx, pxX - 7, ry, 3, 3, "#475569");
+      px(ctx, pxX + 6, ry, 3, 3, "#475569");
     }
   }
-  // Vertical armored hydraulic conduit pipes along side bays
+  // Vertical armored hydraulic conduit pipes with neon cyan/gold accent bands
   for (const cx of [28, 44, 588, 604]) {
-    px(ctx, cx, 0, 10, 266, "#1e293b");
-    px(ctx, cx + 2, 0, 3, 266, "#64748b");
+    px(ctx, cx, 0, 10, 266, "#0f172a");
+    px(ctx, cx + 2, 0, 3, 266, "#38bdf8");
     px(ctx, cx + 8, 0, 2, 266, "#090d16");
     for (let jy = 72; jy < 248; jy += 56) {
       px(ctx, cx - 2, jy, 14, 6, "#b45309");
-      px(ctx, cx - 1, jy + 1, 12, 2, "#fbbf24");
+      px(ctx, cx - 1, jy + 1, 12, 2, "#fde047");
     }
   }
 
-  // Diagonal black-and-yellow safety hazard baseboard (y: 254..266)
-  px(ctx, 0, 254, 640, 12, "#090d16");
+  // Diagonal black-and-gold safety hazard baseboard (y: 254..266)
+  px(ctx, 0, 254, 640, 12, "#0c0a18");
   for (let hx = -16; hx < 656; hx += 24) {
-    fillPixelQuad(ctx, hx, 266, hx + 10, 254, 8, "#eab308");
+    fillPixelQuad(ctx, hx, 266, hx + 10, 254, 8, "#facc15");
   }
-  px(ctx, 0, 253, 640, 2, INK);
-  px(ctx, 0, 266, 640, 2, INK);
+  px(ctx, 0, 253, 640, 2, SOR_INK);
+  px(ctx, 0, 266, 640, 2, SOR_INK);
 
   // Brushed Steel Armory Deck Floor (y: 268..360)
-  fillBrushedMetal(ctx, 0, 268, 640, 92, ["#111827", "#1e293b", "#283548", "#334155"]);
-  px(ctx, 0, 268, 640, 2, "#64748b");
+  fillBrushedMetal(ctx, 0, 268, 640, 92, ["#0a0f1c", "#131c31", "#1e2942", "#2b3b5c"]);
+  px(ctx, 0, 268, 640, 2, "#38bdf8");
   for (let i = -4; i <= 4; i++) {
-    fillPixelQuad(ctx, 320 + i * 68, 270, 320 + i * 134, 360, 2, "#0f172a");
+    fillPixelQuad(ctx, 320 + i * 68, 270, 320 + i * 134, 360, 2, "#0c0a18");
   }
 
   return c;
 }
 
 /**
- * Pre-baked 640x360 Military Transport Cargo Bay (Beat 10 Sergio Leone Close-Up & Jump Ramp).
+ * Pre-baked 640x360 Military Transport Cargo Bay (Beat 10 Boss-Intro Close-Up & Jump Ramp).
  */
 function buildCargoBayBackdrop(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(DEMO_MOVIE_HD_WIDTH, DEMO_MOVIE_HD_HEIGHT);
 
-  fillBayerVGrad(ctx, 0, 0, 640, 360, ["#050408", "#0c070c", "#1a0a0f", "#240a0e"]);
+  fillBayerVGrad(ctx, 0, 0, 640, 360, ["#05030a", "#0f0716", "#1f091d", "#2c0a18"]);
 
-  // Heavy curved fuselage structural ribs & dark crimson tactical emergency lighting
+  // Heavy curved fuselage structural ribs & blazing crimson tactical emergency lighting
   for (let x = 0; x < 72; x++) {
-    const shade = x < 24 ? "#18181b" : x < 48 ? "#27272a" : "#090d16";
+    const shade = x < 24 ? "#18181b" : x < 48 ? "#27272a" : "#0c0a18";
     px(ctx, x, 0, 1, 360, shade);
     px(ctx, 639 - x, 0, 1, 360, shade);
   }
   for (let ry = 36; ry < 320; ry += 38) {
     px(ctx, 8, ry, 58, 8, "#3f3f46");
-    px(ctx, 10, ry + 1, 54, 2, "#71717a");
+    px(ctx, 10, ry + 1, 54, 2, "#a1a1aa");
     px(ctx, 574, ry, 58, 8, "#3f3f46");
-    px(ctx, 576, ry + 1, 54, 2, "#71717a");
-    // Dim red tactical cabin strip LEDs
-    px(ctx, 56, ry + 18, 6, 12, "#991b1b");
-    px(ctx, 578, ry + 18, 6, 12, "#991b1b");
+    px(ctx, 576, ry + 1, 54, 2, "#a1a1aa");
+    px(ctx, 56, ry + 18, 6, 12, "#ef4444");
+    px(ctx, 578, ry + 18, 6, 12, "#ef4444");
   }
 
-  // Armored rear ramp frame border (live Ukrainian blue & gold sky opens inside x: 76..564, y: 26..218)
-  px(ctx, 70, 22, 500, 198, INK);
+  px(ctx, 70, 22, 500, 198, SOR_INK);
   px(ctx, 74, 26, 492, 190, "#0b090e");
-  // Closed ramp steel louver lines visible before opening
   for (let ly = 44; ly < 210; ly += 16) {
     px(ctx, 78, ly, 484, 2, "#1c1917");
   }
@@ -418,21 +417,22 @@ function buildPavelBackPose(frameIndex: number | null): HTMLCanvasElement {
   fillPixelEllipse(ctx, cx - 19, 29 + bob, 4, 7, SKIN.mid);
   fillPixelEllipse(ctx, cx + 19, 29 + bob, 4, 7, SKIN.mid);
 
-  // Back of Head with Layered Swept Silver-White Hair
-  fillPixelEllipse(ctx, cx, 24 + bob, 19, 17, VZ95_PALETTE.silverMid);
-  fillPixelEllipse(ctx, cx, 19 + bob, 18, 12, VZ95_PALETTE.silverBright);
-  fillPixelEllipse(ctx, cx, 13 + bob, 15, 7, VZ95_PALETTE.silverPure);
-  for (let hx = cx - 14; hx <= cx + 14; hx += 4) {
-    px(ctx, hx, 12 + bob, 1, 18, "#cbd5e1");
+  // ~50% Enlarged Back of Head with Layered Swept Silver-White Hair
+  fillPixelEllipse(ctx, cx, 24 + bob, 27, 23, VZ95_PALETTE.silverMid);
+  fillPixelEllipse(ctx, cx, 18 + bob, 25, 16, VZ95_PALETTE.silverBright);
+  fillPixelEllipse(ctx, cx, 11 + bob, 21, 9, VZ95_PALETTE.silverPure);
+  for (let hx = cx - 20; hx <= cx + 20; hx += 5) {
+    px(ctx, hx, 10 + bob, 2, 22, "#cbd5e1");
   }
-  px(ctx, cx - 11, 34 + bob, 22, 6, VZ95_PALETTE.pepperMid);
+  px(ctx, cx - 15, 36 + bob, 30, 8, VZ95_PALETTE.pepperMid);
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#ec4899");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
 /**
- * Reusable 32-bit Front-Facing Action Hero Head (silver hair, gold aviators, mustache & beard).
+ * Reusable Streets-of-Rage-2 + ~50% Bigger Head Action Hero Head (silver hair, gold aviators, mustache & beard).
  */
 function drawPavelActionHead32Bit(
   ctx: CanvasRenderingContext2D,
@@ -441,26 +441,26 @@ function drawPavelActionHead32Bit(
   withWarpaint: boolean,
 ) {
   // Muscular neck with sternocleidomastoid tendons & jaw shadow
-  px(ctx, cx - 13, topY + 47, 26, 15, SKIN.mid);
-  px(ctx, cx - 11, topY + 49, 5, 11, SKIN.light);
-  px(ctx, cx + 6, topY + 49, 5, 11, SKIN.shade);
-  px(ctx, cx - 3, topY + 51, 6, 9, SKIN.shade);
-  px(ctx, cx - 12, topY + 48, 24, 4, SKIN.deep);
+  px(ctx, cx - 15, topY + 50, 30, 14, SKIN.mid);
+  px(ctx, cx - 12, topY + 52, 6, 10, SKIN.light);
+  px(ctx, cx + 6, topY + 52, 6, 10, SKIN.shade);
+  px(ctx, cx - 3, topY + 53, 6, 8, SKIN.shade);
+  px(ctx, cx - 14, topY + 50, 28, 4, SKIN.deep);
 
   // Ears
-  fillPixelEllipse(ctx, cx - 22, topY + 29, 4, 8, SKIN.mid);
-  fillPixelEllipse(ctx, cx - 21, topY + 29, 2, 5, SKIN.shade);
-  fillPixelEllipse(ctx, cx + 22, topY + 29, 4, 8, SKIN.mid);
-  fillPixelEllipse(ctx, cx + 21, topY + 29, 2, 5, SKIN.shade);
+  fillPixelEllipse(ctx, cx - 30, topY + 31, 6, 10, SKIN.mid);
+  fillPixelEllipse(ctx, cx - 29, topY + 31, 3, 6, SKIN.shade);
+  fillPixelEllipse(ctx, cx + 30, topY + 31, 6, 10, SKIN.mid);
+  fillPixelEllipse(ctx, cx + 29, topY + 31, 3, 6, SKIN.shade);
 
-  // Weathered sculpted face
-  for (let y = topY + 12; y <= topY + 51; y++) {
-    const jaw = y > topY + 38 ? Math.round(((y - (topY + 38)) / 13) * 7) : 0;
-    const half = 20 - jaw;
+  // ~50% Enlarged Weathered Sculpted Caricature Face
+  for (let y = topY + 8; y <= topY + 56; y++) {
+    const jaw = y > topY + 40 ? Math.round(((y - (topY + 40)) / 16) * 10) : 0;
+    const half = 28 - jaw;
     for (let x = cx - half; x <= cx + half; x++) {
       const rel = (x - (cx - half)) / Math.max(1, half * 2);
       let col: string;
-      if (rel < 0.28 && y < topY + 34) col = bayerPick(x, y, rel / 0.28, SKIN.spec, SKIN.hi);
+      if (rel < 0.28 && y < topY + 38) col = bayerPick(x, y, rel / 0.28, SKIN.spec, SKIN.hi);
       else if (rel < 0.68) col = bayerPick(x, y, (rel - 0.28) / 0.4, SKIN.light, SKIN.mid);
       else col = bayerPick(x, y, (rel - 0.68) / 0.32, SKIN.mid, SKIN.shade);
       ctx.fillStyle = col;
@@ -468,46 +468,46 @@ function drawPavelActionHead32Bit(
     }
   }
   // Cheekbone highlights & sculpted nose bridge
-  px(ctx, cx - 15, topY + 34, 6, 2, SKIN.hi);
-  px(ctx, cx + 9, topY + 34, 6, 2, SKIN.light);
-  px(ctx, cx - 2, topY + 28, 5, 11, SKIN.hi);
-  px(ctx, cx - 1, topY + 29, 2, 7, SKIN.spec);
-  px(ctx, cx - 4, topY + 36, 9, 3, SKIN.mid);
+  px(ctx, cx - 21, topY + 36, 9, 3, SKIN.hi);
+  px(ctx, cx + 12, topY + 36, 9, 3, SKIN.light);
+  px(ctx, cx - 3, topY + 29, 7, 13, SKIN.hi);
+  px(ctx, cx - 2, topY + 30, 3, 9, SKIN.spec);
+  px(ctx, cx - 6, topY + 38, 13, 4, SKIN.mid);
 
-  // Layered Swept Silver-White Hair
-  fillPixelEllipse(ctx, cx, topY + 10, 22, 10, VZ95_PALETTE.silverBright);
-  fillPixelEllipse(ctx, cx, topY + 7, 19, 7, VZ95_PALETTE.silverPure);
-  px(ctx, cx - 21, topY + 12, 5, 15, VZ95_PALETTE.pepperMid);
-  px(ctx, cx + 16, topY + 12, 5, 15, VZ95_PALETTE.pepperMid);
-  for (let hx = cx - 14; hx <= cx + 14; hx += 5) {
-    px(ctx, hx, topY + 4, 2, 7, "#ffffff");
+  // Layered Swept Silver-White Pompadour Hair
+  fillPixelEllipse(ctx, cx, topY + 7, 30, 12, VZ95_PALETTE.silverBright);
+  fillPixelEllipse(ctx, cx, topY + 4, 26, 9, VZ95_PALETTE.silverPure);
+  px(ctx, cx - 29, topY + 10, 7, 19, VZ95_PALETTE.pepperMid);
+  px(ctx, cx + 22, topY + 10, 7, 19, VZ95_PALETTE.pepperMid);
+  for (let hx = cx - 20; hx <= cx + 20; hx += 6) {
+    px(ctx, hx, topY + 1, 2, 9, "#ffffff");
   }
 
-  // Gold-rimmed curved black aviators with cyan-white reflection
-  px(ctx, cx - 20, topY + 21, 40, 2, VZ95_PALETTE.goldHi);
-  px(ctx, cx - 4, topY + 23, 8, 2, VZ95_PALETTE.goldMid);
-  fillPixelEllipse(ctx, cx - 11, topY + 28, 8, 6, "#030712");
-  px(ctx, cx - 17, topY + 24, 5, 2, "#00f5d4");
-  px(ctx, cx - 14, topY + 26, 4, 2, "#e0f2fe");
-  fillPixelEllipse(ctx, cx + 11, topY + 28, 8, 6, "#030712");
-  px(ctx, cx + 6, topY + 24, 5, 2, "#00f5d4");
-  px(ctx, cx + 9, topY + 26, 4, 2, "#e0f2fe");
+  // Huge Gold-Rimmed Curved Black Aviators with Neon Cyan Reflection
+  px(ctx, cx - 28, topY + 20, 56, 3, VZ95_PALETTE.goldHi);
+  px(ctx, cx - 5, topY + 23, 10, 3, VZ95_PALETTE.goldMid);
+  fillPixelEllipse(ctx, cx - 15, topY + 29, 11, 8, "#030712");
+  px(ctx, cx - 23, topY + 24, 7, 3, "#00f5d4");
+  px(ctx, cx - 19, topY + 27, 5, 2, "#ffffff");
+  fillPixelEllipse(ctx, cx + 15, topY + 29, 11, 8, "#030712");
+  px(ctx, cx + 7, topY + 24, 7, 3, "#00f5d4");
+  px(ctx, cx + 11, topY + 27, 5, 2, "#ffffff");
 
   // Optional dual tactical olive/charcoal cheek war-paint stripes
   if (withWarpaint) {
-    px(ctx, cx - 18, topY + 35, 10, 3, "#1f2d14");
-    px(ctx, cx - 17, topY + 38, 8, 2, "#365314");
-    px(ctx, cx + 8, topY + 35, 10, 3, "#1f2d14");
-    px(ctx, cx + 9, topY + 38, 8, 2, "#365314");
+    px(ctx, cx - 25, topY + 37, 14, 4, "#1f2d14");
+    px(ctx, cx - 24, topY + 41, 12, 2, "#365314");
+    px(ctx, cx + 11, topY + 37, 14, 4, "#1f2d14");
+    px(ctx, cx + 12, topY + 41, 12, 2, "#365314");
   }
 
   // Iconic Salt-and-Pepper Beard & Full Silver Mustache
-  px(ctx, cx - 17, topY + 41, 34, 9, VZ95_PALETTE.pepperMid);
-  px(ctx, cx - 13, topY + 45, 26, 7, VZ95_PALETTE.silverMid);
-  fillPixelEllipse(ctx, cx, topY + 42, 13, 4, VZ95_PALETTE.silverBright);
-  px(ctx, cx - 10, topY + 40, 20, 3, VZ95_PALETTE.silverPure);
-  px(ctx, cx - 5, topY + 45, 10, 2, "#5c2610");
-  px(ctx, cx - 3, topY + 47, 6, 3, VZ95_PALETTE.silverPure);
+  px(ctx, cx - 23, topY + 43, 46, 11, VZ95_PALETTE.pepperMid);
+  px(ctx, cx - 18, topY + 48, 36, 8, VZ95_PALETTE.silverMid);
+  fillPixelEllipse(ctx, cx, topY + 44, 18, 5, VZ95_PALETTE.silverBright);
+  px(ctx, cx - 14, topY + 41, 28, 4, VZ95_PALETTE.silverPure);
+  px(ctx, cx - 7, topY + 48, 14, 3, "#5c2610");
+  px(ctx, cx - 4, topY + 51, 8, 3, VZ95_PALETTE.silverPure);
 }
 
 /**
@@ -714,7 +714,8 @@ function buildPavelMuscularBase(): HTMLCanvasElement {
   drawDetailedMuscularBody(ctx, cx);
   drawPavelActionHead32Bit(ctx, cx, 4, false);
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -778,7 +779,8 @@ function buildPavelSuitRipFlex(): HTMLCanvasElement {
 
   drawPavelActionHead32Bit(ctx, cx, 4, false);
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -801,7 +803,8 @@ function buildMuscularUpperArm(): HTMLCanvasElement {
   fillPixelEllipse(ctx, 11, 15, 8, 8, SKIN.light);
   fillPixelEllipse(ctx, 10, 13, 5, 4, SKIN.hi);
   fillPixelEllipse(ctx, 47, 16, 7, 7, SKIN.mid);
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -832,7 +835,8 @@ function buildMuscularForearmFist(): HTMLCanvasElement {
   px(ctx, 48, 9, 7, 2, SKIN.spec);
   px(ctx, 52, 11, 1, 8, SKIN.deep);
   px(ctx, 55, 11, 1, 8, SKIN.deep);
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -892,26 +896,28 @@ function buildPavelPushupBody(): HTMLCanvasElement {
   px(ctx, 57, 30, 8, 3, SKIN.spec);
   px(ctx, 73, 34, 2, 14, SKIN.deep); // rear deltoid separation
 
-  // 3. Side-Profile Action Head looking intently down/left (x: 10..58, y: 12..58)
-  px(ctx, 46, 31, 13, 15, SKIN.mid);
-  px(ctx, 48, 33, 8, 5, SKIN.shade); // neck tendon
-  fillPixelEllipse(ctx, 34, 33, 18, 16, SKIN.light);
-  fillPixelEllipse(ctx, 30, 29, 13, 10, SKIN.hi);
-  px(ctx, 22, 26, 7, 3, SKIN.spec);
+  // 3. ~50% Enlarged Side-Profile Action Head looking intently down/left (x: 4..60, y: 6..62)
+  px(ctx, 48, 31, 14, 16, SKIN.mid);
+  px(ctx, 50, 33, 9, 6, SKIN.shade);
+  fillPixelEllipse(ctx, 32, 33, 25, 22, SKIN.light);
+  fillPixelEllipse(ctx, 27, 28, 18, 14, SKIN.hi);
+  px(ctx, 16, 24, 9, 4, SKIN.spec);
   // Swept silver-white hair crown
-  fillPixelEllipse(ctx, 38, 20, 18, 8, VZ95_PALETTE.silverBright);
-  fillPixelEllipse(ctx, 36, 17, 15, 5, VZ95_PALETTE.silverPure);
-  px(ctx, 38, 24, 14, 10, VZ95_PALETTE.silverMid);
-  // Side-profile gold-rimmed black aviators
-  px(ctx, 18, 29, 18, 2, VZ95_PALETTE.goldHi);
-  px(ctx, 17, 31, 14, 7, "#030712");
-  px(ctx, 19, 32, 6, 2, "#00f5d4");
+  fillPixelEllipse(ctx, 37, 15, 24, 11, VZ95_PALETTE.silverBright);
+  fillPixelEllipse(ctx, 35, 11, 20, 7, VZ95_PALETTE.silverPure);
+  px(ctx, 37, 21, 18, 13, VZ95_PALETTE.silverMid);
+  // Huge side-profile gold-rimmed black aviators
+  px(ctx, 11, 27, 24, 3, VZ95_PALETTE.goldHi);
+  px(ctx, 9, 30, 19, 10, "#030712");
+  px(ctx, 12, 31, 8, 3, "#00f5d4");
+  px(ctx, 14, 34, 5, 2, "#ffffff");
   // Resolute silver mustache & jaw beard
-  px(ctx, 18, 40, 16, 6, VZ95_PALETTE.silverBright);
-  px(ctx, 20, 40, 12, 3, VZ95_PALETTE.silverPure);
-  px(ctx, 22, 45, 16, 5, VZ95_PALETTE.pepperMid);
+  px(ctx, 10, 42, 22, 8, VZ95_PALETTE.silverBright);
+  px(ctx, 13, 42, 16, 4, VZ95_PALETTE.silverPure);
+  px(ctx, 15, 49, 22, 7, VZ95_PALETTE.pepperMid);
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "top-left", "#ec4899");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -978,34 +984,34 @@ function buildPavelBikeUpper(): HTMLCanvasElement {
   px(ctx, 127, 83, 6, 2, SKIN.spec);
   px(ctx, 129, 86, 5, 3, SKIN.shade);
 
-  // 4. Detailed 32-Bit Side-Profile Head Facing Right Toward Console (center ~(86, 30))
-  // Muscular leaning neck
-  fillPixelQuad(ctx, 72, 48, 84, 36, 13, SKIN.mid);
-  px(ctx, 75, 42, 7, 4, SKIN.shade);
-  const hx = 88;
+  // 4. ~50% Enlarged Side-Profile Head Facing Right Toward Console (center ~(92, 30))
+  fillPixelQuad(ctx, 72, 48, 86, 36, 15, SKIN.mid);
+  px(ctx, 75, 42, 8, 5, SKIN.shade);
+  const hx = 92;
   const hy = 30;
-  fillPixelEllipse(ctx, hx, hy, 17, 16, SKIN.light);
-  fillPixelEllipse(ctx, hx + 2, hy - 3, 12, 10, SKIN.hi);
-  px(ctx, hx + 5, hy - 6, 6, 3, SKIN.spec);
+  fillPixelEllipse(ctx, hx, hy, 24, 22, SKIN.light);
+  fillPixelEllipse(ctx, hx + 3, hy - 4, 17, 14, SKIN.hi);
+  px(ctx, hx + 7, hy - 8, 8, 4, SKIN.spec);
   // Sculpted nose profile
-  px(ctx, hx + 14, hy - 3, 6, 6, SKIN.hi);
-  px(ctx, hx + 16, hy, 4, 3, SKIN.spec);
+  px(ctx, hx + 20, hy - 4, 8, 8, SKIN.hi);
+  px(ctx, hx + 22, hy, 6, 4, SKIN.spec);
   // Swept silver-white hair crown
-  fillPixelEllipse(ctx, hx - 4, hy - 12, 17, 8, VZ95_PALETTE.silverBright);
-  fillPixelEllipse(ctx, hx - 3, hy - 15, 14, 5, VZ95_PALETTE.silverPure);
-  px(ctx, hx - 16, hy - 8, 9, 13, VZ95_PALETTE.pepperMid);
-  // Gold-rimmed black aviators with cyan gleam
-  px(ctx, hx - 2, hy - 6, 19, 2, VZ95_PALETTE.goldHi);
-  px(ctx, hx + 2, hy - 4, 14, 7, "#030712");
-  px(ctx, hx + 5, hy - 3, 6, 2, "#00f5d4");
-  px(ctx, hx + 7, hy - 2, 3, 1, "#ffffff");
+  fillPixelEllipse(ctx, hx - 5, hy - 16, 23, 10, VZ95_PALETTE.silverBright);
+  fillPixelEllipse(ctx, hx - 4, hy - 20, 19, 7, VZ95_PALETTE.silverPure);
+  px(ctx, hx - 22, hy - 11, 12, 17, VZ95_PALETTE.pepperMid);
+  // Huge gold-rimmed black aviators with cyan gleam
+  px(ctx, hx - 3, hy - 8, 26, 3, VZ95_PALETTE.goldHi);
+  px(ctx, hx + 3, hy - 5, 19, 10, "#030712");
+  px(ctx, hx + 7, hy - 4, 8, 3, "#00f5d4");
+  px(ctx, hx + 10, hy - 2, 4, 2, "#ffffff");
   // Full silver mustache & salt-and-pepper beard
-  px(ctx, hx + 3, hy + 5, 16, 5, VZ95_PALETTE.silverPure);
-  px(ctx, hx + 1, hy + 8, 15, 3, VZ95_PALETTE.silverBright);
-  px(ctx, hx - 3, hy + 10, 17, 5, VZ95_PALETTE.pepperMid);
-  px(ctx, hx + 5, hy + 11, 7, 2, "#5c2610");
+  px(ctx, hx + 4, hy + 7, 22, 7, VZ95_PALETTE.silverPure);
+  px(ctx, hx + 1, hy + 11, 20, 4, VZ95_PALETTE.silverBright);
+  px(ctx, hx - 4, hy + 14, 23, 7, VZ95_PALETTE.pepperMid);
+  px(ctx, hx + 7, hy + 15, 9, 3, "#5c2610");
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "top-right", "#ec4899");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1107,7 +1113,8 @@ function buildPavelVz95Full(withWarpaint: boolean): HTMLCanvasElement {
 
   drawPavelActionHead32Bit(ctx, cx, 6, withWarpaint);
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1268,7 +1275,8 @@ function buildPavelCloseupPortrait(): HTMLCanvasElement {
   px(ctx, cx - 64, 96, 20, 2, "#334155");
   px(ctx, cx + 20, 96, 20, 2, "#334155");
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1320,7 +1328,8 @@ function buildTacticalVest(): HTMLCanvasElement {
   px(ctx, 77, 21, 10, 6, VZ95_PALETTE.goldMid);
   px(ctx, 80, 22, 4, 4, VZ95_PALETTE.goldHi);
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1376,7 +1385,8 @@ function buildCzBren2(): HTMLCanvasElement {
   px(ctx, 156, 14, 10, 9, "#64748b");
   px(ctx, 158, 17, 8, 3, "#090d16");
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1390,7 +1400,8 @@ function buildCzBren2Mag(): HTMLCanvasElement {
     px(ctx, 14, ry, 3, 1, "#fde047");
   }
   px(ctx, 11, 29, 14, 4, "#64748b");
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1434,7 +1445,8 @@ function buildPresidentialStandard(): HTMLCanvasElement {
     px(ctx, fx, 75, 2, 10, fx % 8 === 0 ? VZ95_PALETTE.goldHi : VZ95_PALETTE.goldMid);
   }
 
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1484,7 +1496,8 @@ function buildTinMug(): HTMLCanvasElement {
   // Rolled dark-blue/white enamel rim
   px(ctx, 6, 7, 24, 4, "#f8fafc");
   px(ctx, 6, 6, 24, 2, "#1e293b");
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1497,7 +1510,8 @@ function buildFoilSchnitzel(): HTMLCanvasElement {
   fillPixelQuad(ctx, 22, 18, 36, 14, 4, "#f1f5f9");
   fillPixelQuad(ctx, 14, 22, 30, 20, 3, "#94a3b8");
   px(ctx, 18, 12, 6, 3, "#ffffff");
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1518,7 +1532,8 @@ function buildParachutePack(): HTMLCanvasElement {
   fillPixelEllipse(ctx, 32, 22, 7, 7, "#ffffff");
   fillPixelEllipse(ctx, 32, 22, 5, 5, "#dc2626");
   fillPixelEllipse(ctx, 32, 22, 2, 2, "#1d4ed8");
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1538,7 +1553,8 @@ function buildReflectionBasket(): HTMLCanvasElement {
       px(ctx, wx + ((wy / 4) % 2) * 2, wy, 4, 1, "#fde047");
     }
   }
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 
@@ -1555,7 +1571,8 @@ function buildReflectionDumpling(): HTMLCanvasElement {
   px(ctx, 15, 19, 1, 5, "#e0f2fe");
   px(ctx, 28, 19, 1, 5, "#e0f2fe");
   px(ctx, 19, 22, 6, 2, INK);
-  applySelectiveOutline(c, ctx, INK);
+  applyDirectionalRimLight(c, ctx, "#22d3ee", "left", "#f43f5e");
+  applyChunkyOutline(c, ctx, SOR_INK, 2);
   return c;
 }
 

@@ -46,7 +46,10 @@ General Pavel's toggled stealth mode that drops a Washing Machine Decoy, evades 
 The bait appliance left behind during Flannel Stealth (upgraded to a Golden Oligarch Toilet at higher ranks) that lures non-command invaders and detonates on ambush exit.
 
 **Article 5 Ambush**:
-The explosive exit from Flannel Stealth that detonates the Washing Machine Decoy, grants brief grace invulnerability, triggers bonus weapon attacks scaled by accumulated overcharge stacks, clears blinding smoke, breaches Living Tree Maze walls, extinguishes Nové Rusko tread fires, shatters nearby Potemkin Villages, and jams Kateřina II. Veliká's buzzing crinoline gears.
+The explosive exit from Flannel Stealth that detonates the Washing Machine Decoy, grants brief grace invulnerability, triggers bonus weapon attacks scaled by accumulated **Article 5 Overcharge** stacks, clears blinding smoke, breaches Living Tree Maze walls, extinguishes Nové Rusko tread fires, shatters nearby Potemkin Villages, and jams Kateřina II. Veliká's buzzing crinoline gears.
+
+**Article 5 Overcharge**:
+Charge stacks built over time while hiding in Flannel Stealth (accelerated inside Living Sunflowers, capped at 8 stacks) that amplify the blast damage, radius, and overdrive fire rate of the next Article 5 Ambush.
 
 **Lure Jackpot**:
 A bonus blast, combo surge, and stealth battery refund awarded when 4 or more invaders are baited near the Washing Machine Decoy before triggering an Article 5 Ambush.
@@ -108,8 +111,23 @@ _Avoid_: stealth weapon, silent weapon, suppressed weapon
 **CZ BREN 2**:
 General Pavel's primary 5.56x45mm Czech modular assault rifle, featuring a 3-prong flash hider in loud mode and a quick-detach suppressor in Flannel Stealth.
 
+**800,000 Shells**:
+Loud-only Czech artillery initiative weapon that locks onto the densest invader clusters with delayed 155mm high-explosive shells and unleashes a 12-shell encirclement ring + bunker-buster on Article 5 Ambush.
+
+**FPV Drone Swarm**:
+Covert Weapon that launches homing explosive quadcopters at full cadence in both loud mode and Flannel Stealth, detonating in splash blasts and diving the decoy pile in a turbo swarm on Article 5 Ambush.
+
+**BMW R1250 GS**:
+Loud-only tactical motorcycle weapon that sends piercing ghost bikes down enemy lanes and grants a 1.35s invulnerable flaming charge on Article 5 Ambush while support weapons continue firing.
+
+**RM-70 Vampire**:
+Loud-only directional rocket artillery salvo that fires a wide fan of piercing rockets (igniting burning craters at MK.V) and blankets the Washing Machine Decoy in thermobaric fire on Article 5 Ambush.
+
+**Ghost of Kyiv**:
+Legendary passive upgrade across five ranks that scrambles spectral MiG-29 sorties (1→3 jets) to vaporize standard foes, erase enemy fire, chunk Mission Targets (`10%–22%`), leave slowing contrails, grant morale speed/fire-rate buffs, and auto-scramble in emergencies; also drops rarely as a Winged Trident field pickup.
+
 **Lumberjack Physique**:
-Passive upgrade that increases maximum HP, heals immediately, adds a knockback shockwave on stealth exit, and expands Flannel Fear radius.
+Passive upgrade that increases maximum HP, heals immediately, reduces incoming damage per rank, adds a knockback shockwave on stealth exit, and expands Flannel Fear radius.
 _Avoid_: Lumberjack Flannel
 
 **Pilsner Hydration**:
@@ -117,14 +135,14 @@ Passive upgrade that expands the stealth battery capacity, speeds up passive rec
 _Avoid_: Pilsner Urquell Rage
 
 **NAFO Fella**:
-Allied tracksuit Shiba companion passive that extends dog-tag magnet range and hurls scaling red bricks at nearby invaders.
+Allied tracksuit Shiba companion passive that extends dog-tag magnet range and hurls scaling red bricks (damage, cadence, pierce, and blast radius) at nearby invaders.
 _Avoid_: NAFO Shiba companion, allied dog
 
 **Throwing Rambo Knife**:
-A Covert Weapon that hurls high-velocity piercing serrated combat blades (fanning up to 5 blades at maximum rank and unleashing a radial blade ring on Article 5 Ambush), dealing double damage during Flannel Stealth.
+A Covert Weapon that hurls high-velocity piercing serrated combat blades (fanning up to 5 blades at maximum rank and unleashing a radial blade ring on Article 5 Ambush), dealing `1.85×` damage during Flannel Stealth.
 
 **Spy Special Move**:
-A close-quarters Covert Weapon that executes an instant neck-snap takedown on adjacent invaders, dealing triple damage during Flannel Stealth and half damage in both modes against armored, mechanical, and vehicle targets.
+A close-quarters Covert Weapon that executes an instant neck-snap takedown on adjacent invaders, dealing `2.5×` damage during Flannel Stealth and half damage in both modes against armored, mechanical, and vehicle targets.
 
 **Presidential Flagpole**:
 A loud-only heraldic polearm bearing the motto `"PRAVDA VÍTĚZÍ"` that alternates a piercing forward stab with a wide knockback banner swipe at shorter-medium range and unleashes a full whirlwind on Article 5 Ambush.

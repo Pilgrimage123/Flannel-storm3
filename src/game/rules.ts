@@ -8,7 +8,23 @@ import {
 } from "./catalog";
 import { getLocale, pick, type Locale } from "./i18n";
 import { RANK_TITLES } from "./i18n/catalog";
-import type { Kind, PassiveId, UpgradeId, UpgradeOffer, WeaponId } from "./types";
+import type {
+  Kind,
+  OverflowUpgradeId,
+  PassiveId,
+  UpgradeId,
+  UpgradeOffer,
+  WeaponId,
+} from "./types";
+import {
+  ARTICLE5_MAX_STACKS,
+  LUMBERJACK_DR_PER_RANK,
+  OPTICS_CRIT_CHANCE_PER_RANK,
+  OPTICS_CRIT_DMG_PER_RANK,
+  PILSNER_KILL_REFUND_RATIO_PER_RANK,
+} from "./upgradeBalance";
+
+export { ARTICLE5_MAX_STACKS };
 
 export const HARDCORE_BASE_HP = 135;
 export const HARDCORE_BASE_BATTERY = 4.8;
@@ -259,12 +275,19 @@ export function findRallyingGeneral<T extends { x: number; y: number; active?: b
 }
 
 /**
- * Pilsner Rage grants 35% incoming damage reduction alongside offensive firepower.
+ * Pilsner Rage grants 35% incoming damage reduction alongside offensive firepower;
+ * Lumberjack Physique stacks -5% incoming damage reduction per rank multiplicatively.
  */
-export function computeIncomingPlayerDamage(rawAmount: number, beerRage: number): number {
+export function computeIncomingPlayerDamage(
+  rawAmount: number,
+  beerRage: number,
+  lumberjackRank = 0,
+): number {
   const safe = Math.max(0, rawAmount);
   if (safe === 0) return 0;
-  return beerRage > 0 ? Math.max(1, safe * BEER_RAGE_DAMAGE_TAKEN_MUL) : safe;
+  const rageMul = beerRage > 0 ? BEER_RAGE_DAMAGE_TAKEN_MUL : 1;
+  const lumberMul = Math.max(0.5, 1 - Math.max(0, lumberjackRank) * LUMBERJACK_DR_PER_RANK);
+  return Math.max(1, safe * rageMul * lumberMul);
 }
 
 /**
@@ -273,7 +296,7 @@ export function computeIncomingPlayerDamage(rawAmount: number, beerRage: number)
 export function computeKillBatteryRefund(isStealth: boolean, pilsnerRank: number): number {
   if (isStealth) return 0;
   const rank = Math.max(0, pilsnerRank);
-  return KILL_BATTERY_REFUND_SEC * (1 + rank * 0.25);
+  return KILL_BATTERY_REFUND_SEC * (1 + rank * PILSNER_KILL_REFUND_RATIO_PER_RANK);
 }
 
 /**
@@ -286,8 +309,8 @@ export function computeCritProfile(
   opticsRank = 0,
 ): { chance: number; multiplier: number } {
   const r = Math.max(0, opticsRank);
-  const chanceBonus = r * 0.06;
-  const dmgBonus = r * 0.14;
+  const chanceBonus = r * OPTICS_CRIT_CHANCE_PER_RANK;
+  const dmgBonus = r * OPTICS_CRIT_DMG_PER_RANK;
   if (ambushOrDash)
     return { chance: Math.min(0.85, 0.38 + chanceBonus), multiplier: 1.9 + dmgBonus };
   if (covertCrit) {
@@ -348,7 +371,7 @@ export function computeDamageMultipliers(
   combo: number,
   beerRage: number,
 ): { dmgMul: number; rateMul: number; areaMul: number } {
-  const stacks = Math.max(0, ambushStacks);
+  const stacks = Math.min(ARTICLE5_MAX_STACKS, Math.max(0, ambushStacks));
   const safeCombo = Math.max(0, combo);
   const hasRage = beerRage > 0;
 
@@ -409,6 +432,7 @@ export function canRerollUpgradeOffers(
   passiveRanks: Record<PassiveId, number>,
   currentOfferCount: number,
   unlockedUpgrades?: ReadonlySet<WeaponId | PassiveId>,
+  excludeOverflowIds?: ReadonlySet<OverflowUpgradeId>,
 ): boolean {
   if (currentOfferCount <= 0) return false;
   let coreEligible = 0;
@@ -423,7 +447,11 @@ export function canRerollUpgradeOffers(
     if (owned < PASSIVE_MAX_RANK) coreEligible++;
   }
   if (coreEligible === 0) {
-    return VETERAN_REQUISITIONS.length > currentOfferCount;
+    let overflowEligible = 0;
+    for (const id of VETERAN_REQUISITIONS) {
+      if (!excludeOverflowIds?.has(id)) overflowEligible++;
+    }
+    return overflowEligible > currentOfferCount;
   }
   return coreEligible > currentOfferCount;
 }
@@ -435,6 +463,7 @@ export function rollUpgradeOffers(
   locale: Locale = getLocale(),
   previousIds?: readonly UpgradeId[],
   unlockedUpgrades?: ReadonlySet<WeaponId | PassiveId>,
+  excludeOverflowIds?: ReadonlySet<OverflowUpgradeId>,
 ): UpgradeOffer[] {
   const newWeapons: UpgradeOffer[] = [];
   const otherPool: UpgradeOffer[] = [];
@@ -494,12 +523,14 @@ export function rollUpgradeOffers(
     }
   }
 
-  // All 69 core upgrades maxed: roll 3 distinct cards from Veteran Requisition overflow pool
-  const overflowPool = VETERAN_REQUISITIONS.map((id) => offerFor(id, 1, locale));
+  // All core upgrades maxed: roll up to 3 distinct cards from Veteran Requisition overflow pool
+  const overflowPool = VETERAN_REQUISITIONS.filter((id) => !excludeOverflowIds?.has(id)).map((id) =>
+    offerFor(id, 1, locale),
+  );
   for (let attempt = 0; attempt < 4; attempt++) {
     shuffle(overflowPool);
     const picks = overflowPool.slice(0, 3);
-    if (!isSameSet(picks) || attempt === 3) return picks;
+    if (overflowPool.length <= 3 || !isSameSet(picks) || attempt === 3) return picks;
   }
   return overflowPool.slice(0, 3);
 }

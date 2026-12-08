@@ -135,21 +135,21 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       blurb: "Aimed rocket salvo",
       loud: "Aimed fan of piercing rockets toward the nearest threat. MK.V ignites burning craters.",
       ambush: "Thermobaric inferno blankets the washing machine decoy.",
-      mkv: "MK.V OVERDRIVE: 14-rocket aimed saturation salvo that leaves thermobaric fire on impact!",
+      mkv: "MK.V OVERDRIVE: 15-rocket aimed saturation salvo that leaves thermobaric fire on impact!",
     },
     cs: {
       name: "RM-70 Vampire",
       blurb: "Mířená raketová salva",
       loud: "Mířený vějíř průrazných raket na nejbližší hrozbu. MK.V zapaluje hořící krátery.",
       ambush: "Termobarické peklo zasype návnadu s pračkou.",
-      mkv: "MK.V PŘETÍŽENÍ: 14raketová mířená salva, která po dopadu zanechává termobarický oheň!",
+      mkv: "MK.V PŘETÍŽENÍ: 15raketová mířená salva, která po dopadu zanechává termobarický oheň!",
     },
     uk: {
       name: "RM-70 Vampire",
       blurb: "Прицільний ракетний залп",
       loud: "Прицільне віяло пробивних ракет у найближчу загрозу. MK.V залишає палаючі вирви.",
       ambush: "Термобаричне пекло накриває приманку з пралкою.",
-      mkv: "MK.V ФОРСАЖ: прицільний залп із 14 ракет, що залишає термобаричний вогонь після влучання!",
+      mkv: "MK.V ФОРСАЖ: прицільний залп із 15 ракет, що залишає термобаричний вогонь після влучання!",
     },
   },
   knife: {
@@ -159,7 +159,7 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       loud: "Hurls high-velocity piercing Rambo knives at nearby hostiles (fans up to 5 blades).",
       ambush: "Radial 12-blade steel tornado erupts around Pavel on ambush exit.",
       stealth:
-        "Stays active in Flannel Stealth dealing 2× damage to K-9s, NK Ninjas, Generals & Mission Targets.",
+        "Stays active in Flannel Stealth dealing 1.85× damage to K-9s, NK Ninjas, Generals & Mission Targets.",
       mkv: "MK.V OVERDRIVE: 5-blade serrated fan with triple pierce + full 360° ambush knife ring!",
     },
     cs: {
@@ -168,7 +168,7 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       loud: "Vrhá rychlé průrazné nože Rambo na blízké nepřátele (vějíř až 5 čepelí).",
       ambush: "Kruhové ocelové tornádo 12 nožů vybuchne kolem Pavla při přepadu.",
       stealth:
-        "Aktivní ve Flanelovém maskování s 2× poškozením proti psům K-9, nindžům, generálům a cílům.",
+        "Aktivní ve Flanelovém maskování s 1,85× poškozením proti psům K-9, nindžům, generálům a cílům.",
       mkv: "MK.V PŘETÍŽENÍ: 5čepelový zubatý vějíř s trojitým průrazem + 360° prstenec nožů při přepadu!",
     },
     uk: {
@@ -176,7 +176,7 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       blurb: "Зубчастий тихий клинок",
       loud: "Кидає швидкі пробивні ножі Рембо в ближніх ворогів (віяло до 5 лез).",
       ambush: "Кільцеве сталеве торнадо з 12 ножів розлітається навколо Павела під час засідки.",
-      stealth: "Працює у Фланелевій невидимості з 2× шкодою по K-9, ніндзя, генералах і босах.",
+      stealth: "Працює у Фланелевій невидимості з 1,85× шкодою по K-9, ніндзя, генералах і босах.",
       mkv: "MK.V ФОРСАЖ: віяло з 5 зубчастих ножів із потрійним пробиттям + 360° кільце в засідці!",
     },
   },
@@ -187,7 +187,7 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       loud: "Instant close-quarters neck-snap takedown on adjacent invaders (0.5× vs. vehicles/armor).",
       ambush: "Chains rapid takedowns across nearby enemies on ambush exit.",
       stealth:
-        "Lethal covert neck-snap dealing 3× damage in Flannel Stealth (0.5× vs. armored/vehicles/mechs).",
+        "Lethal covert neck-snap dealing 2.5× damage in Flannel Stealth (0.5× vs. armored/vehicles/mechs).",
       mkv: "MK.V OVERDRIVE: Chains 3 simultaneous silent neck-snaps within extended reach!",
     },
     cs: {
@@ -196,7 +196,7 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       loud: "Okamžitý chvat zblízka lámající vaz nejbližším nepřátelům (0,5× proti technice a pancíři).",
       ambush: "Zřetězí bleskové zneškodnění okolních nepřátel při výstupu ze stealthu.",
       stealth:
-        "Smrtící tichý chvat s 3× poškozením ve Flanelovém maskování (0,5× proti vozidlům a mechům).",
+        "Smrtící tichý chvat s 2,5× poškozením ve Flanelovém maskování (0,5× proti vozidlům a mechům).",
       mkv: "MK.V PŘETÍŽENÍ: Zřetězí 3 blesková tichá zlámaní vazu najednou v prodlouženém dosahu!",
     },
     uk: {
@@ -205,7 +205,7 @@ export const WEAPON_COPY: Record<WeaponId, Localized<LocalizedWeaponCopy>> = {
       loud: "Миттєвий ближній прийом зі зламом шиї найближчим ворогам (0,5× по техніці й броні).",
       ambush: "Ланцюгова серія знешкоджень поблизу на виході із засідки.",
       stealth:
-        "Смертельний тихий прийом із 3× шкодою у Фланелевій невидимості (0,5× по техніці й мехах).",
+        "Смертельний тихий прийом із 2,5× шкодою у Фланелевій невидимості (0,5× по техніці й мехах).",
       mkv: "MK.V ФОРСАЖ: ланцюг із 3 миттєвих тихих зламів шиї в розширеному радіусі!",
     },
   },
@@ -238,38 +238,38 @@ export const PASSIVE_COPY: Record<PassiveId, Localized<LocalizedPassiveCopy>> = 
   lumberjack: {
     en: {
       name: "Lumberjack Physique",
-      blurb: "+25% HP & shockwave",
+      blurb: "+25% HP, -5% dmg & shockwave",
       detail:
-        "Boosts Max HP (+25%), heals immediately, slams crowds back on stealth exit, and expands Flannel Fear radius.",
+        "Boosts Max HP (+25%), reduces damage taken (-5%/rank), heals immediately, slams crowds on stealth exit, and expands Flannel Fear.",
     },
     cs: {
       name: "Dřevorubecká fyzička",
-      blurb: "+25 % HP a tlaková vlna",
+      blurb: "+25 % HP, -5 % zásah a vlna",
       detail:
-        "Zvyšuje max. HP (+25 %), okamžitě léčí, odrazí davy při výstupu ze stealthu a rozšiřuje dosah Flanelového děsu.",
+        "Zvyšuje max. HP (+25 %), snižuje obdržené poškození (-5 %/st.), okamžitě léčí, odrazí davy při přepadu a rozšiřuje Flanelový děs.",
     },
     uk: {
       name: "Статура лісоруба",
-      blurb: "+25% HP і ударна хвиля",
+      blurb: "+25% HP, -5% шкоди й хвиля",
       detail:
-        "Збільшує макс. HP (+25%), миттєво лікує, відкидає натовп на виході зі стелсу й розширює Фланелевий жах.",
+        "Збільшує макс. HP (+25%), зменшує вхідну шкоду (-5%/рів.), миттєво лікує, відкидає натовп на виході зі стелсу й розширює Фланелевий жах.",
     },
   },
   pilsner: {
     en: {
       name: "Pilsner Hydration",
-      blurb: "+1.1s battery & recharge",
+      blurb: "+1.0s battery & recharge",
       detail: "Bigger stealth battery, faster passive recharge, and stronger kill battery refunds.",
     },
     cs: {
       name: "Plzeňská hydratace",
-      blurb: "+1,1 s baterie a dobíjení",
+      blurb: "+1,0 s baterie a dobíjení",
       detail:
         "Větší kapacita stealth baterie, rychlejší pasivní dobíjení a větší návrat energie za zabití.",
     },
     uk: {
       name: "Пльзенська гідратація",
-      blurb: "+1,1 с батареї й заряд",
+      blurb: "+1,0 с батареї й заряд",
       detail:
         "Більша ємність батареї стелсу, швидше пасивне заряджання й більша віддача за вбивства.",
     },
@@ -296,59 +296,59 @@ export const PASSIVE_COPY: Record<PassiveId, Localized<LocalizedPassiveCopy>> = 
       name: "Ghost of Kyiv",
       blurb: "Supersonic board-clear & Last Stand",
       detail:
-        'Scrambles spectral MiG-29 sorties (1→3 jets) that vaporize standard foes, erase enemy fire, chunk bosses (15–22%), pull loose tags, leave slowing contrails, and grant +Move/+Fire Morale. Auto-scrambles at <25% HP or critical swarm! "They say it\'s just a story. Tell that to the empty sky."',
+        'Scrambles spectral MiG-29 sorties (1→3 jets) that vaporize standard foes, erase enemy fire, chunk bosses (10–22%), pull loose tags, leave slowing contrails, and grant +Move/+Fire Morale. Auto-scrambles at <25% HP or critical swarm! "They say it\'s just a story. Tell that to the empty sky."',
     },
     cs: {
       name: "Duch Kyjeva",
       blurb: "Nadzvukový průlet a Poslední záchrana",
       detail:
-        "Vysílá přízračné MiG-29 (1→3 letouny), které vymažou běžné nepřátele i střely, sejmou kus HP bossům (15–22 %), přitáhnou známky, zanechají zpomalující stopy a dají morálku +Pohyb/+Palba. Automatický start pod 25 % HP nebo při kritickém roji! „Říkají, že je to jen legenda. Povězte to prázdnému nebi.“",
+        "Vysílá přízračné MiG-29 (1→3 letouny), které vymažou běžné nepřátele i střely, sejmou kus HP bossům (10–22 %), přitáhnou známky, zanechají zpomalující stopy a dají morálku +Pohyb/+Palba. Automatický start pod 25 % HP nebo při kritickém roji! „Říkají, že je to jen legenda. Povězte to prázdnému nebi.“",
     },
     uk: {
       name: "Привид Києва",
       blurb: "Надзвуковий удар і Останній рубіж",
       detail:
-        "Піднімає примарні МіГ-29 (1→3 літаки), що випаровують рядових ворогів і кулі, знімають шмат HP босам (15–22%), стягують жетони, лишають сповільнюючий слід і дають мораль +Рух/+Вогонь. Автовиліт при <25% HP чи критичному натовпі! «Кажуть, це лише легенда. Скажіть це порожньому небу.»",
+        "Піднімає примарні МіГ-29 (1→3 літаки), що випаровують рядових ворогів і кулі, знімають шмат HP босам (10–22%), стягують жетони, лишають сповільнюючий слід і дають мораль +Рух/+Вогонь. Автовиліт при <25% HP чи критичному натовпі! «Кажуть, це лише легенда. Скажіть це порожньому небу.»",
     },
   },
   optics: {
     en: {
       name: "Czech Optics",
-      blurb: "+6% crit & +14% crit dmg",
+      blurb: "+5% crit & +10% crit dmg",
       detail:
-        "Meopta tactical glass boosts critical hit chance (+6%) and critical hit damage (+14%) per rank.",
+        "Meopta tactical glass boosts critical hit chance (+5%) and critical hit damage (+10%) per rank.",
     },
     cs: {
       name: "Česká optika",
-      blurb: "+6 % krit a +14 % krit. zásah",
+      blurb: "+5 % krit a +10 % krit. zásah",
       detail:
-        "Taktická optika Meopta zvyšuje šanci na kritický zásah (+6 %) a kritické poškození (+14 %) za stupeň.",
+        "Taktická optika Meopta zvyšuje šanci na kritický zásah (+5 %) a kritické poškození (+10 %) za stupeň.",
     },
     uk: {
       name: "Чеська оптика",
-      blurb: "+6% крит і +14% крит. шкода",
+      blurb: "+5% крит і +10% крит. шкода",
       detail:
-        "Тактична оптика Meopta підвищує шанс криту (+6%) та критичну шкоду (+14%) за кожен рівень.",
+        "Тактична оптика Meopta підвищує шанс криту (+5%) та критичну шкоду (+10%) за кожен рівень.",
     },
   },
   logistics: {
     en: {
       name: "Field Logistics",
-      blurb: "+9% fire rate cadence",
+      blurb: "+7% fire rate cadence",
       detail:
-        "Streamlined Czech ammo supply speeds up all weapon cooldowns and volley cadence (+9% per rank).",
+        "Streamlined Czech ammo supply speeds up all weapon cooldowns and volley cadence (+7% per rank).",
     },
     cs: {
       name: "Polní logistika",
-      blurb: "+9 % kadence palby",
+      blurb: "+7 % kadence palby",
       detail:
-        "Plynulé české zásobování zrychluje přebíjení a kadenci všech zbraní (+9 % za stupeň).",
+        "Plynulé české zásobování zrychluje přebíjení a kadenci všech zbraní (+7 % za stupeň).",
     },
     uk: {
       name: "Польова логістика",
-      blurb: "+9% темпу стрільби",
+      blurb: "+7% темпу стрільби",
       detail:
-        "Налагоджене чеське постачання прискорює перезарядку й темп стрільби всієї зброї (+9% за рівень).",
+        "Налагоджене чеське постачання прискорює перезарядку й темп стрільби всієї зброї (+7% за рівень).",
     },
   },
 };
@@ -364,17 +364,17 @@ export const OVERFLOW_COPY: Record<OverflowUpgradeId, Localized<LocalizedOverflo
     en: {
       name: "Field Rations",
       blurb: "VETERAN REQUISITION",
-      detail: "Restores 35 HP immediately and triggers 3.5s Pilsner Rage!",
+      detail: "Restores 40% Max HP immediately and triggers 4s Pilsner Rage!",
     },
     cs: {
       name: "Polní dávky",
       blurb: "VETERÁNSKÁ REKVIZICE",
-      detail: "Okamžitě obnoví 35 HP a spustí 3,5s Plzeňský amok!",
+      detail: "Okamžitě obnoví 40 % max. HP a spustí 4s Plzeňský amok!",
     },
     uk: {
       name: "Польовий сухпайок",
       blurb: "ВЕТЕРАНСЬКИЙ ЗАПИТ",
-      detail: "Миттєво відновлює 35 HP і вмикає 3,5 с Пльзенської люті!",
+      detail: "Миттєво відновлює 40% макс. HP і вмикає 4 с Пльзенської люті!",
     },
   },
   vet_munitions: {
@@ -415,17 +415,17 @@ export const OVERFLOW_COPY: Record<OverflowUpgradeId, Localized<LocalizedOverflo
     en: {
       name: "Tactical Vest",
       blurb: "VETERAN REQUISITION",
-      detail: "Adds +15 Max HP and heals 15 HP immediately.",
+      detail: "Adds +18 Max HP and heals 18 HP immediately.",
     },
     cs: {
       name: "Taktická vesta",
       blurb: "VETERÁNSKÁ REKVIZICE",
-      detail: "Přidá +15 max. HP a okamžitě vyléčí 15 HP.",
+      detail: "Přidá +18 max. HP a okamžitě vyléčí 18 HP.",
     },
     uk: {
       name: "Тактичний бронежилет",
       blurb: "ВЕТЕРАНСЬКИЙ ЗАПИТ",
-      detail: "Додає +15 макс. HP і миттєво лікує 15 HP.",
+      detail: "Додає +18 макс. HP і миттєво лікує 18 HP.",
     },
   },
 };

@@ -1,6 +1,7 @@
 import { getLocale, pick, type Locale } from "./i18n";
 import { GHOST_FLAVOR_QUOTES_I18N } from "./i18n/catalog";
 import type { Kind } from "./types";
+import { GHOST_RANK_PROFILES, type GhostRankBalance } from "./upgradeBalance";
 
 export const GHOST_TELEGRAPH_SEC = 0.55;
 export const GHOST_FLYBY_SEC = 0.48;
@@ -22,15 +23,7 @@ export const GHOST_TRIDENT_HEAL_RATIO = 0.15;
 export type GhostStrikePhase = "idle" | "telegraph" | "flyby" | "aftermath";
 export type GhostStrikeSource = "passive" | "emergency" | "pickup";
 
-export interface GhostRankProfile {
-  rank: number;
-  cooldownSec: number;
-  jetCount: 1 | 2 | 3;
-  bossDamageRatio: number;
-  contrailDpsBase: number;
-  safetyGraceSec: number;
-  moraleMaxBonus: number;
-}
+export type GhostRankProfile = GhostRankBalance;
 
 export interface GhostMoraleBuff {
   enemiesCleared: number;
@@ -78,50 +71,8 @@ export function getGhostFlavorQuote(strikeCount: number, locale: Locale = getLoc
 }
 
 export function getGhostRankProfile(rank: number): GhostRankProfile {
-  const clamped = Math.max(0, Math.min(3, Math.floor(rank)));
-  if (clamped >= 3) {
-    return {
-      rank: 3,
-      cooldownSec: 36,
-      jetCount: 3,
-      bossDamageRatio: 0.22,
-      contrailDpsBase: 48,
-      safetyGraceSec: 1.2,
-      moraleMaxBonus: 0.42,
-    };
-  }
-  if (clamped === 2) {
-    return {
-      rank: 2,
-      cooldownSec: 44,
-      jetCount: 2,
-      bossDamageRatio: 0.18,
-      contrailDpsBase: 36,
-      safetyGraceSec: 0.95,
-      moraleMaxBonus: 0.36,
-    };
-  }
-  if (clamped === 1) {
-    return {
-      rank: 1,
-      cooldownSec: 52,
-      jetCount: 1,
-      bossDamageRatio: 0.15,
-      contrailDpsBase: 26,
-      safetyGraceSec: 0.75,
-      moraleMaxBonus: 0.3,
-    };
-  }
-  // Rank 0 = Winged Trident floor pickup without passive equipped
-  return {
-    rank: 0,
-    cooldownSec: 52,
-    jetCount: 1,
-    bossDamageRatio: 0.16,
-    contrailDpsBase: 28,
-    safetyGraceSec: 0.8,
-    moraleMaxBonus: 0.32,
-  };
+  const clamped = Math.max(0, Math.min(5, Math.floor(rank)));
+  return GHOST_RANK_PROFILES[clamped]!;
 }
 
 /**

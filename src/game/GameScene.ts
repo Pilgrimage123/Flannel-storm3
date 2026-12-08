@@ -89,6 +89,7 @@ import {
   type RallyFlagState,
   type SunflowerPatchSpec,
 } from "./rules";
+import { ARTICLE5_MAX_STACKS, LOGISTICS_RATE_PER_RANK } from "./upgradeBalance";
 import { EnemySystem } from "./systems/EnemySystem";
 import { FxSystem } from "./systems/FxSystem";
 import { LootSystem } from "./systems/LootSystem";
@@ -3657,7 +3658,7 @@ export class GameScene extends Phaser.Scene {
       this.stealthHudText.setColor(isHot ? "#ffd60a" : "#00f5d4");
 
       // Segmented Article 5 stack pips directly below label
-      const maxPips = Math.min(8, Math.max(4, Math.floor(this.maxBattery / 0.5)));
+      const maxPips = Math.min(ARTICLE5_MAX_STACKS, Math.max(4, Math.floor(this.maxBattery / 0.5)));
       const pipW = 6;
       const pipGap = 2;
       const totalPipW = maxPips * pipW + (maxPips - 1) * pipGap;
@@ -4209,7 +4210,7 @@ export class GameScene extends Phaser.Scene {
       this.overAcc += dt * coverMul.stackRateMul;
       while (this.overAcc >= 0.5) {
         this.overAcc -= 0.5;
-        this.stacks += 1;
+        this.stacks = Math.min(ARTICLE5_MAX_STACKS, this.stacks + 1);
       }
       this.beacon.setPosition(this.decoy.x, this.decoy.y);
       this.beacon.setScale(1 + Math.sin(this.timeSurvived * 8) * 0.12);
@@ -4252,7 +4253,7 @@ export class GameScene extends Phaser.Scene {
       base *
       computeRallyBuffMultipliers(this.inRallyAura, this.liberatedFlagCount).rateMul *
       (this.ghostMoraleT > 0 ? 1 + this.ghostMoraleBonus : 1) *
-      (1 + this.lootSystem.ranks.logistics * 0.09) *
+      (1 + this.lootSystem.ranks.logistics * LOGISTICS_RATE_PER_RANK) *
       this.lootSystem.getVetRateMul()
     );
   }
@@ -4539,7 +4540,12 @@ export class GameScene extends Phaser.Scene {
       this.pushStats();
       return;
     }
-    const finalAmt = Math.max(1, Math.round(computeIncomingPlayerDamage(amount, this.beerRage)));
+    const finalAmt = Math.max(
+      1,
+      Math.round(
+        computeIncomingPlayerDamage(amount, this.beerRage, this.lootSystem.ranks.lumberjack),
+      ),
+    );
     this.hp -= finalAmt;
     this.iFrame = POST_HIT_INVULN_SEC;
     this.hitFlashT = 0.11;

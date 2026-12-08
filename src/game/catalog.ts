@@ -71,7 +71,7 @@ export const WEAPONS: WeaponDef[] = [
     ambush: "Radial 12-blade steel tornado erupts around Pavel on ambush exit.",
     covert: true,
     stealth:
-      "Stays active in Flannel Stealth dealing 2× damage to K-9s, NK Ninjas, Generals & Mission Targets.",
+      "Stays active in Flannel Stealth dealing 1.85× damage to K-9s, NK Ninjas, Generals & Mission Targets.",
   },
   {
     id: "spy",
@@ -81,7 +81,7 @@ export const WEAPONS: WeaponDef[] = [
     ambush: "Chains rapid takedowns across nearby enemies on ambush exit.",
     covert: true,
     stealth:
-      "Lethal covert neck-snap dealing 3× damage in Flannel Stealth (0.5× vs. armored/vehicles/mechs).",
+      "Lethal covert neck-snap dealing 2.5× damage in Flannel Stealth (0.5× vs. armored/vehicles/mechs).",
   },
   {
     id: "flagpole",
@@ -96,14 +96,14 @@ export const PASSIVES: PassiveDef[] = [
   {
     id: "lumberjack",
     name: "Lumberjack Physique",
-    blurb: "+25% HP & shockwave",
+    blurb: "+25% HP, -5% dmg & shockwave",
     detail:
-      "Boosts Max HP (+25%), heals immediately, slams crowds back on stealth exit, and expands Flannel Fear radius.",
+      "Boosts Max HP (+25%), reduces damage taken (-5%/rank), heals immediately, slams crowds on stealth exit, and expands Flannel Fear.",
   },
   {
     id: "pilsner",
     name: "Pilsner Hydration",
-    blurb: "+1.1s battery & recharge",
+    blurb: "+1.0s battery & recharge",
     detail: "Bigger stealth battery, faster passive recharge, and stronger kill battery refunds.",
   },
   {
@@ -117,21 +117,21 @@ export const PASSIVES: PassiveDef[] = [
     name: "Ghost of Kyiv",
     blurb: "Supersonic board-clear & Last Stand",
     detail:
-      'Scrambles spectral MiG-29 sorties (1→3 jets) that vaporize standard foes, erase enemy fire, chunk bosses (15–22%), pull loose tags, leave slowing contrails, and grant +Move/+Fire Morale. Auto-scrambles at <25% HP or critical swarm! "They say it\'s just a story. Tell that to the empty sky."',
+      'Scrambles spectral MiG-29 sorties (1→3 jets) that vaporize standard foes, erase enemy fire, chunk bosses (10–22%), pull loose tags, leave slowing contrails, and grant +Move/+Fire Morale. Auto-scrambles at <25% HP or critical swarm! "They say it\'s just a story. Tell that to the empty sky."',
   },
   {
     id: "optics",
     name: "Czech Optics",
-    blurb: "+6% crit & +14% crit dmg",
+    blurb: "+5% crit & +10% crit dmg",
     detail:
-      "Meopta tactical glass boosts critical hit chance (+6%) and critical hit damage (+14%) per rank.",
+      "Meopta tactical glass boosts critical hit chance (+5%) and critical hit damage (+10%) per rank.",
   },
   {
     id: "logistics",
     name: "Field Logistics",
-    blurb: "+9% fire rate cadence",
+    blurb: "+7% fire rate cadence",
     detail:
-      "Streamlined Czech ammo supply speeds up all weapon cooldowns and volley cadence (+9% per rank).",
+      "Streamlined Czech ammo supply speeds up all weapon cooldowns and volley cadence (+7% per rank).",
   },
 ];
 

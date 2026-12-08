@@ -8,11 +8,24 @@ import {
   areAllUpgradesMaxed,
   canRerollUpgradeOffers,
   HARDCORE_BASE_HP,
+  HARDCORE_BASE_RECHARGE,
   nextXpNeed,
   PILSNER_RAGE_SEC,
   rollUpgradeOffers,
 } from "../rules";
 import type { OverflowUpgradeId, PassiveId, UpgradeId, UpgradeOffer, WeaponId } from "../types";
+import {
+  getNafoBrickProfile,
+  LUMBERJACK_HP_RATIO_PER_RANK,
+  PILSNER_BATTERY_PER_RANK,
+  PILSNER_RECHARGE_RATIO_PER_RANK,
+  VET_LOADER_MAX_PICKS,
+  VET_LOADER_RATE_PER_PICK,
+  VET_MUNITIONS_DMG_PER_PICK,
+  VET_RATIONS_HEAL_RATIO,
+  VET_RATIONS_RAGE_SEC,
+  VET_VEST_HP_GAIN,
+} from "../upgradeBalance";
 
 export interface LootContext {
   player: Phaser.Physics.Arcade.Sprite;
@@ -87,6 +100,7 @@ export class LootSystem {
   vetLoaderCount = 0;
   vetVestCount = 0;
   private lastOfferIds: UpgradeId[] = [];
+  private readonly excludedOverflow = new Set<OverflowUpgradeId>();
   private brickT = 0;
   private vacuumT = 0;
 
@@ -293,11 +307,19 @@ export class LootSystem {
   }
 
   getVetDamageMul(): number {
-    return 1 + this.vetMunitionsCount * 0.06;
+    return 1 + this.vetMunitionsCount * VET_MUNITIONS_DMG_PER_PICK;
   }
 
   getVetRateMul(): number {
-    return 1 + Math.min(0.5, this.vetLoaderCount * 0.05);
+    return 1 + Math.min(VET_LOADER_MAX_PICKS, this.vetLoaderCount) * VET_LOADER_RATE_PER_PICK;
+  }
+
+  private getExcludedOverflow(): ReadonlySet<OverflowUpgradeId> | undefined {
+    this.excludedOverflow.clear();
+    if (this.vetLoaderCount >= VET_LOADER_MAX_PICKS) {
+      this.excludedOverflow.add("vet_loader");
+    }
+    return this.excludedOverflow.size > 0 ? this.excludedOverflow : undefined;
   }
 
   getCanReroll(): boolean {
@@ -307,6 +329,7 @@ export class LootSystem {
       this.ranks,
       this.lastOfferIds.length || 3,
       this.ctx.getUnlockedUpgrades?.(),
+      this.getExcludedOverflow(),
     );
   }
 
@@ -354,6 +377,7 @@ export class LootSystem {
       getLocale(),
       previousIds,
       this.ctx.getUnlockedUpgrades?.(),
+      this.getExcludedOverflow(),
     );
   }
 
@@ -374,12 +398,13 @@ export class LootSystem {
         this.ctx.banner("OVERCLOCKED LOADER (+5% RATE)", "#ffd60a");
       } else if (ovId === "vet_vest") {
         this.vetVestCount += 1;
-        this.ctx.setMaxHp(this.ctx.getMaxHp() + 15);
-        this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 15));
-        this.ctx.banner("TACTICAL VEST (+15 MAX HP)", "#ffd60a");
+        this.ctx.setMaxHp(this.ctx.getMaxHp() + VET_VEST_HP_GAIN);
+        this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + VET_VEST_HP_GAIN));
+        this.ctx.banner(`TACTICAL VEST (+${VET_VEST_HP_GAIN} MAX HP)`, "#ffd60a");
       } else {
-        this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + 35));
-        this.ctx.triggerBeerRage(3.5);
+        const healAmt = Math.max(40, Math.round(this.ctx.getMaxHp() * VET_RATIONS_HEAL_RATIO));
+        this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + healAmt));
+        this.ctx.triggerBeerRage(VET_RATIONS_RAGE_SEC);
         this.ctx.banner(pick(LOOT_COPY.fieldRationsBanner, getLocale()), "#ffd60a");
       }
     } else {
@@ -398,14 +423,16 @@ export class LootSystem {
         if (this.ranks[pid] < PASSIVE_MAX_RANK) {
           this.ranks[pid] += 1;
           if (pid === "lumberjack") {
-            const gain = Math.round(HARDCORE_BASE_HP * 0.25);
+            const gain = Math.round(HARDCORE_BASE_HP * LUMBERJACK_HP_RATIO_PER_RANK);
             this.ctx.setMaxHp(this.ctx.getMaxHp() + gain);
             this.ctx.setHp(Math.min(this.ctx.getMaxHp(), this.ctx.getHp() + gain));
           }
           if (pid === "pilsner") {
-            const nextMax = this.ctx.getMaxBattery() + 1.1;
+            const nextMax = this.ctx.getMaxBattery() + PILSNER_BATTERY_PER_RANK;
             this.ctx.setMaxBattery(nextMax);
-            this.ctx.setRecharge(this.ctx.getRecharge() * 1.2);
+            this.ctx.setRecharge(
+              HARDCORE_BASE_RECHARGE * (1 + this.ranks.pilsner * PILSNER_RECHARGE_RATIO_PER_RANK),
+            );
             this.ctx.setBattery(Math.min(nextMax, this.ctx.getBattery() + nextMax * 0.6));
           }
           if (pid === "nafo") this.dog.setVisible(true);
@@ -446,24 +473,23 @@ export class LootSystem {
     this.dog.setFlipX(faceX < 0);
     this.brickT -= dt;
     if (this.brickT <= 0) {
-      this.brickT = Math.max(0.42, 1.15 - this.ranks.nafo * 0.22);
+      const brick = getNafoBrickProfile(this.ranks.nafo);
+      this.brickT = brick.intervalSec;
       const target = this.ctx.findNearestEnemy(this.dog.x, this.dog.y, true);
       if (target) {
         const ang = Math.atan2(target.y - this.dog.y, target.x - this.dog.x);
-        const brickDmg = (14 + this.ranks.nafo * 7) * this.ctx.dmgMul();
-        const pierce = this.ranks.nafo >= 2 ? 2 : 1;
-        const aoe = this.ranks.nafo >= 3 ? 38 : this.ranks.nafo >= 2 ? 24 : 0;
+        const brickDmg = brick.damage * this.ctx.dmgMul();
         this.ctx.shoot(
           this.dog.x,
           this.dog.y,
           ang,
           310,
           brickDmg,
-          pierce,
+          brick.pierce,
           false,
           "brick",
           1.3,
-          aoe,
+          brick.aoe,
         );
       }
     }

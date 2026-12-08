@@ -24,12 +24,26 @@ describe("Ghost of Kyiv rules", () => {
     const r1 = getGhostRankProfile(1);
     const r2 = getGhostRankProfile(2);
     const r3 = getGhostRankProfile(3);
+    const r4 = getGhostRankProfile(4);
+    const r5 = getGhostRankProfile(5);
 
     assert.equal(r1.jetCount, 1);
-    assert.equal(r2.jetCount, 2);
-    assert.equal(r3.jetCount, 3);
-    assert.ok(r3.cooldownSec < r2.cooldownSec && r2.cooldownSec < r1.cooldownSec);
-    assert.ok(r3.bossDamageRatio > r2.bossDamageRatio && r2.bossDamageRatio > r1.bossDamageRatio);
+    assert.equal(r2.jetCount, 1);
+    assert.equal(r3.jetCount, 2);
+    assert.equal(r4.jetCount, 2);
+    assert.equal(r5.jetCount, 3);
+    assert.ok(
+      r5.cooldownSec < r4.cooldownSec &&
+        r4.cooldownSec < r3.cooldownSec &&
+        r3.cooldownSec < r2.cooldownSec &&
+        r2.cooldownSec < r1.cooldownSec,
+    );
+    assert.ok(
+      r5.bossDamageRatio > r4.bossDamageRatio &&
+        r4.bossDamageRatio > r3.bossDamageRatio &&
+        r3.bossDamageRatio > r2.bossDamageRatio &&
+        r2.bossDamageRatio > r1.bossDamageRatio,
+    );
     assert.equal(r0.jetCount, 1);
 
     assert.equal(getGhostFormationOffsets(1).length, 1);
@@ -103,15 +117,15 @@ describe("Ghost of Kyiv rules", () => {
     const small = computeGhostMoraleBuff(0, 1);
     const mid = computeGhostMoraleBuff(20, 1);
     const hugeR1 = computeGhostMoraleBuff(200, 1);
-    const hugeR3 = computeGhostMoraleBuff(200, 3);
+    const hugeR5 = computeGhostMoraleBuff(200, 5);
 
     assert.equal(small.durationSec, GHOST_MORALE_DURATION_SEC);
     assert.equal(small.pctLabel, 5);
     assert.ok(mid.moveSpeedBonus > small.moveSpeedBonus);
     assert.equal(mid.moveSpeedMul, 1 + mid.moveSpeedBonus);
     assert.equal(mid.attackSpeedMul, 1 + mid.attackSpeedBonus);
-    assert.equal(hugeR1.pctLabel, 30);
-    assert.equal(hugeR3.pctLabel, 42);
+    assert.equal(hugeR1.pctLabel, 20);
+    assert.equal(hugeR5.pctLabel, 40);
   });
 
   it("protects bosses and mission targets from instant deletion and respects Balloon Tank prank hits", () => {
@@ -128,9 +142,9 @@ describe("Ghost of Kyiv rules", () => {
     assert.equal(isGhostEliteLockKind("general"), true);
     assert.equal(isGhostEliteLockKind("catherine"), true);
 
-    assert.equal(computeGhostBossStrikeDamage("balloon_tank", 999999, 3), 1);
-    assert.equal(computeGhostBossStrikeDamage("mech", 10000, 1), 1500);
-    assert.equal(computeGhostBossStrikeDamage("mech", 10000, 3), 2200);
+    assert.equal(computeGhostBossStrikeDamage("balloon_tank", 999999, 5), 1);
+    assert.equal(computeGhostBossStrikeDamage("mech", 10000, 1), 1000);
+    assert.equal(computeGhostBossStrikeDamage("mech", 10000, 5), 2200);
   });
 
   it("computes diagonal flight corridors and exact contrail segment corridor membership", () => {

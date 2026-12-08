@@ -56,7 +56,8 @@ export function isMissionBossKind(kind: Kind, isMissionTarget = false): boolean 
     kind === "catherine" ||
     kind === "kadyrov" ||
     kind === "historian_vlad" ||
-    kind === "vladimir"
+    kind === "vladimir" ||
+    kind === "seagal"
   );
 }
 
@@ -133,6 +134,8 @@ export function getBossPhaseThresholds(kind: Kind): readonly number[] {
       return [0.8, 0.6, 0.4, 0.2];
     case "vladimir":
       return [0.6, 0.3];
+    case "seagal":
+      return [0.65, 0.3];
     default:
       return [];
   }

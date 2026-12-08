@@ -181,6 +181,7 @@ import {
   type HistorianAttackKind,
 } from "./historianBoss";
 import { getVladimirChestItem } from "./vladimirBoss";
+import { getSeagalChestItem } from "./seagalBoss";
 
 const WORLD = 3600;
 const HERO_DISPLAY_H = 96;
@@ -1910,6 +1911,28 @@ export class GameScene extends Phaser.Scene {
         this.pushStats();
         return Boolean(s);
       },
+      spawnKunoichi: () => {
+        const s = this.enemySystem.birth("kunoichi", this.player.x + 240, this.player.y);
+        this.pushStats();
+        return Boolean(s);
+      },
+      spawnSeagal: () => {
+        this.timeSurvived = Math.max(this.timeSurvived, 180);
+        this.enemySystem.seagalSpawned = true;
+        this.enemySystem.spawnSeagal(true);
+        this.pushStats();
+      },
+      setSeagalHpRatio: (ratio: number) => {
+        const ok = this.enemySystem.setSeagalHpRatio(ratio);
+        this.pushStats();
+        return ok;
+      },
+      triggerSeagalStagger: (kind: "decoy" | "ambush" = "decoy") => {
+        const ok = this.enemySystem.triggerSeagalStagger(kind);
+        this.pushStats();
+        return ok;
+      },
+      getSeagalState: () => this.enemySystem.getSeagalState(),
       spawnVladimir: () => {
         this.timeSurvived = Math.max(this.timeSurvived, 180);
         this.enemySystem.vladimirSpawned = true;
@@ -5706,17 +5729,22 @@ export class GameScene extends Phaser.Scene {
       missionProgress: mission.targetCount,
       missionTarget: mission.targetCount,
       goldenChestItem:
-        mission.objectiveKind === "vladimir" || this.enemySystem.vladimirChestCollected
+        mission.objectiveKind === "seagal" || this.enemySystem.seagalChestCollected
           ? (() => {
-              const chest = getVladimirChestItem();
+              const chest = getSeagalChestItem();
               return { name: chest.name, effect: chest.effect };
             })()
-          : mission.objectiveKind === "historian_vlad"
+          : mission.objectiveKind === "vladimir" || this.enemySystem.vladimirChestCollected
             ? (() => {
-                const trophy = getHistorianTrophyItem();
-                return { name: trophy.name, effect: trophy.effect };
+                const chest = getVladimirChestItem();
+                return { name: chest.name, effect: chest.effect };
               })()
-            : undefined,
+            : mission.objectiveKind === "historian_vlad"
+              ? (() => {
+                  const trophy = getHistorianTrophyItem();
+                  return { name: trophy.name, effect: trophy.effect };
+                })()
+              : undefined,
     });
     this.physics.pause();
     this.scene.pause();
@@ -5906,6 +5934,11 @@ declare global {
       triggerHistorianCallDrop: () => boolean;
       getHistorianState: () => ReturnType<EnemySystem["getHistorianState"]>;
       spawnBodyguard: () => boolean;
+      spawnKunoichi: () => boolean;
+      spawnSeagal: () => void;
+      setSeagalHpRatio: (ratio: number) => boolean;
+      triggerSeagalStagger: (kind?: "decoy" | "ambush") => boolean;
+      getSeagalState: () => ReturnType<EnemySystem["getSeagalState"]>;
       spawnVladimir: () => void;
       setVladimirHpRatio: (ratio: number) => boolean;
       triggerVladimirTractor: (alignToBoss?: boolean) => boolean;

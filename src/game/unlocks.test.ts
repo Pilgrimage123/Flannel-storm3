@@ -136,8 +136,13 @@ describe("progressive campaign unlocks", () => {
 
     const m11 = computeFirstClearUnlocks(11, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], true, "en");
     expect(m11.isFirstClear).toBe(true);
-    expect(m11.unlockedNextMissionId).toBeNull();
-    expect(m11.hostiles).toEqual([]);
+    expect(m11.unlockedNextMissionId).toBe(12);
+    expect(m11.hostiles).toEqual(["NK KUNOICHI", "BUNKER LASERS", "GRANDMASTER SEAGAL"]);
+
+    const m12 = computeFirstClearUnlocks(12, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], true, "en");
+    expect(m12.isFirstClear).toBe(true);
+    expect(m12.unlockedNextMissionId).toBeNull();
+    expect(m12.hostiles).toEqual([]);
   });
 
   it("grows Endless Patrol regular hostiles monotonically and reaches all 16 by M8", () => {

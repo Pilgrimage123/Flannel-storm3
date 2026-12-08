@@ -606,6 +606,47 @@ export const ENEMY_VISUAL_SPECS: Record<Kind, EnemyVisualSpec> = {
     exhaustOffsetY: 0,
     hasDamageState: true,
   },
+  kunoichi: {
+    kind: "kunoichi",
+    codeName: "North Korean Kunoichi",
+    parodyTitle: "Beautiful, Fast & Dodgy Crimson Shinobi Flanker with Kunai Fans & Smoke Bombs",
+    uniformSummary:
+      "Agile crimson-and-black anti-stealth bunker assassin who weaves around Pavel with quick evasive backflips, hurls 3-kunai fan spreads, and drops blinding crimson smoke-bomb puffs cleared by Article 5 Ambush.",
+    primaryColor: "#be123c",
+    accentColor: "#facc15",
+    insignia: "NK",
+    naturalFacing: 1,
+    animFps: 14,
+    shadowWidth: 38,
+    shadowHeight: 12,
+    shadowOffsetY: 0.43,
+    showHealthBar: false,
+    exhaustPuffs: false,
+    exhaustOffsetX: 0,
+    exhaustOffsetY: 0,
+    hasDamageState: false,
+  },
+  seagal: {
+    kind: "seagal",
+    codeName: "Grandmaster Steven Seagal",
+    parodyTitle:
+      "Real Final Boss of the Ural Presidential Bunker — Chair-Fu Master Guarding Cowering Putin",
+    uniformSummary:
+      "3-phase true campaign finale boss in a black kimono, yellow-tinted sunglasses, goatee, and rolling executive leather chair.",
+    primaryColor: "#18181b",
+    accentColor: "#facc15",
+    insignia: "RUS",
+    naturalFacing: 1,
+    animFps: 7,
+    shadowWidth: 146,
+    shadowHeight: 46,
+    shadowOffsetY: 0.43,
+    showHealthBar: true,
+    exhaustPuffs: false,
+    exhaustOffsetX: 0,
+    exhaustOffsetY: 0,
+    hasDamageState: true,
+  },
 };
 
 export function getEnemyVisualSpec(

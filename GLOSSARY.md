@@ -1,19 +1,19 @@
 # Operation: Flannel Storm
 
-A 16-bit retro parody bullet-heaven action game where General Pavel defends the Ukrainian steppe and storms enemy plazas using a one-button flannel stealth decoy and automatic Czech and allied weaponry across an 11-mission liberation campaign.
+A 16-bit retro parody bullet-heaven action game where General Pavel defends the Ukrainian steppe and storms enemy plazas using a one-button flannel stealth decoy and automatic Czech and allied weaponry across a 12-mission liberation campaign.
 
 ## Language
 
 ### Campaign & Objectives
 
 **Campaign**:
-The 11-mission sequential liberation progression (`M1` → `M2` → `M3` → `M4` → Fake Final-Victory & Act II Plot Twist → `M5` → `M6` → `M7` → `M8` → `M9` → `M10` → `M11`): Act I (`M1`–`M4`) appears as the entire 4-mission campaign until `M4` (`Tsar-Tank Apocalypse`) is defeated, triggering a Fake Final-Victory celebration that flips into the Act II plot-twist reveal (`M5`–`M11`, with `M10` `Talk Show Diplomacy` bridging `M9` into `M11` `Pán Dlouhého Stolu`). Each mission unlocks sequentially upon clearing the preceding operation.
+The 12-mission sequential liberation progression (`M1` → `M2` → `M3` → `M4` → Fake Final-Victory & Act II Plot Twist → `M5` → `M6` → `M7` → `M8` → `M9` → `M10` → `M11` → Secret Bunker Finale Reveal → `M12`): Act I (`M1`–`M4`) appears as the entire 4-mission campaign until `M4` (`Tsar-Tank Apocalypse`) is defeated, triggering a Fake Final-Victory celebration that flips into Act II (`M5`–`M11`); clearing `M11` (`Pán Dlouhého Stolu`) traces Vladimír's rocket telemetry to reveal the hidden true finale `M12` (`Under Siege: Bunker Finale`). Each mission unlocks sequentially upon clearing the preceding operation.
 
 **Locale**:
 The active player-facing language (`en` English, `cs` Czech, `uk` Ukrainian) governing all mission briefings, combat callouts, boss dialogue, HUD telemetry, and post-mission debriefs.
 
 **Mission Target**:
-An objective boss or commander required to win the active mission (`M1` Enemy Generals, `M2` Inflatable S-400 Decoys, `M3` Big Zombie Prigozhin Clone, `M4` Supreme Tsar-Tank MK-9000 [Putin Body Double #7], `M5` General Volokov & Katyusha, `M6` Mecha-Vlad MK-Z [Putin Double #4], `M7` Baba Yaga, `M8` Kateřina II. Veliká [CARS-BOT 3000], `M9` Generálplukovník Ramzan „Don“ Kadyrov, Ničitel semaforů, `M10` Putin Body Double #8 ("Historian Vlad"), `M11` Vladimír, Pán Dlouhého Stolu).
+An objective boss or commander required to win the active mission (`M1` Enemy Generals, `M2` Inflatable S-400 Decoys, `M3` Big Zombie Prigozhin Clone, `M4` Supreme Tsar-Tank MK-9000 [Putin Body Double #7], `M5` General Volokov & Katyusha, `M6` Mecha-Vlad MK-Z [Putin Double #4], `M7` Baba Yaga, `M8` Kateřina II. Veliká [CARS-BOT 3000], `M9` Generálplukovník Ramzan „Don“ Kadyrov, Ničitel semaforů, `M10` Putin Body Double #8 ("Historian Vlad"), `M11` Vladimír, Pán Dlouhého Stolu, `M12` Grandmaster Steven Seagal).
 
 **Vanguard Squad**:
 A scripted mid-mission elite hostile formation deployed before the main Mission Target in single-boss operations.
@@ -26,7 +26,7 @@ The mission-specific subset of regular hostile types eligible to deploy in waves
 The starting Sector and battlefield preset where General Pavel deploys at the start of a mission.
 
 **Endless Patrol**:
-Continuous survival mode entered after winning any mission, drawing its Unit Roster from all regular hostiles unlocked up to the player's current campaign progress and rotating across all 9 major bosses.
+Continuous survival mode entered after winning any mission, drawing its Unit Roster from all regular hostiles unlocked up to the player's current campaign progress and rotating across all 10 major bosses.
 
 **Elite Mode**:
 An opt-in higher-difficulty replay tier unlocked per mission after clearing it once on Normal difficulty, boosting hostile health, speed, damage, wave density, and non-prank boss durability while preserving Entrance Grace, Phase Gates, and Mission 4's prank punchline.
@@ -38,7 +38,7 @@ One of 5 tactical sector flagpoles on the battlefield that all start occupied an
 The fire-rate and damage aura granted while fighting inside the perimeter of any liberated Ukrainian Rally Flag.
 
 **Sector**:
-One of the 11 named battlefield sectors across the steppe, parade field, birchwood, city plaza, abandoned suburb, media tower, and Kremlin hall (`Crossroads`, `Radar Boneyard`, `Bakhmut Line`, `Red Square Parade Field`, `Siverskyi Ford`, `Sunflower Ridge`, `Haunted Birchwood Hollow`, `Imperial Petrograd Ruins`, `TikTok Suburb`, `Kremlin Media Tower`, `Zlatý mramorový sál · Kreml`).
+One of the 12 named battlefield sectors across the steppe, parade field, birchwood, city plaza, abandoned suburb, media tower, Kremlin hall, and underground bunker (`Crossroads`, `Radar Boneyard`, `Bakhmut Line`, `Red Square Parade Field`, `Siverskyi Ford`, `Sunflower Ridge`, `Haunted Birchwood Hollow`, `Imperial Petrograd Ruins`, `TikTok Suburb`, `Kremlin Media Tower`, `Zlatý mramorový sál · Kreml`, `Ural Presidential Bunker`).
 
 ### Combat & Ambush
 
@@ -218,6 +218,10 @@ _Avoid_: dog
 Fast, fragile anti-stealth assassin deployed in `M3`–`M9` and Endless Patrol that ignores the Washing Machine Decoy, uses shadow-dashes and stealth-piercing crimson shurikens, and can detect and harm Pavel during Flannel Stealth.
 _Avoid_: ninja, assassin, DPRK ninja
 
+**North Korean Kunoichi**:
+Beautiful, fast, and dodgy crimson-and-black anti-stealth flanker (`kunoichi`) introduced in `M12` (`Under Siege: Bunker Finale`) and unlocked for Endless Patrol upon clearing `M12`; weaves around Pavel with agile evasive backflips, fires 3-kunai fan spreads, and drops blinding crimson smoke-bomb puffs cleared by **Article 5 Ambush**.
+_Avoid_: female ninja, stuntman
+
 **Walking Birch Sapling**:
 Cursed uprooted Russian birch sapling (`sapling`) scurrying on three wooden roots with glowing emerald witch eyes, introduced in Mission 7 (`Haunted Birchwood Hollow`), Mission 8, Mission 9, and Endless Patrol.
 _Avoid_: treeling, bush enemy
@@ -328,7 +332,20 @@ A friendly blue-and-yellow tractor that drives across the Golden Marble Hall eve
 Vladimír's Phase 3 bullet-hell climax (`<30% HP`): splits into **5 identical bunker-suit figures** (1 real Vladimír + 4 4-hit Body-Double Clones) firing dense spiral patterns; the real Vladimír panics and backs away (`COUVÁ!`) whenever Pavel closes within `290px`, while active **Otevřená okna** along the hall perimeter pull Pavel toward window sills until slammed shut by an Article 5 Ambush.
 
 **Červené tlačítko (bez baterek)**:
-The comical final trophy found inside the **Golden Chest** left behind after Vladimír's upward rocket escape at `0 HP` in Mission 11 — grants **`+50 % ZASTRAŠOVÁNÍ · NEDĚLÁ VŮBEC NIC`** and is enshrined on the Mission 11 Grand Victory Debrief card.
+The comical trophy found inside the **Golden Chest** left behind after Vladimír's upward rocket escape at `0 HP` in Mission 11 — grants **`+50 % ZASTRAŠOVÁNÍ · NEDĚLÁ VŮBEC NIC`** and is enshrined on the Mission 11 Debrief card.
+
+**Grandmaster Steven Seagal**:
+Full-scale 3-phase true campaign finale **Mission Target** exclusive to `M12` (`Under Siege: Bunker Finale`, **Ural Presidential Bunker**), wearing a black kimono/tactical trenchcoat, yellow-tinted sunglasses, slicked ponytail, and goatee while guarding the real Putin cowering behind reinforced bunker glass. Escalates across **Phase 1: Chair-Fu Dojo** (seated in a rolling executive chair with No-Touch Aikido Waves, Chair-Fu Glide Charges, and Carrot Crunch heals), **Phase 2: Direct-to-DVD Action Star** (prop katana, infinite-ammo pistol fans, **North Korean Kunoichi** summons, and Putin's bunker security lasers), and **Phase 3: Full Bullshido Overdrive** (chair collapses, forcing him to reluctantly stand up with Aikido Palm Lunges, Russian Passport Shield Orbs, and Putin Panic Lockdown pulses).
+_Avoid_: Real Putin (combatant), Seagal prank boss
+
+**Ural Presidential Bunker (`Uralský prezidentský bunkr`)**:
+`M12`'s underground concrete-and-gilded-vault **Deployment Sector** featuring blast doors, emergency red-amber alarm strips, plush red VIP carpet, destructible **Bunker Supply Crates**, and a north-wall reinforced glass **Bunker Observation Booth** where the real Putin visibly cowers and mashes panic buttons.
+
+**Bullshido Self-Throw (`AIKIDO PŘES PRAČKU!`)**:
+**Grandmaster Steven Seagal**'s signature **Flannel Stealth** counterplay: baiting his Chair-Fu Glide Charge or Aikido Palm Lunge into a **Washing Machine Decoy** makes him attempt a zero-contact Aikido flip on the appliance, tipping his chair or throwing out his back for a stagger, bonus damage window, and stealth battery refund; detonating **Article 5 Ambush** (`CUT! SCENE OVER!`) interrupts Carrot Crunch, shatters Passport Shield Orbs, clears bunker security lasers, and disperses **North Korean Kunoichi** smoke puffs.
+
+**Seagal's Signed Russian Passport & Half-Eaten Carrot**:
+The ultimate purely cosmetic **Vanity Trophy** dropped in the **Golden Chest** after **Grandmaster Steven Seagal**'s back gives out and Putin locks himself in the bunker bathroom (`TACTICAL BATHROOM REDEPLOYMENT!`) at the end of `M12` — grants **`+100% BULLSHIDO IMMUNITY · 0% COMBAT EFFECT`** and is enshrined on the Grand Campaign Victory Debrief card.
 
 ### Introductory Movie
 

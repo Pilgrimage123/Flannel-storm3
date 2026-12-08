@@ -299,7 +299,7 @@ describe("game rules", () => {
 
   it("defines complete Russian army parody uniform and vehicle specs and alternates animation and <50% HP damage frames", () => {
     const kinds = Object.keys(ENEMY_VISUAL_SPECS) as Array<keyof typeof ENEMY_VISUAL_SPECS>;
-    assert.equal(kinds.length, 28);
+    assert.equal(kinds.length, 30);
     for (const k of kinds) {
       const spec = ENEMY_VISUAL_SPECS[k];
       assert.ok(spec.uniformSummary.length > 20);

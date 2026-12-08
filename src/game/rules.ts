@@ -109,7 +109,7 @@ export function isCovertWeapon(id: WeaponId): boolean {
  * then Enemy Generals, then Mission Target bosses, then nearest regular invaders.
  */
 export function getCovertTargetPriority(kind: Kind): number {
-  if (kind === "dog" || kind === "ninja") return 1;
+  if (kind === "dog" || kind === "ninja" || kind === "kunoichi") return 1;
   if (kind === "general") return 2;
   if (
     kind === "boss" ||
@@ -120,7 +120,9 @@ export function getCovertTargetPriority(kind: Kind): number {
     kind === "catherine" ||
     kind === "kadyrov" ||
     kind === "balloon_tank" ||
-    kind === "vladimir"
+    kind === "historian_vlad" ||
+    kind === "vladimir" ||
+    kind === "seagal"
   ) {
     return 3;
   }
@@ -178,7 +180,7 @@ export function findCovertPriorityTarget<T extends { x: number; y: number; activ
  * except anti-stealth hunters (K-9 Recon Hounds and North Korean Ninjas) that detect him.
  */
 export function canEnemyHarmInStealth(kind: Kind): boolean {
-  return kind === "dog" || kind === "ninja";
+  return kind === "dog" || kind === "ninja" || kind === "kunoichi";
 }
 
 export const GENERAL_BASE_HP = 186;
@@ -198,7 +200,7 @@ export function computeGeneralHp(pressure: number): number {
  * Enemy Generals, K-9 Recon Hounds, and North Korean Ninjas ignore General Pavel's washing-machine loot decoy.
  */
 export function canEnemyChaseLoot(kind: Kind): boolean {
-  return kind !== "dog" && kind !== "general" && kind !== "ninja";
+  return kind !== "dog" && kind !== "general" && kind !== "ninja" && kind !== "kunoichi";
 }
 
 /**
@@ -1012,7 +1014,7 @@ export function computeVeraTargetDamageMul(
 ): number {
   const r = Math.max(0, Math.min(5, Math.floor(rank)));
   if (r <= 0) return 1;
-  if (kind === "dog" || kind === "ninja" || isStaggeredOrWeakspot) {
+  if (kind === "dog" || kind === "ninja" || kind === "kunoichi" || isStaggeredOrWeakspot) {
     return 1 + r * VERA_MARKED_DMG_PER_RANK;
   }
   return 1;

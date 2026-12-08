@@ -18,6 +18,7 @@ import type { MissionId } from "./missions";
 import type { VanityProfile } from "./vanityProgression";
 import type { HistorianAttackKind, HistorianFloor } from "./historianBoss";
 import type { VladimirAttackKind, VladimirPhase } from "./vladimirBoss";
+import type { SeagalAttackKind, SeagalPhase } from "./seagalBoss";
 import type { GhostStrikePhase } from "./ghostOfKyiv";
 import type { VolokovAttackKind, VolokovPhase, VolokovStage } from "./volokovBoss";
 
@@ -76,7 +77,8 @@ export type BossInfo = {
     | "kadyrov"
     | "balloon_tank"
     | "historian_vlad"
-    | "vladimir";
+    | "vladimir"
+    | "seagal";
   hp: number;
   maxHp: number;
   isFinale: boolean;
@@ -122,6 +124,12 @@ export type BossInfo = {
   historianWhirlpoolActive?: boolean;
   historianSpotlightActive?: boolean;
   historianCollapsing?: boolean;
+  seagalPhase?: SeagalPhase;
+  seagalPhaseLabel?: string;
+  seagalStanding?: boolean;
+  seagalPassportOrbs?: number;
+  seagalChannelingCarrot?: boolean;
+  seagalDefeated?: boolean;
 };
 
 export type Stats = {
@@ -264,7 +272,9 @@ export type Kind =
   | "balloon_tank"
   | "bodyguard"
   | "historian_vlad"
-  | "vladimir";
+  | "vladimir"
+  | "kunoichi"
+  | "seagal";
 
 export type EData = {
   kind: Kind;
@@ -542,6 +552,31 @@ export type EData = {
   historianSpotlightAng?: number;
   historianQuoteIdx?: number;
   historianQuoteCd?: number;
+  // M12 North Korean Kunoichi & Grandmaster Steven Seagal state
+  kunoichiDodgeCd?: number;
+  kunoichiDodgeT?: number;
+  kunoichiDodgeVx?: number;
+  kunoichiDodgeVy?: number;
+  seagalPhase?: SeagalPhase;
+  seagalAttackCd?: number;
+  seagalActiveAttack?: SeagalAttackKind | null;
+  seagalWindup?: number;
+  seagalWindupMax?: number;
+  seagalAttackIndex?: number;
+  seagalLastAttack?: SeagalAttackKind | null;
+  seagalChargeLeft?: number;
+  seagalChargeVx?: number;
+  seagalChargeVy?: number;
+  seagalCarrotT?: number;
+  seagalPassportOrbs?: number;
+  seagalPassportAng?: number;
+  seagalStaggerT?: number;
+  seagalStaggerLabel?: string;
+  seagalQuoteIdx?: number;
+  seagalQuoteCd?: number;
+  seagalDefeated?: boolean;
+  seagalDefeatT?: number;
+  seagalChestDropped?: boolean;
   // TikTok prapor summon poser flag (never attacks Pavel; blocks center & blinds with selfie flashes)
   tiktokPoserOnly?: boolean;
   tiktokPoseX?: number;

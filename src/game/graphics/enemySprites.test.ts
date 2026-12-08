@@ -39,6 +39,9 @@ const ALL_KEYS: EnemySpriteKey[] = [
   "vladimir",
   "vladimir_bear",
   "vladimir_bunker",
+  "kunoichi",
+  "seagal",
+  "seagal_standing",
 ];
 
 describe("EnemySpriteBuilder (Caricature Big-Head Hostile Roster)", () => {

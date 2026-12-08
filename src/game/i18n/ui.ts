@@ -460,6 +460,21 @@ export const APP_UI_COPY = {
       cs: "ESKALUJÍCÍ FÁZE · DLOUHÝ STŮL · MECHA-MEDVĚD · BUNKR & DVOJNÍCI",
       uk: "ЕСКАЛАЦІЯ ФАЗ · ДОВГИЙ СТІЛ · МЕХА-ВЕДМІДЬ · БУНКЕР І ДВІЙНИКИ",
     },
+    seagalAlt: {
+      en: "Grandmaster Steven Seagal",
+      cs: "Velmistr Steven Seagal",
+      uk: "Грандмайстер Стівен Сігал",
+    },
+    seagalTag1: {
+      en: "★ TRUE FINAL BOSS: GRANDMASTER STEVEN SEAGAL",
+      cs: "★ PRAVÝ FINÁLNÍ BOSS: VELMISTR STEVEN SEAGAL",
+      uk: "★ СПРАВЖНІЙ ФІНАЛЬНИЙ БОС: ГРАНДМАЙСТЕР СТІВЕН СІГАЛ",
+    },
+    seagalTag2: {
+      en: "CHAIR-FU DOJO · NK KUNOICHI · BUNKER LASERS · PASSPORT SHIELDS",
+      cs: "ŽIDLO-FU DÓDŽÓ · KLDR KUNOICHI · BUNKROVÉ LASERY · PASOVÉ ŠTÍTY",
+      uk: "СТІЛЬЦЕ-ФУ ДОДЗЬО · КНДР КУНОЇЧІ · БУНКЕРНІ ЛАЗЕРИ · ПАСПОРТНІ ЩИТИ",
+    },
     historianAlt: {
       en: 'Body Double #8 ("Historian Vlad")',
       cs: 'Dvojník #8 ("Historik Vlad")',
@@ -780,6 +795,7 @@ export const APP_UI_COPY = {
     balloonSurrender: { en: "★ SURRENDER!", cs: "★ KAPITULACE!", uk: "★ КАПІТУЛЯЦІЯ!" },
     balloon: { en: "★ TSAR-TANK!", cs: "★ CAR-TANK!", uk: "★ ЦАР-ТАНК!" },
     vladimir: { en: "★ VLADIMIR!", cs: "★ VLADIMÍR!", uk: "★ ВОЛОДИМИР!" },
+    seagal: { en: "★ SEAGAL!", cs: "★ SEAGAL!", uk: "★ СІГАЛ!" },
     default: { en: "BOSS!", cs: "BOSS!", uk: "БОС!" },
   },
   hudNextBoss: { en: "NEXT BOSS", cs: "DALŠÍ BOSS", uk: "НАСТ. БОС" },
@@ -873,6 +889,11 @@ export const APP_UI_COPY = {
     en: "★ GOLDEN MARBLE HALL · CAMPAIGN FINAL BOSS ★",
     cs: "★ ZLATÝ MRAMOROVÝ SÁL · FINÁLNÍ BOSS KAMPANĚ ★",
     uk: "★ ЗОЛОТА МАРМУРОВА ЗАЛА · ФІНАЛЬНИЙ БОС КАМПАНІЇ ★",
+  },
+  bossCrestSeagal: {
+    en: "★ URAL PRESIDENTIAL BUNKER · TRUE FINAL BOSS ★",
+    cs: "★ URALSKÝ PREZIDENTSKÝ BUNKR · PRAVÝ FINÁLNÍ BOSS ★",
+    uk: "★ УРАЛЬСЬКИЙ ПРЕЗИДЕНТСЬКИЙ БУНКЕР · СПРАВЖНІЙ ФІНАЛЬНИЙ БОС ★",
   },
   bossCrestHistorian: {
     en: "★ KREMLIN MEDIA TOWER · LIVE BROADCAST ★",

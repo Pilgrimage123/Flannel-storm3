@@ -1,7 +1,7 @@
 import { getLocale, pick, type Locale } from "./i18n";
 import { HUD_CUE_LABELS, HUD_OBJECTIVE_CUE_LABELS, MISSION_COPY } from "./i18n/missions";
 
-export type MissionId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+export type MissionId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
 export type MissionObjectiveKind =
   | "generals"
@@ -14,7 +14,8 @@ export type MissionObjectiveKind =
   | "kadyrov"
   | "balloon_tank"
   | "historian_vlad"
-  | "vladimir";
+  | "vladimir"
+  | "seagal";
 
 export type RegularHostileKind =
   | "conscript"
@@ -33,7 +34,8 @@ export type RegularHostileKind =
   | "sapling"
   | "cossack"
   | "matryoshka"
-  | "bodyguard";
+  | "bodyguard"
+  | "kunoichi";
 
 export const ALL_REGULAR_HOSTILES: readonly RegularHostileKind[] = [
   "conscript",
@@ -53,6 +55,7 @@ export const ALL_REGULAR_HOSTILES: readonly RegularHostileKind[] = [
   "cossack",
   "matryoshka",
   "bodyguard",
+  "kunoichi",
 ];
 
 export type SectorId =
@@ -66,7 +69,8 @@ export type SectorId =
   | "tiktok_suburb"
   | "parade_ground"
   | "media_tower"
-  | "golden_hall";
+  | "golden_hall"
+  | "ural_bunker";
 
 export type SquadRushKind =
   | "dog_pack"
@@ -80,7 +84,8 @@ export type SquadRushKind =
   | "mtlb_column"
   | "sapling_ambush"
   | "cossack_matryoshka_charge"
-  | "bodyguard_detail";
+  | "bodyguard_detail"
+  | "kunoichi_ambush";
 
 export type EndlessBossKind =
   | "boss"
@@ -91,7 +96,8 @@ export type EndlessBossKind =
   | "catherine"
   | "kadyrov"
   | "historian_vlad"
-  | "vladimir";
+  | "vladimir"
+  | "seagal";
 
 export interface VanguardSquadUnit {
   kind: RegularHostileKind;
@@ -153,6 +159,7 @@ export interface MissionDef {
 }
 
 export const ACT_ONE_MISSION_COUNT = 4;
+export const ACT_TWO_PUBLIC_MISSION_COUNT = 11;
 
 export const MISSION1_GENERAL_INTERVAL_SEC = 60;
 export const MISSION1_GENERAL_COUNT = 3;
@@ -165,6 +172,7 @@ export const MISSION8_CATHERINE_SPAWN_SEC = 180;
 export const MISSION9_KADYROV_SPAWN_SEC = 180;
 export const MISSION10_HISTORIAN_SPAWN_SEC = 180;
 export const MISSION11_VLADIMIR_SPAWN_SEC = 180;
+export const MISSION12_SEAGAL_SPAWN_SEC = 180;
 
 export const MISSIONS: readonly MissionDef[] = [
   {
@@ -1072,29 +1080,136 @@ export const MISSIONS: readonly MissionDef[] = [
       extraCrateCount: 5,
     },
   },
+  {
+    id: 12,
+    code: "M12",
+    title: "UNDER SIEGE: BUNKER FINALE",
+    shortObjective: "DEFEAT GRANDMASTER STEVEN SEAGAL",
+    description:
+      "Infiltrate the deep Ural Presidential Bunker solo where the real Putin cowers behind reinforced observation glass! Dodge agile North Korean Kunoichi flankers and confront his final protector: Grandmaster Steven Seagal in his rolling executive chair. Bait his Chair-Fu Glide Charge into a Washing Machine Decoy for BULLSHIDO SELF-THROW, and detonate Article 5 Ambush to interrupt his Carrot Crunch, clear bunker security lasers, and shatter his Russian Passport shields!",
+    objectiveKind: "seagal",
+    objectiveLabel: "SEAGAL",
+    targetCount: 1,
+    spawnIntervalSec: null,
+    spawnTimesSec: [MISSION12_SEAGAL_SPAWN_SEC],
+    targetNames: ["GRANDMASTER STEVEN SEAGAL"],
+    deployBanner:
+      "MISSION 12: URAL PRESIDENTIAL BUNKER! REAL FINAL BOSS GRANDMASTER STEVEN SEAGAL!",
+    victoryTitle: "TRUE CAMPAIGN VICTORY!",
+    victoryNote:
+      "Grandmaster Steven Seagal's back finally gave out and Putin panicked into Tactical Bathroom Redeployment! Pavel claimed Seagal's Signed Russian Passport & Half-Eaten Carrot — THE BUNKER HAS FALLEN!",
+    threatTier: "TRUE FINALE XII",
+    tacticalTwist: "CHAIR-FU BUNKER SHOWDOWN",
+    unitRoster: [
+      "conscript",
+      "tiktok",
+      "scooter",
+      "cart",
+      "bukhanka",
+      "riot",
+      "dog",
+      "ninja",
+      "kamikaze",
+      "bear",
+      "general",
+      "mtlb",
+      "turtle",
+      "sapling",
+      "cossack",
+      "matryoshka",
+      "bodyguard",
+      "kunoichi",
+    ],
+    newlyDeployedUnits: ["NK KUNOICHI", "BUNKER LASERS", "GRANDMASTER SEAGAL"],
+    openingUnits: [
+      { kind: "kunoichi", count: 3 },
+      { kind: "bodyguard", count: 2 },
+      { kind: "riot", count: 3 },
+      { kind: "conscript", count: 4 },
+    ],
+    waveWeights: {
+      kunoichi: 2.2,
+      bodyguard: 1.7,
+      ninja: 1.35,
+      riot: 1.25,
+      general: 1.2,
+      cossack: 1.15,
+      matryoshka: 1.1,
+    },
+    preferredRushes: [
+      "kunoichi_ambush",
+      "bodyguard_detail",
+      "general_assault",
+      "cossack_matryoshka_charge",
+      "riot_phalanx",
+    ],
+    vanguardSquads: [
+      {
+        timeSec: 70,
+        name: "BUNKER KUNOICHI DETAIL",
+        banner: "[!] VANGUARD SQUAD: NORTH KOREAN KUNOICHI DETAIL!",
+        bannerColor: "#f43f5e",
+        units: [
+          { kind: "kunoichi", count: 5, hpMul: 1.15 },
+          { kind: "ninja", count: 3 },
+          { kind: "bodyguard", count: 2 },
+        ],
+      },
+      {
+        timeSec: 130,
+        name: "VAULT FSO PRAETORIANS",
+        banner: "[!] VANGUARD SQUAD: BUNKER VAULT FSO PRAETORIANS!",
+        bannerColor: "#f59e0b",
+        units: [
+          { kind: "general", count: 1, hpMul: 1.75 },
+          { kind: "bodyguard", count: 4, hpMul: 1.2 },
+          { kind: "kunoichi", count: 4, hpMul: 1.15 },
+          { kind: "riot", count: 4 },
+        ],
+      },
+    ],
+    pressureMul: 1.62,
+    spawnRateMul: 1.4,
+    xpMul: 1.7,
+    terrain: {
+      sectorId: "ural_bunker",
+      sectorName: "URAL PRESIDENTIAL BUNKER",
+      seed: 202612,
+      spawnX: 1800,
+      spawnY: 2080,
+      atmosphereTint: 0xef4444,
+      atmosphereAlpha: 0.07,
+      extraMudCount: 0,
+      extraTrenchCount: 0,
+      extraSunflowerCount: 8,
+      extraCoverCount: 14,
+      extraCrateKind: "pilsner_cache",
+      extraCrateCount: 6,
+    },
+  },
 ];
 
 // Pre-allocated base wave weights indexed by ALL_REGULAR_HOSTILES order:
-// [conscript, tiktok, scooter, cart, bukhanka, riot, dog, ninja, kamikaze, bear, general, mtlb, turtle, sapling, cossack, matryoshka, bodyguard]
+// [conscript, tiktok, scooter, cart, bukhanka, riot, dog, ninja, kamikaze, bear, general, mtlb, turtle, sapling, cossack, matryoshka, bodyguard, kunoichi]
 const WAVE_WEIGHTS_0_25: readonly number[] = [
   0.46, 0.21, 0.15, 0.1, 0.06, 0.04, 0.05, 0.03, 0.05, 0.04, 0.0, 0.04, 0.04, 0.22, 0.22, 0.18,
-  0.16,
+  0.16, 0.2,
 ];
 const WAVE_WEIGHTS_25_60: readonly number[] = [
   0.24, 0.1, 0.16, 0.12, 0.14, 0.08, 0.07, 0.06, 0.06, 0.07, 0.04, 0.05, 0.04, 0.18, 0.2, 0.17,
-  0.16,
+  0.16, 0.22,
 ];
 const WAVE_WEIGHTS_60_120: readonly number[] = [
   0.17, 0.04, 0.12, 0.05, 0.14, 0.11, 0.08, 0.08, 0.1, 0.09, 0.07, 0.12, 0.06, 0.16, 0.18, 0.16,
-  0.16,
+  0.16, 0.2,
 ];
 const WAVE_WEIGHTS_120_180: readonly number[] = [
   0.08, 0.02, 0.11, 0.04, 0.15, 0.13, 0.07, 0.08, 0.12, 0.1, 0.08, 0.15, 0.16, 0.15, 0.17, 0.16,
-  0.16,
+  0.16, 0.18,
 ];
 const WAVE_WEIGHTS_180_PLUS: readonly number[] = [
   0.06, 0.02, 0.09, 0.08, 0.13, 0.1, 0.06, 0.08, 0.12, 0.1, 0.08, 0.14, 0.16, 0.15, 0.16, 0.15,
-  0.16,
+  0.16, 0.18,
 ];
 
 const KIND_INDEX: Record<RegularHostileKind, number> = {
@@ -1115,6 +1230,7 @@ const KIND_INDEX: Record<RegularHostileKind, number> = {
   cossack: 14,
   matryoshka: 15,
   bodyguard: 16,
+  kunoichi: 17,
 };
 
 export const SQUAD_RUSH_REQUIREMENTS: Record<SquadRushKind, readonly RegularHostileKind[]> = {
@@ -1130,6 +1246,7 @@ export const SQUAD_RUSH_REQUIREMENTS: Record<SquadRushKind, readonly RegularHost
   sapling_ambush: ["sapling"],
   cossack_matryoshka_charge: ["cossack", "matryoshka"],
   bodyguard_detail: ["bodyguard", "tiktok"],
+  kunoichi_ambush: ["kunoichi"],
 };
 
 const ALL_RUSHES: readonly SquadRushKind[] = [
@@ -1145,6 +1262,7 @@ const ALL_RUSHES: readonly SquadRushKind[] = [
   "sapling_ambush",
   "cossack_matryoshka_charge",
   "bodyguard_detail",
+  "kunoichi_ambush",
 ];
 
 export const ENDLESS_BOSS_ROTATION: readonly EndlessBossKind[] = [
@@ -1157,6 +1275,7 @@ export const ENDLESS_BOSS_ROTATION: readonly EndlessBossKind[] = [
   "kadyrov",
   "historian_vlad",
   "vladimir",
+  "seagal",
 ];
 
 export function localizeMissionDef(mission: MissionDef, locale: Locale = getLocale()): MissionDef {
@@ -1476,12 +1595,19 @@ export function canSpawnVladimir(missionId: MissionId): boolean {
   return getMissionDef(missionId).objectiveKind === "vladimir";
 }
 
+/**
+ * Grandmaster Steven Seagal is exclusive to Mission 12 ("Under Siege: Bunker Finale", Ural Presidential Bunker).
+ */
+export function canSpawnSeagal(missionId: MissionId): boolean {
+  return getMissionDef(missionId).objectiveKind === "seagal";
+}
+
 export function isMissionComplete(mission: MissionDef, defeatedCount: number): boolean {
   return defeatedCount >= mission.targetCount;
 }
 
 /**
- * Act II (Missions 5-9) stays completely hidden before the player clears Mission 4 (Tsar-Tank Apocalypse),
+ * Act II (Missions 5-11) stays completely hidden before the player clears Mission 4 (Tsar-Tank Apocalypse),
  * making M1-M4 look like the entire campaign until M4's plot-twist reveal.
  */
 export function areHiddenMissionsUnlocked(
@@ -1501,13 +1627,36 @@ export function areHiddenMissionsUnlocked(
   return false;
 }
 
+/**
+ * Mission 12 (Under Siege: Bunker Finale) stays hidden until Mission 11 is cleared,
+ * triggering a second plot-twist reveal tracing Vladimír's rocket telemetry to the Ural Bunker.
+ */
+export function isBunkerFinaleUnlocked(
+  completedMissions: readonly number[] | undefined | null,
+): boolean {
+  if (!completedMissions || completedMissions.length === 0) return false;
+  for (const id of completedMissions) {
+    if (
+      typeof id === "number" &&
+      Number.isInteger(id) &&
+      id >= ACT_TWO_PUBLIC_MISSION_COUNT &&
+      id <= MISSIONS.length
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function getVisibleMissions(
   completedMissions: readonly number[] | undefined | null,
   locale: Locale = getLocale(),
 ): readonly MissionDef[] {
-  const list = areHiddenMissionsUnlocked(completedMissions)
-    ? MISSIONS
-    : MISSIONS.slice(0, ACT_ONE_MISSION_COUNT);
+  const list = !areHiddenMissionsUnlocked(completedMissions)
+    ? MISSIONS.slice(0, ACT_ONE_MISSION_COUNT)
+    : !isBunkerFinaleUnlocked(completedMissions)
+      ? MISSIONS.slice(0, ACT_TWO_PUBLIC_MISSION_COUNT)
+      : MISSIONS;
   return list.map((m) => localizeMissionDef(m, locale));
 }
 
@@ -1517,6 +1666,7 @@ export function getVisibleCampaignSummary(
   visibleCompleted: number;
   visibleTotal: number;
   hiddenUnlocked: boolean;
+  bunkerUnlocked: boolean;
   campaignCleared: boolean;
 } {
   const hiddenUnlocked = areHiddenMissionsUnlocked(completedMissions);
@@ -1535,14 +1685,26 @@ export function getVisibleCampaignSummary(
       visibleCompleted: actOneCleared,
       visibleTotal: ACT_ONE_MISSION_COUNT,
       hiddenUnlocked: false,
+      bunkerUnlocked: false,
       campaignCleared: false,
     };
   }
+  const bunkerUnlocked = isBunkerFinaleUnlocked(completedMissions);
   const completedCount = getCompletedMissionCount(completedMissions);
+  if (!bunkerUnlocked) {
+    return {
+      visibleCompleted: completedCount,
+      visibleTotal: ACT_TWO_PUBLIC_MISSION_COUNT,
+      hiddenUnlocked: true,
+      bunkerUnlocked: false,
+      campaignCleared: false,
+    };
+  }
   return {
     visibleCompleted: completedCount,
     visibleTotal: MISSIONS.length,
     hiddenUnlocked: true,
+    bunkerUnlocked: true,
     campaignCleared: completedCount >= MISSIONS.length,
   };
 }
@@ -1551,9 +1713,11 @@ export function clampVisibleMissionId(
   rawId: number | undefined | null,
   completedMissions: readonly number[] | undefined | null,
 ): MissionId {
-  const maxAllowed = areHiddenMissionsUnlocked(completedMissions)
-    ? MISSIONS.length
-    : ACT_ONE_MISSION_COUNT;
+  const maxAllowed = !areHiddenMissionsUnlocked(completedMissions)
+    ? ACT_ONE_MISSION_COUNT
+    : !isBunkerFinaleUnlocked(completedMissions)
+      ? ACT_TWO_PUBLIC_MISSION_COUNT
+      : MISSIONS.length;
   if (typeof rawId !== "number" || !Number.isInteger(rawId)) return 1;
   return Math.max(1, Math.min(maxAllowed, rawId)) as MissionId;
 }
@@ -1634,9 +1798,11 @@ export function resolveDefaultSelectedMission(
   unlockedMission: number,
   completedMissions: readonly number[] = [],
 ): MissionId {
-  const maxVisible = areHiddenMissionsUnlocked(completedMissions)
-    ? MISSIONS.length
-    : ACT_ONE_MISSION_COUNT;
+  const maxVisible = !areHiddenMissionsUnlocked(completedMissions)
+    ? ACT_ONE_MISSION_COUNT
+    : !isBunkerFinaleUnlocked(completedMissions)
+      ? ACT_TWO_PUBLIC_MISSION_COUNT
+      : MISSIONS.length;
   const safeUnlocked = Math.max(1, Math.min(maxVisible, Math.floor(unlockedMission || maxVisible)));
   const completed = new Set(completedMissions);
   for (const m of MISSIONS) {

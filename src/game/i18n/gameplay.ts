@@ -174,6 +174,20 @@ export const TERRAIN_ZONE_COPY: Record<string, Localized<{ name: string; subtitl
       subtitle: "ТРОННА ЗАЛА ДОВГОГО СТОЛУ · ФІНАЛЬНА АРЕНА",
     },
   },
+  ural_bunker: {
+    en: {
+      name: "URAL PRESIDENTIAL BUNKER",
+      subtitle: "REINFORCED VAULT · OBSERVATION BOOTH · CHAIR-FU DOJO",
+    },
+    cs: {
+      name: "URALSKÝ PREZIDENTSKÝ BUNKR",
+      subtitle: "PANCÉŘOVÝ TREZOR · POZOROVATELNA · ŽIDLO-FU DÓDŽÓ",
+    },
+    uk: {
+      name: "УРАЛЬСЬКИЙ ПРЕЗИДЕНТСЬКИЙ БУНКЕР",
+      subtitle: "БРОНЬОВАНИЙ БУНКЕР · ОГЛЯДОВА КАБІНА · СТІЛЬЦЕ-ФУ ДОДЗЬО",
+    },
+  },
   media_tower: {
     en: {
       name: "KREMLIN MEDIA TOWER",

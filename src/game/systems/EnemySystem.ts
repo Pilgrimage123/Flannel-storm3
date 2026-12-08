@@ -53,6 +53,7 @@ import {
   canSpawnKadyrov,
   canSpawnPrigozhin,
   canSpawnPutinMech,
+  canSpawnSeagal,
   canSpawnVladimir,
   canSpawnVolokov,
   computeMissionGeneralHp,
@@ -166,6 +167,42 @@ import {
   getVladimirChestItem,
   type VladimirPhase,
 } from "../vladimirBoss";
+import {
+  computePassportOrbPos,
+  computeSeagalDamageMultiplier,
+  computeSeagalMaxHp,
+  getSeagalBossTitle,
+  getSeagalChestItem,
+  getSeagalDefeatBanner,
+  getSeagalMoveSpeed,
+  getSeagalPhase,
+  getSeagalPhaseLabel,
+  getSeagalPhaseTransitionBanner,
+  getSeagalQuote,
+  getSeagalStaggerBanner,
+  pickSeagalAttack,
+  resolveSeagalAmbushCounterplay,
+  SEAGAL_CARROT_CHANNEL_SEC,
+  SEAGAL_CARROT_HEAL_RATIO,
+  SEAGAL_CHAIR_DISPLAY_HEIGHT,
+  SEAGAL_CHARGE_DURATION_SEC,
+  SEAGAL_CHARGE_SPEED,
+  SEAGAL_CHARGE_WINDUP_SEC,
+  SEAGAL_CHEST_AUTO_COLLECT_SEC,
+  SEAGAL_DEFEAT_SEQUENCE_SEC,
+  SEAGAL_PALM_LUNGE_SPEED,
+  SEAGAL_PASSPORT_ORB_COUNT,
+  SEAGAL_PASSPORT_ORBIT_RADIUS,
+  SEAGAL_PASSPORT_ORBIT_SPEED,
+  SEAGAL_PHASE2_HP_RATIO,
+  SEAGAL_PHASE3_HP_RATIO,
+  SEAGAL_STAGGER_BATTERY_REFUND,
+  SEAGAL_STAGGER_SEC,
+  SEAGAL_STANDING_DISPLAY_HEIGHT,
+  shouldTriggerBullshidoSelfThrow,
+  type SeagalAttackKind,
+  type SeagalPhase,
+} from "../seagalBoss";
 import {
   canTriggerMechEmpJam,
   canTriggerMechTableTrip,
@@ -572,6 +609,8 @@ const KIND_TEX: Record<Kind, string> = {
   bodyguard: "bodyguard",
   historian_vlad: "historian_vlad",
   vladimir: "vladimir",
+  kunoichi: "kunoichi",
+  seagal: "seagal",
 };
 
 function clamp(n: number, a: number, b: number) {
@@ -617,6 +656,7 @@ export class EnemySystem {
   balloonTankSpawned = false;
   historianSpawned = false;
   vladimirSpawned = false;
+  seagalSpawned = false;
   private prigozhinSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private mechSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private volokovSprite: Phaser.Physics.Arcade.Sprite | null = null;
@@ -626,6 +666,37 @@ export class EnemySystem {
   private balloonTankSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private historianSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private vladimirSprite: Phaser.Physics.Arcade.Sprite | null = null;
+  private seagalSprite: Phaser.Physics.Arcade.Sprite | null = null;
+  seagalChestCollected = false;
+  private seagalChest: {
+    active: boolean;
+    opened: boolean;
+    x: number;
+    y: number;
+    timer: number;
+    finishT: number;
+    sprite: Phaser.GameObjects.Image | null;
+    labelObj: Phaser.GameObjects.Text | null;
+  } = {
+    active: false,
+    opened: false,
+    x: 0,
+    y: 0,
+    timer: 0,
+    finishT: 0,
+    sprite: null,
+    labelObj: null,
+  };
+  private seagalLasers: Array<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    windup: number;
+    life: number;
+    hitCd: number;
+  }> = [];
+  private kunoichiSmokes: Array<{ x: number; y: number; radius: number; life: number }> = [];
   private balloonTankHypeTriggered = 0;
   private currentBossSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private vladimirWashers: {
@@ -844,6 +915,7 @@ export class EnemySystem {
     this.balloonTankSpawned = false;
     this.historianSpawned = false;
     this.vladimirSpawned = false;
+    this.seagalSpawned = false;
     this.prigozhinSprite = null;
     this.mechSprite = null;
     this.volokovSprite = null;
@@ -853,6 +925,20 @@ export class EnemySystem {
     this.balloonTankSprite = null;
     this.historianSprite = null;
     this.vladimirSprite = null;
+    this.seagalSprite = null;
+    this.seagalChestCollected = false;
+    this.seagalChest.active = false;
+    this.seagalChest.opened = false;
+    if (this.seagalChest.sprite) {
+      this.seagalChest.sprite.destroy();
+      this.seagalChest.sprite = null;
+    }
+    if (this.seagalChest.labelObj) {
+      this.seagalChest.labelObj.destroy();
+      this.seagalChest.labelObj = null;
+    }
+    this.seagalLasers.length = 0;
+    this.kunoichiSmokes.length = 0;
     this.balloonTankHypeTriggered = 0;
     this.currentBossSprite = null;
     this.vladimirChestCollected = false;
@@ -936,6 +1022,7 @@ export class EnemySystem {
   }
 
   getPrimaryTargetSprite(): Phaser.Physics.Arcade.Sprite | null {
+    if (this.seagalSprite?.active) return this.seagalSprite;
     if (this.vladimirSprite?.active) return this.vladimirSprite;
     if (this.balloonTankSprite?.active) return this.balloonTankSprite;
     if (this.kadyrovSprite?.active) return this.kadyrovSprite;
@@ -1051,6 +1138,31 @@ export class EnemySystem {
 
   getActiveBoss(): BossInfo | null {
     const loc = getLocale();
+    if (this.seagalSprite?.active) {
+      const e = this.ed(this.seagalSprite);
+      const phase: SeagalPhase = e.seagalPhase ?? getSeagalPhase(e.hp, e.max);
+      const defeated = Boolean(e.seagalDefeated);
+      const staggered = (e.seagalStaggerT ?? 0) > 0;
+      return {
+        name: getSeagalBossTitle(phase, defeated, loc),
+        kind: "seagal",
+        hp: Math.max(0, Math.round(e.hp)),
+        maxHp: Math.max(1, Math.round(e.max)),
+        isFinale: true,
+        staggered: staggered || defeated,
+        staggerLabel: defeated
+          ? getSeagalDefeatBanner(loc)
+          : staggered
+            ? (e.seagalStaggerLabel ?? getSeagalStaggerBanner("decoy", loc))
+            : undefined,
+        seagalPhase: phase,
+        seagalPhaseLabel: getSeagalPhaseLabel(phase, loc),
+        seagalStanding: phase === 3,
+        seagalPassportOrbs: e.seagalPassportOrbs ?? 0,
+        seagalChannelingCarrot: (e.seagalCarrotT ?? 0) > 0,
+        seagalDefeated: defeated,
+      };
+    }
     if (this.historianSprite?.active) {
       const e = this.ed(this.historianSprite);
       const floor = e.historianFloor ?? getHistorianFloor(e.hp / Math.max(1, e.max));
@@ -3566,6 +3678,42 @@ export class EnemySystem {
       const dist = Math.hypot(hs.x - blastX, hs.y - blastY);
       if (dist <= blastRadius + 220) {
         counteredHistorian = this.triggerHistorianCallDrop();
+      }
+    }
+
+    if (this.kunoichiSmokes.length > 0) {
+      for (let ki = this.kunoichiSmokes.length - 1; ki >= 0; ki--) {
+        const sm = this.kunoichiSmokes[ki]!;
+        if (Math.hypot(sm.x - blastX, sm.y - blastY) <= blastRadius + sm.radius + 90) {
+          this.kunoichiSmokes.splice(ki, 1);
+        }
+      }
+    }
+
+    if (this.seagalSprite?.active) {
+      const ss = this.seagalSprite;
+      const se = this.ed(ss);
+      const dist = Math.hypot(ss.x - blastX, ss.y - blastY);
+      const res = resolveSeagalAmbushCounterplay({
+        distance: dist,
+        ambushRadius: blastRadius,
+        channelingCarrot: (se.seagalCarrotT ?? 0) > 0,
+        passportOrbsActive: se.seagalPassportOrbs ?? 0,
+        activeLasers: this.seagalLasers.length,
+      });
+      if (res.triggered) {
+        if (res.interruptedCarrot) se.seagalCarrotT = 0;
+        if (res.shatteredPassports > 0) se.seagalPassportOrbs = 0;
+        if (res.clearedLasers > 0) this.seagalLasers.length = 0;
+        if (res.staggerSec > 0) {
+          se.seagalStaggerT = Math.max(se.seagalStaggerT ?? 0, res.staggerSec);
+          se.seagalStaggerLabel = getSeagalStaggerBanner("ambush", getLocale());
+          this.ctx.banner?.(se.seagalStaggerLabel, "#38bdf8");
+          this.ctx.floater(ss.x, ss.y - 96, "CUT! SCENE OVER!", "#38bdf8");
+        }
+        if (res.batteryRefund > 0) {
+          this.ctx.onBossCounterplayRefund?.(ss.x, ss.y, res.batteryRefund);
+        }
       }
     }
 
@@ -6963,6 +7111,400 @@ export class EnemySystem {
     return d <= HISTORIAN_SPOTLIGHT_RADIUS ? HISTORIAN_SPOTLIGHT_SLOW_MUL : 1;
   }
 
+  spawnSeagal(force = false): Phaser.Physics.Arcade.Sprite | null {
+    if (!force && !this.endlessMode && !canSpawnSeagal(this.ctx.getMissionId())) {
+      return null;
+    }
+    if (this.seagalSprite?.active) return this.seagalSprite;
+    this.seagalChestCollected = false;
+    const pt = computeSafeBossSpawnPoint(
+      this.ctx.player.x,
+      this.ctx.player.y,
+      360,
+      -Math.PI / 2,
+      3600,
+      240,
+      280,
+    );
+    const s = this.birth("seagal", pt.x, pt.y);
+    if (!s) return null;
+    const e = this.ed(s);
+    e.missionTarget = true;
+    e.missionTargetName = getSeagalBossTitle(1, false, getLocale());
+    e.entranceGraceT = BOSS_ENTRANCE_GRACE_SEC;
+    e.phaseGateInvulnT = 0;
+    e.phaseGatesCrossed = 0;
+    e.rollingDmg1s = 0;
+    e.seagalPhase = 1;
+    e.seagalAttackCd = 1.6;
+    e.seagalActiveAttack = null;
+    e.seagalWindup = 0;
+    e.seagalWindupMax = 0;
+    e.seagalAttackIndex = 0;
+    e.seagalLastAttack = null;
+    e.seagalChargeLeft = 0;
+    e.seagalCarrotT = 0;
+    e.seagalPassportOrbs = 0;
+    e.seagalPassportAng = 0;
+    e.seagalStaggerT = 0;
+    e.seagalQuoteIdx = 0;
+    e.seagalQuoteCd = 5.5;
+    e.seagalDefeated = false;
+    e.seagalDefeatT = 0;
+    e.seagalChestDropped = false;
+    this.seagalSprite = s;
+    this.ctx.banner?.(
+      `${getSeagalBossTitle(1, false, getLocale())} — ${getSeagalPhaseLabel(1, getLocale())}!`,
+      "#facc15",
+    );
+    this.ctx.floater(s.x, s.y - 110, getSeagalQuote(1, 0, getLocale()), "#facc15");
+    this.ctx.shakeCam(360, 0.02);
+    synth.siren();
+    return s;
+  }
+
+  private enterSeagalPhase2(s: Phaser.Physics.Arcade.Sprite, e: EData) {
+    e.seagalPhase = 2;
+    e.seagalActiveAttack = null;
+    e.seagalWindup = 0;
+    e.seagalChargeLeft = 0;
+    e.seagalCarrotT = 0;
+    e.seagalAttackIndex = 0;
+    e.seagalAttackCd = 1.2;
+    this.ctx.clearHostileBulletsInRadius?.(s.x, s.y, 900);
+    this.ctx.shakeCam(420, 0.024);
+    synth.siren();
+    this.ctx.banner?.(getSeagalPhaseTransitionBanner(2, getLocale()), "#f97316");
+    this.ctx.floater(s.x, s.y - 108, getSeagalQuote(2, 0, getLocale()), "#f97316");
+  }
+
+  private enterSeagalPhase3(s: Phaser.Physics.Arcade.Sprite, e: EData) {
+    e.seagalPhase = 3;
+    e.seagalActiveAttack = null;
+    e.seagalWindup = 0;
+    e.seagalChargeLeft = 0;
+    e.seagalCarrotT = 0;
+    e.seagalAttackIndex = 0;
+    e.seagalAttackCd = 1.1;
+    e.seagalPassportOrbs = SEAGAL_PASSPORT_ORB_COUNT;
+    const standDir = e.face < 0 ? "l" : "r";
+    const standTex = s.scene.textures.exists(`seagal_standing_${standDir}_0`)
+      ? `seagal_standing_${standDir}_0`
+      : "seagal_standing";
+    this.ctx.dress(s, standTex, SEAGAL_STANDING_DISPLAY_HEIGHT, 0.44);
+    this.ctx.clearHostileBulletsInRadius?.(s.x, s.y, 950);
+    this.ctx.explode(s.x, s.y + 30, 1.35, "shrapnel");
+    this.ctx.shakeCam(520, 0.03);
+    synth.siren();
+    this.ctx.banner?.(getSeagalPhaseTransitionBanner(3, getLocale()), "#ef4444");
+    this.ctx.floater(s.x, s.y - 114, "HE ACTUALLY STOOD UP!!", "#ef4444");
+  }
+
+  triggerSeagalStagger(kind: "decoy" | "ambush" = "decoy"): boolean {
+    if (!this.seagalSprite?.active) return false;
+    const s = this.seagalSprite;
+    const e = this.ed(s);
+    if (e.seagalDefeated) return false;
+    e.seagalStaggerT = SEAGAL_STAGGER_SEC;
+    e.seagalStaggerLabel = getSeagalStaggerBanner(kind, getLocale());
+    e.seagalChargeLeft = 0;
+    e.seagalWindup = 0;
+    e.seagalActiveAttack = null;
+    e.seagalCarrotT = 0;
+    this.ctx.banner?.(e.seagalStaggerLabel, "#38bdf8");
+    this.ctx.floater(
+      s.x,
+      s.y - 104,
+      kind === "decoy" ? "BULLSHIDO SELF-THROW!" : "CUT! SCENE OVER!",
+      "#38bdf8",
+    );
+    this.ctx.onBossCounterplayRefund?.(s.x, s.y, SEAGAL_STAGGER_BATTERY_REFUND);
+    this.ctx.shakeCam(260, 0.016);
+    synth.pop();
+    return true;
+  }
+
+  private executeSeagalAttack(
+    s: Phaser.Physics.Arcade.Sprite,
+    e: EData,
+    kind: SeagalAttackKind,
+    px: number,
+    py: number,
+  ) {
+    e.seagalLastAttack = kind;
+    e.seagalAttackIndex = (e.seagalAttackIndex ?? 0) + 1;
+    const dmgScale = this.damageScale();
+    const ang = Math.atan2(py - s.y, px - s.x);
+
+    if (kind === "aikido_wave") {
+      const count = (e.seagalPhase ?? 1) === 3 ? 16 : 12;
+      for (let i = 0; i < count; i++) {
+        const a = ang + (i / count) * Math.PI * 2;
+        const b = this.ctx.shoot(
+          s.x,
+          s.y,
+          a,
+          240,
+          14 * dmgScale,
+          1,
+          false,
+          "bullet",
+          3.2,
+          0,
+          false,
+        );
+        b?.setTint(0x38bdf8);
+      }
+      this.ctx.floater(s.x, s.y - 96, "NO-TOUCH AIKIDO WAVE!", "#38bdf8");
+    } else if (kind === "chair_charge" || kind === "palm_lunge") {
+      e.seagalActiveAttack = kind;
+      e.seagalWindup = SEAGAL_CHARGE_WINDUP_SEC;
+      e.seagalWindupMax = SEAGAL_CHARGE_WINDUP_SEC;
+      const spd = kind === "palm_lunge" ? SEAGAL_PALM_LUNGE_SPEED : SEAGAL_CHARGE_SPEED;
+      e.seagalChargeVx = Math.cos(ang) * spd;
+      e.seagalChargeVy = Math.sin(ang) * spd;
+      this.ctx.floater(
+        s.x,
+        s.y - 98,
+        kind === "palm_lunge" ? "SLOW-MO PALM LUNGE!" : "CHAIR-FU GLIDE CHARGE!",
+        "#facc15",
+      );
+    } else if (kind === "carrot_crunch") {
+      e.seagalCarrotT = SEAGAL_CARROT_CHANNEL_SEC;
+      this.ctx.floater(s.x, s.y - 98, "CARROT CRUNCH! (AMBUSH TO STOP!)", "#f97316");
+    } else if (kind === "prop_fan") {
+      const count = 9;
+      for (let i = 0; i < count; i++) {
+        const a = ang - 0.55 + (i / (count - 1)) * 1.1;
+        const b = this.ctx.shoot(
+          s.x,
+          s.y,
+          a,
+          320,
+          13 * dmgScale,
+          1,
+          false,
+          "bullet",
+          2.8,
+          0,
+          false,
+        );
+        b?.setTint(0xfacc15);
+      }
+      this.ctx.floater(s.x, s.y - 96, "PROP PISTOL FAN!", "#facc15");
+    } else if (kind === "kunoichi_summon") {
+      const n = 3;
+      for (let i = 0; i < n; i++) {
+        const a = ang + (i - 1) * 0.9;
+        this.birth("kunoichi", s.x + Math.cos(a) * 120, s.y + Math.sin(a) * 120);
+      }
+      this.ctx.floater(s.x, s.y - 96, "KUNOICHI! MAKE ME LOOK COOL!", "#f43f5e");
+    } else if (kind === "bunker_laser" || kind === "putin_lockdown") {
+      const laserCount = kind === "putin_lockdown" ? 3 : 2;
+      for (let i = 0; i < laserCount; i++) {
+        const off = (i - (laserCount - 1) / 2) * 160;
+        this.seagalLasers.push({
+          x1: px - 420,
+          y1: py + off,
+          x2: px + 420,
+          y2: py + off,
+          windup: 1.05,
+          life: 2.4,
+          hitCd: 0,
+        });
+      }
+      this.ctx.floater(
+        s.x,
+        s.y - 98,
+        kind === "putin_lockdown" ? "PUTIN PANIC LOCKDOWN!" : "BUNKER SECURITY LASERS!",
+        "#ef4444",
+      );
+    } else if (kind === "passport_orbs") {
+      e.seagalPassportOrbs = SEAGAL_PASSPORT_ORB_COUNT;
+      this.ctx.floater(s.x, s.y - 98, "DIPLOMATIC IMMUNITY! (AMBUSH TO SHATTER!)", "#ef4444");
+    }
+  }
+
+  private startSeagalDefeat(s: Phaser.Physics.Arcade.Sprite, e: EData) {
+    if (e.seagalDefeated) return;
+    e.hp = 1;
+    e.seagalDefeated = true;
+    e.seagalDefeatT = SEAGAL_DEFEAT_SEQUENCE_SEC;
+    e.seagalActiveAttack = null;
+    e.seagalWindup = 0;
+    e.seagalChargeLeft = 0;
+    e.seagalCarrotT = 0;
+    e.seagalPassportOrbs = 0;
+    this.seagalLasers.length = 0;
+    this.ctx.clearHostileBulletsInRadius?.(s.x, s.y, 1200);
+    this.ctx.shakeCam(540, 0.032);
+    synth.explodeSound("finale", 1.2);
+    this.ctx.banner?.(getSeagalDefeatBanner(getLocale()), "#facc15");
+    this.ctx.floater(s.x, s.y - 110, "MY BACK... CALL MY AGENT...", "#facc15");
+    this.spawnSeagalGoldenChest(s.x, s.y);
+  }
+
+  private spawnSeagalGoldenChest(chestX: number, chestY: number) {
+    this.seagalChest.active = true;
+    this.seagalChest.opened = false;
+    this.seagalChest.x = chestX;
+    this.seagalChest.y = chestY;
+    this.seagalChest.timer = SEAGAL_CHEST_AUTO_COLLECT_SEC;
+    this.seagalChest.finishT = 0;
+    if (this.seagalChest.sprite) this.seagalChest.sprite.destroy();
+    if (this.seagalChest.labelObj) this.seagalChest.labelObj.destroy();
+    const texKey = this.ctx.player.scene.textures.exists("golden_chest")
+      ? "golden_chest"
+      : "pilsner";
+    this.seagalChest.sprite = this.ctx.player.scene.add
+      .image(chestX, chestY, texKey)
+      .setDepth(chestY + 12);
+    const cScale = 76 / Math.max(1, this.seagalChest.sprite.frame.height);
+    this.seagalChest.sprite.setScale(cScale);
+    this.seagalChest.labelObj = this.ctx.player.scene.add
+      .text(chestX, chestY - 56, "GOLDEN BUNKER CHEST", {
+        fontFamily: "'Press Start 2P', monospace",
+        fontSize: "10px",
+        color: "#facc15",
+        stroke: "#09090b",
+        strokeThickness: 4,
+        align: "center",
+      })
+      .setOrigin(0.5)
+      .setDepth(chestY + 40);
+  }
+
+  private openSeagalChest() {
+    if (!this.seagalChest.active || this.seagalChest.opened) return;
+    this.seagalChest.opened = true;
+    this.seagalChest.finishT = 2.0;
+    this.seagalChestCollected = true;
+    const item = getSeagalChestItem(getLocale());
+    if (this.seagalChest.labelObj) {
+      this.seagalChest.labelObj.setText(`${item.name}\n${item.effect}`);
+    }
+    this.ctx.banner?.(`${item.name} — ${item.effect}`, "#facc15");
+    synth.level();
+  }
+
+  private tickSeagalHazards(dt: number) {
+    if (this.seagalChest.active) {
+      const ch = this.seagalChest;
+      if (!ch.opened) {
+        ch.timer = Math.max(0, ch.timer - dt);
+        const d = Math.hypot(this.ctx.player.x - ch.x, this.ctx.player.y - ch.y);
+        if (d <= 96 || ch.timer <= 0) {
+          this.openSeagalChest();
+        }
+      } else {
+        ch.finishT = Math.max(0, ch.finishT - dt);
+        if (ch.finishT <= 0) {
+          ch.active = false;
+          if (this.seagalSprite?.active) {
+            const s = this.seagalSprite;
+            this.seagalSprite = null;
+            this.killEnemy(s, false, true);
+          }
+          if (!this.endlessMode && !this.finaleVictoryTriggered) {
+            this.missionDefeated += 1;
+            this.finaleVictoryTriggered = true;
+            this.ctx.onFinaleVictory?.();
+          }
+        }
+      }
+    }
+
+    const px = this.ctx.player.x;
+    const py = this.ctx.player.y;
+    for (let i = this.seagalLasers.length - 1; i >= 0; i--) {
+      const l = this.seagalLasers[i]!;
+      if (l.windup > 0) {
+        l.windup = Math.max(0, l.windup - dt);
+        continue;
+      }
+      l.life -= dt;
+      l.hitCd = Math.max(0, l.hitCd - dt);
+      if (l.hitCd <= 0 && Math.abs(py - l.y1) <= 22 && px >= l.x1 && px <= l.x2) {
+        l.hitCd = 0.45;
+        this.ctx.hurtPlayer(14 * this.damageScale());
+      }
+      if (l.life <= 0) {
+        this.seagalLasers.splice(i, 1);
+      }
+    }
+
+    for (let i = this.kunoichiSmokes.length - 1; i >= 0; i--) {
+      const sm = this.kunoichiSmokes[i]!;
+      sm.life -= dt;
+      sm.radius += 10 * dt;
+      if (sm.life <= 0) {
+        this.kunoichiSmokes.splice(i, 1);
+      }
+    }
+  }
+
+  setSeagalHpRatio(ratio: number): boolean {
+    if (!this.seagalSprite?.active) return false;
+    const s = this.seagalSprite;
+    const e = this.ed(s);
+    const clamped = Math.max(0, Math.min(1, ratio));
+    e.hp = Math.round(e.max * clamped);
+    if (e.hp <= 0) {
+      this.startSeagalDefeat(s, e);
+    } else if ((e.seagalPhase ?? 1) < 2 && clamped <= SEAGAL_PHASE2_HP_RATIO) {
+      this.enterSeagalPhase2(s, e);
+    } else if ((e.seagalPhase ?? 1) < 3 && clamped <= SEAGAL_PHASE3_HP_RATIO) {
+      this.enterSeagalPhase3(s, e);
+    }
+    return true;
+  }
+
+  getSeagalState(): {
+    active: boolean;
+    hp: number;
+    maxHp: number;
+    phase: SeagalPhase | null;
+    standing: boolean;
+    staggered: boolean;
+    passportOrbs: number;
+    channelingCarrot: boolean;
+    defeated: boolean;
+    x: number;
+    y: number;
+  } {
+    if (!this.seagalSprite?.active) {
+      return {
+        active: false,
+        hp: 0,
+        maxHp: 0,
+        phase: null,
+        standing: false,
+        staggered: false,
+        passportOrbs: 0,
+        channelingCarrot: false,
+        defeated: false,
+        x: 0,
+        y: 0,
+      };
+    }
+    const s = this.seagalSprite;
+    const e = this.ed(s);
+    const phase = e.seagalPhase ?? getSeagalPhase(e.hp, e.max);
+    return {
+      active: true,
+      hp: Math.max(0, Math.round(e.hp)),
+      maxHp: Math.max(1, Math.round(e.max)),
+      phase,
+      standing: phase === 3,
+      staggered: (e.seagalStaggerT ?? 0) > 0,
+      passportOrbs: e.seagalPassportOrbs ?? 0,
+      channelingCarrot: (e.seagalCarrotT ?? 0) > 0,
+      defeated: Boolean(e.seagalDefeated),
+      x: Math.round(s.x),
+      y: Math.round(s.y),
+    };
+  }
+
   applyElyseeHotlinePickup(): boolean {
     let best: Phaser.Physics.Arcade.Sprite | null = null;
     let bestDist = Infinity;
@@ -7135,61 +7677,65 @@ export class EnemySystem {
     const dmgScale = this.damageScale();
     const eliteMods = getEliteDifficultyModifiers(Boolean(this.ctx.isEliteMode?.()));
     const rawHp =
-      kind === "vladimir"
-        ? computeVladimirMaxHp(pressure)
-        : kind === "historian_vlad"
-          ? computeHistorianMaxHp(pressure)
-          : kind === "balloon_tank"
-            ? BALLOON_TANK_BASE_HP
-            : kind === "kadyrov"
-              ? Math.round(KADYROV_BASE_HP * pressure)
-              : kind === "catherine"
-                ? Math.round(17600 * pressure)
-                : kind === "babayaga"
-                  ? Math.round(20240 * pressure)
-                  : kind === "volokov"
-                    ? Math.round(22400 * pressure)
-                    : kind === "mech"
-                      ? Math.round(19440 * pressure)
-                      : kind === "prigozhin"
-                        ? Math.round(14960 * pressure)
-                        : kind === "boss"
-                          ? Math.round((460 + this.bossCount * 260) * 7.2 * pressure)
-                          : kind === "general"
-                            ? computeGeneralHp(pressure)
-                            : kind === "turtle"
-                              ? 48 * pressure
-                              : kind === "mtlb"
-                                ? 42 * pressure
-                                : kind === "riot"
-                                  ? 34 * pressure
-                                  : kind === "bodyguard"
-                                    ? 52 * pressure
-                                    : kind === "bear"
-                                      ? 36 * pressure
-                                      : kind === "bukhanka"
-                                        ? 32 * pressure
-                                        : kind === "matryoshka"
-                                          ? 28 * pressure
-                                          : kind === "cossack"
-                                            ? 24 * pressure
-                                            : kind === "matryoshka_mini"
-                                              ? 11 * pressure
-                                              : kind === "sapling"
-                                                ? 24 * pressure
-                                                : kind === "cart"
-                                                  ? 21 * pressure
-                                                  : kind === "scooter"
-                                                    ? 17 * pressure
-                                                    : kind === "kamikaze"
-                                                      ? 13 * pressure
-                                                      : kind === "dog"
-                                                        ? 18 * pressure
-                                                        : kind === "ninja"
-                                                          ? 16 * pressure
-                                                          : kind === "tiktok"
-                                                            ? 19 * pressure
-                                                            : 14 * pressure;
+      kind === "seagal"
+        ? computeSeagalMaxHp(pressure)
+        : kind === "vladimir"
+          ? computeVladimirMaxHp(pressure)
+          : kind === "historian_vlad"
+            ? computeHistorianMaxHp(pressure)
+            : kind === "balloon_tank"
+              ? BALLOON_TANK_BASE_HP
+              : kind === "kadyrov"
+                ? Math.round(KADYROV_BASE_HP * pressure)
+                : kind === "catherine"
+                  ? Math.round(17600 * pressure)
+                  : kind === "babayaga"
+                    ? Math.round(20240 * pressure)
+                    : kind === "volokov"
+                      ? Math.round(22400 * pressure)
+                      : kind === "mech"
+                        ? Math.round(19440 * pressure)
+                        : kind === "prigozhin"
+                          ? Math.round(14960 * pressure)
+                          : kind === "boss"
+                            ? Math.round((460 + this.bossCount * 260) * 7.2 * pressure)
+                            : kind === "general"
+                              ? computeGeneralHp(pressure)
+                              : kind === "turtle"
+                                ? 48 * pressure
+                                : kind === "mtlb"
+                                  ? 42 * pressure
+                                  : kind === "riot"
+                                    ? 34 * pressure
+                                    : kind === "bodyguard"
+                                      ? 52 * pressure
+                                      : kind === "bear"
+                                        ? 36 * pressure
+                                        : kind === "bukhanka"
+                                          ? 32 * pressure
+                                          : kind === "matryoshka"
+                                            ? 28 * pressure
+                                            : kind === "cossack"
+                                              ? 24 * pressure
+                                              : kind === "matryoshka_mini"
+                                                ? 11 * pressure
+                                                : kind === "sapling"
+                                                  ? 24 * pressure
+                                                  : kind === "cart"
+                                                    ? 21 * pressure
+                                                    : kind === "scooter"
+                                                      ? 17 * pressure
+                                                      : kind === "kamikaze"
+                                                        ? 13 * pressure
+                                                        : kind === "dog"
+                                                          ? 18 * pressure
+                                                          : kind === "kunoichi"
+                                                            ? 22 * pressure
+                                                            : kind === "ninja"
+                                                              ? 16 * pressure
+                                                              : kind === "tiktok"
+                                                                ? 19 * pressure
+                                                                : 14 * pressure;
     const hp =
       kind === "balloon_tank"
         ? rawHp
@@ -7197,61 +7743,65 @@ export class EnemySystem {
           ? Math.round(rawHp * eliteMods.bossHpMul)
           : Math.round(rawHp * eliteMods.hostileHpMul);
     const height =
-      kind === "vladimir"
-        ? VLADIMIR_THRONE_DISPLAY_HEIGHT
-        : kind === "historian_vlad"
-          ? HISTORIAN_DISPLAY_HEIGHT
-          : kind === "balloon_tank"
-            ? BALLOON_TANK_DISPLAY_HEIGHT
-            : kind === "kadyrov"
-              ? KADYROV_DISPLAY_HEIGHT
-              : kind === "catherine"
-                ? CATHERINE_DISPLAY_HEIGHT
-                : kind === "babayaga"
-                  ? BABA_MORTAR_DISPLAY_HEIGHT
-                  : kind === "volokov"
-                    ? VOLOKOV_DISPLAY_HEIGHT
-                    : kind === "mech"
-                      ? MECH_DISPLAY_HEIGHT
-                      : kind === "prigozhin"
-                        ? 172
-                        : kind === "boss"
-                          ? 168
-                          : kind === "general"
-                            ? 112
-                            : kind === "mtlb"
-                              ? 132
-                              : kind === "turtle"
-                                ? 142
-                                : kind === "bear"
-                                  ? 114
-                                  : kind === "bukhanka"
-                                    ? 116
-                                    : kind === "cart"
-                                      ? 104
-                                      : kind === "riot"
-                                        ? 88
-                                        : kind === "bodyguard"
-                                          ? 102
-                                          : kind === "scooter"
-                                            ? 84
-                                            : kind === "cossack"
-                                              ? 82
-                                              : kind === "matryoshka"
+      kind === "seagal"
+        ? SEAGAL_CHAIR_DISPLAY_HEIGHT
+        : kind === "vladimir"
+          ? VLADIMIR_THRONE_DISPLAY_HEIGHT
+          : kind === "historian_vlad"
+            ? HISTORIAN_DISPLAY_HEIGHT
+            : kind === "balloon_tank"
+              ? BALLOON_TANK_DISPLAY_HEIGHT
+              : kind === "kadyrov"
+                ? KADYROV_DISPLAY_HEIGHT
+                : kind === "catherine"
+                  ? CATHERINE_DISPLAY_HEIGHT
+                  : kind === "babayaga"
+                    ? BABA_MORTAR_DISPLAY_HEIGHT
+                    : kind === "volokov"
+                      ? VOLOKOV_DISPLAY_HEIGHT
+                      : kind === "mech"
+                        ? MECH_DISPLAY_HEIGHT
+                        : kind === "prigozhin"
+                          ? 172
+                          : kind === "boss"
+                            ? 168
+                            : kind === "general"
+                              ? 112
+                              : kind === "mtlb"
+                                ? 132
+                                : kind === "turtle"
+                                  ? 142
+                                  : kind === "bear"
+                                    ? 114
+                                    : kind === "bukhanka"
+                                      ? 116
+                                      : kind === "cart"
+                                        ? 104
+                                        : kind === "riot"
+                                          ? 88
+                                          : kind === "bodyguard"
+                                            ? 102
+                                            : kind === "scooter"
+                                              ? 84
+                                              : kind === "cossack"
                                                 ? 82
-                                                : kind === "matryoshka_mini"
-                                                  ? 40
-                                                  : kind === "sapling"
-                                                    ? 58
-                                                    : kind === "kamikaze"
-                                                      ? 52
-                                                      : kind === "dog"
+                                                : kind === "matryoshka"
+                                                  ? 82
+                                                  : kind === "matryoshka_mini"
+                                                    ? 40
+                                                    : kind === "sapling"
+                                                      ? 58
+                                                      : kind === "kamikaze"
                                                         ? 52
-                                                        : kind === "ninja"
-                                                          ? 82
-                                                          : kind === "tiktok"
+                                                        : kind === "dog"
+                                                          ? 52
+                                                          : kind === "kunoichi"
                                                             ? 82
-                                                            : 82;
+                                                            : kind === "ninja"
+                                                              ? 82
+                                                              : kind === "tiktok"
+                                                                ? 82
+                                                                : 82;
     const baseTex = KIND_TEX[kind];
     const initDir = kind === "boss" ? "l" : "r";
     const initTex = s.scene.textures.exists(`${baseTex}_${initDir}_0`)
@@ -7261,98 +7811,104 @@ export class EnemySystem {
       s,
       initTex,
       height,
-      kind === "vladimir"
-        ? 0.46
-        : kind === "historian_vlad"
-          ? 0.45
-          : kind === "balloon_tank"
-            ? 0.48
-            : kind === "kadyrov"
-              ? KADYROV_HITBOX_RATIO
-              : kind === "catherine"
-                ? CATHERINE_HITBOX_RATIO
-                : kind === "babayaga"
-                  ? BABA_MORTAR_HITBOX_RATIO
-                  : kind === "volokov"
-                    ? VOLOKOV_HITBOX_RATIO
-                    : kind === "mech"
-                      ? MECH_HITBOX_RATIO
-                      : kind === "prigozhin"
-                        ? 0.46
-                        : kind === "boss"
-                          ? 0.42
-                          : kind === "kamikaze"
-                            ? 0.5
-                            : kind === "general"
-                              ? 0.4
-                              : kind === "sapling"
-                                ? 0.38
-                                : kind === "mtlb" || kind === "turtle"
-                                  ? 0.34
-                                  : 0.36,
+      kind === "seagal"
+        ? 0.45
+        : kind === "vladimir"
+          ? 0.46
+          : kind === "historian_vlad"
+            ? 0.45
+            : kind === "balloon_tank"
+              ? 0.48
+              : kind === "kadyrov"
+                ? KADYROV_HITBOX_RATIO
+                : kind === "catherine"
+                  ? CATHERINE_HITBOX_RATIO
+                  : kind === "babayaga"
+                    ? BABA_MORTAR_HITBOX_RATIO
+                    : kind === "volokov"
+                      ? VOLOKOV_HITBOX_RATIO
+                      : kind === "mech"
+                        ? MECH_HITBOX_RATIO
+                        : kind === "prigozhin"
+                          ? 0.46
+                          : kind === "boss"
+                            ? 0.42
+                            : kind === "kamikaze"
+                              ? 0.5
+                              : kind === "general"
+                                ? 0.4
+                                : kind === "sapling"
+                                  ? 0.38
+                                  : kind === "mtlb" || kind === "turtle"
+                                    ? 0.34
+                                    : 0.36,
     );
     const e = this.ed(s);
     e.kind = kind;
     e.hp = hp;
     e.max = hp;
     e.speed =
-      kind === "vladimir"
-        ? 24
-        : kind === "historian_vlad"
-          ? 78
-          : kind === "balloon_tank"
-            ? BALLOON_TANK_BASE_SPEED
-            : kind === "kadyrov"
-              ? KADYROV_BASE_SPEED
-              : kind === "catherine"
-                ? 58
-                : kind === "babayaga"
-                  ? 148
-                  : kind === "volokov"
-                    ? 68
-                    : kind === "mech"
-                      ? 56
-                      : kind === "prigozhin"
-                        ? 64
-                        : kind === "boss"
-                          ? 44
-                          : kind === "general"
-                            ? 50
-                            : kind === "turtle"
-                              ? 48
-                              : kind === "mtlb"
-                                ? 52
-                                : kind === "riot"
-                                  ? 42
-                                  : kind === "bodyguard"
-                                    ? 64
-                                    : kind === "bukhanka"
-                                      ? 88
-                                      : kind === "bear"
-                                        ? 118
-                                        : kind === "cossack"
-                                          ? 144
-                                          : kind === "matryoshka"
-                                            ? 96
-                                            : kind === "matryoshka_mini"
-                                              ? 156
-                                              : kind === "sapling"
-                                                ? 116
-                                                : kind === "cart"
-                                                  ? 140
-                                                  : kind === "scooter"
-                                                    ? 146
-                                                    : kind === "kamikaze"
-                                                      ? 158
-                                                      : kind === "dog"
-                                                        ? 126
-                                                        : kind === "ninja"
-                                                          ? 148
-                                                          : kind === "tiktok"
-                                                            ? 68
-                                                            : 78;
+      kind === "seagal"
+        ? 108
+        : kind === "vladimir"
+          ? 24
+          : kind === "historian_vlad"
+            ? 78
+            : kind === "balloon_tank"
+              ? BALLOON_TANK_BASE_SPEED
+              : kind === "kadyrov"
+                ? KADYROV_BASE_SPEED
+                : kind === "catherine"
+                  ? 58
+                  : kind === "babayaga"
+                    ? 148
+                    : kind === "volokov"
+                      ? 68
+                      : kind === "mech"
+                        ? 56
+                        : kind === "prigozhin"
+                          ? 64
+                          : kind === "boss"
+                            ? 44
+                            : kind === "general"
+                              ? 50
+                              : kind === "turtle"
+                                ? 48
+                                : kind === "mtlb"
+                                  ? 52
+                                  : kind === "riot"
+                                    ? 42
+                                    : kind === "bodyguard"
+                                      ? 64
+                                      : kind === "bukhanka"
+                                        ? 88
+                                        : kind === "bear"
+                                          ? 118
+                                          : kind === "cossack"
+                                            ? 144
+                                            : kind === "matryoshka"
+                                              ? 96
+                                              : kind === "matryoshka_mini"
+                                                ? 156
+                                                : kind === "sapling"
+                                                  ? 116
+                                                  : kind === "cart"
+                                                    ? 140
+                                                    : kind === "scooter"
+                                                      ? 146
+                                                      : kind === "kamikaze"
+                                                        ? 158
+                                                        : kind === "dog"
+                                                          ? 126
+                                                          : kind === "kunoichi"
+                                                            ? 162
+                                                            : kind === "ninja"
+                                                              ? 148
+                                                              : kind === "tiktok"
+                                                                ? 68
+                                                                : 78;
     const touchBase =
-      kind === "vladimir" || kind === "historian_vlad"
+      kind === "seagal" || kind === "vladimir" || kind === "historian_vlad"
         ? 28
         : kind === "balloon_tank"
           ? BALLOON_TANK_TOUCH_DMG
@@ -8008,6 +8564,7 @@ export class EnemySystem {
         else if (bossKind === "kadyrov") this.spawnKadyrov();
         else if (bossKind === "historian_vlad") this.spawnHistorianVlad();
         else if (bossKind === "vladimir") this.spawnVladimir();
+        else if (bossKind === "seagal") this.spawnSeagal();
         else this.spawnBoss();
       }
     } else {
@@ -8077,6 +8634,9 @@ export class EnemySystem {
         } else if (mission.objectiveKind === "vladimir" && !this.vladimirSpawned) {
           this.vladimirSpawned = true;
           this.spawnVladimir();
+        } else if (mission.objectiveKind === "seagal" && !this.seagalSpawned) {
+          this.seagalSpawned = true;
+          this.spawnSeagal();
         }
       }
     }
@@ -8680,6 +9240,7 @@ export class EnemySystem {
     this.tickCatherineZones(dt);
     this.tickKadyrovHazards(dt);
     this.tickVladimirHazards(dt);
+    this.tickSeagalHazards(dt);
     const lure = this.ctx.decoy.active;
     const isStealth = this.ctx.isStealth();
     const timeSurvived = this.ctx.getTimeSurvived();
@@ -10881,6 +11442,90 @@ export class EnemySystem {
           }
         }
         e.face = px < s.x ? -1 : 1;
+      } else if (e.kind === "seagal") {
+        // MISSION 12 TRUE FINALE BOSS: GRANDMASTER STEVEN SEAGAL (3-Phase Chair-Fu -> Direct-to-DVD -> Standing)
+        const phase: SeagalPhase = e.seagalPhase ?? getSeagalPhase(e.hp, e.max);
+        if (e.seagalDefeated) {
+          e.seagalDefeatT = Math.max(0, (e.seagalDefeatT ?? 0) - dt);
+          vx = 0;
+          vy = 0;
+          s.setAlpha(Math.max(0.25, (e.seagalDefeatT ?? 0) / SEAGAL_DEFEAT_SEQUENCE_SEC));
+        } else {
+          if ((e.seagalPassportOrbs ?? 0) > 0) {
+            e.seagalPassportAng = (e.seagalPassportAng ?? 0) + SEAGAL_PASSPORT_ORBIT_SPEED * dt;
+          }
+          e.seagalQuoteCd = (e.seagalQuoteCd ?? 5.5) - dt;
+          if (e.seagalQuoteCd <= 0) {
+            e.seagalQuoteCd = 7.0;
+            const qIdx = (e.seagalQuoteIdx ?? 0) + 1;
+            e.seagalQuoteIdx = qIdx;
+            this.ctx.floater(s.x, s.y - 108, getSeagalQuote(phase, qIdx, getLocale()), "#facc15");
+          }
+
+          if ((e.seagalStaggerT ?? 0) > 0) {
+            e.seagalStaggerT = Math.max(0, (e.seagalStaggerT ?? 0) - dt);
+            vx = 0;
+            vy = 0;
+          } else if ((e.seagalCarrotT ?? 0) > 0) {
+            e.seagalCarrotT = Math.max(0, (e.seagalCarrotT ?? 0) - dt);
+            vx = 0;
+            vy = 0;
+            if (e.seagalCarrotT <= 0) {
+              const healAmt = Math.round(e.max * SEAGAL_CARROT_HEAL_RATIO);
+              e.hp = Math.min(e.max, e.hp + healAmt);
+              this.ctx.floater(s.x, s.y - 102, `+${healAmt} CARROT HEAL!`, "#22c55e");
+            }
+          } else if ((e.seagalWindup ?? 0) > 0) {
+            e.seagalWindup = Math.max(0, (e.seagalWindup ?? 0) - dt);
+            vx = 0;
+            vy = 0;
+            if (e.seagalWindup <= 0) {
+              e.seagalChargeLeft = SEAGAL_CHARGE_DURATION_SEC;
+            }
+          } else if ((e.seagalChargeLeft ?? 0) > 0) {
+            e.seagalChargeLeft = Math.max(0, (e.seagalChargeLeft ?? 0) - dt);
+            vx = e.seagalChargeVx ?? 0;
+            vy = e.seagalChargeVy ?? 0;
+            const decoy = this.ctx.decoy;
+            if (
+              shouldTriggerBullshidoSelfThrow({
+                charging: true,
+                bossX: s.x,
+                bossY: s.y,
+                decoyX: decoy?.x ?? 0,
+                decoyY: decoy?.y ?? 0,
+                decoyActive: Boolean(decoy?.active),
+              })
+            ) {
+              this.triggerSeagalStagger("decoy");
+              vx = 0;
+              vy = 0;
+            }
+          } else {
+            const spd = getSeagalMoveSpeed({
+              phase,
+              stunned: false,
+              charging: false,
+              channelingCarrot: false,
+            });
+            const ang = Math.atan2(py - s.y, px - s.x);
+            vx = Math.cos(ang) * spd;
+            vy = Math.sin(ang) * spd;
+            e.seagalAttackCd = (e.seagalAttackCd ?? 1.8) - dt;
+            if (e.seagalAttackCd <= 0) {
+              e.seagalAttackCd = phase === 3 ? 2.1 : phase === 2 ? 2.4 : 2.7;
+              const nextAtk = pickSeagalAttack({
+                phase,
+                attackIndex: e.seagalAttackIndex ?? 0,
+                lastAttack: e.seagalLastAttack ?? null,
+                hpRatio: e.hp / Math.max(1, e.max),
+                passportOrbsActive: e.seagalPassportOrbs ?? 0,
+              });
+              this.executeSeagalAttack(s, e, nextAtk, px, py);
+            }
+          }
+        }
+        e.face = px < s.x ? -1 : 1;
       } else if (e.kind === "vladimir") {
         // MISSION 10 FINAL BOSS: VLADIMÍR, PÁN DLOUHÉHO STOLU (3-Phase Encounter + Clones + Rocket Escape)
         if (e.vladimirEscaping) {
@@ -11577,6 +12222,75 @@ export class EnemySystem {
         vx = Math.cos(e.aim) * spd;
         vy = Math.sin(e.aim) * spd;
         e.face = vx < 0 ? -1 : 1;
+      } else if (e.kind === "kunoichi") {
+        // North Korean Kunoichi: beautiful, fast & dodgy crimson anti-stealth flanker with evasive backflips,
+        // 3-kunai fan spreads, and crimson smoke-bomb puffs cleared by Article 5 Ambush!
+        const pDx = px - s.x;
+        const pDy = py - s.y;
+        const pDist = Math.hypot(pDx, pDy) || 1;
+        const desired = Math.atan2(pDy, pDx);
+        e.kunoichiDodgeCd = Math.max(0, (e.kunoichiDodgeCd ?? 1.6) - dt);
+
+        if ((e.kunoichiDodgeT ?? 0) > 0) {
+          e.kunoichiDodgeT = Math.max(0, (e.kunoichiDodgeT ?? 0) - dt);
+          vx = e.kunoichiDodgeVx ?? 0;
+          vy = e.kunoichiDodgeVy ?? 0;
+          s.setAlpha(0.55);
+        } else {
+          if (s.alpha < 1) s.setAlpha(1);
+          if (e.kunoichiDodgeCd <= 0 && pDist < 260) {
+            const side = (e.id & 1) === 0 ? 1 : -1;
+            const evadeAng = desired + Math.PI * 0.72 * side;
+            const evadeSpd = e.speed * speedScale * 2.25;
+            e.kunoichiDodgeVx = Math.cos(evadeAng) * evadeSpd;
+            e.kunoichiDodgeVy = Math.sin(evadeAng) * evadeSpd;
+            e.kunoichiDodgeT = 0.24;
+            e.kunoichiDodgeCd = 2.1 + Math.random() * 0.9;
+            if (this.kunoichiSmokes.length < 18) {
+              this.kunoichiSmokes.push({ x: s.x, y: s.y, radius: 52, life: 4.0 });
+            }
+            this.ctx.puff?.(s.x, s.y, "smoke", 0.36, s.y - 2);
+            vx = e.kunoichiDodgeVx;
+            vy = e.kunoichiDodgeVy;
+            s.setAlpha(0.55);
+          } else {
+            const flankDir = (e.id & 1) === 0 ? 1 : -1;
+            const weave = Math.sin(timeSurvived * 7.8 + e.id) * 0.45 + flankDir * 0.28;
+            const moveAng = desired + weave;
+            const spd = e.speed * speedScale * (isStealth ? 0.84 : 1);
+            vx = Math.cos(moveAng) * spd;
+            vy = Math.sin(moveAng) * spd;
+          }
+        }
+        e.aim = desired;
+        e.face = pDx < 0 ? -1 : 1;
+
+        e.shoot -= dt;
+        if (e.shoot <= 0 && pDist < 440 && pDist > 60) {
+          const kunaiDmg = 10 * this.damageScale();
+          const fan = [-0.22, 0, 0.22];
+          for (let ki = 0; ki < fan.length; ki++) {
+            const sh = this.ctx.shoot(
+              s.x,
+              s.y,
+              desired + fan[ki]!,
+              355,
+              kunaiDmg,
+              1,
+              false,
+              "shuriken",
+              1.65,
+              0,
+              false,
+            );
+            if (sh) {
+              sh.setTint(0xf43f5e);
+              const sbd = sh.getData("bd") as BData | undefined;
+              if (sbd) sbd.stealthPiercing = true;
+            }
+          }
+          e.shoot = 2.0 + Math.random() * 0.75;
+        }
       } else if (e.kind === "ninja") {
         // North Korean Ninja: agile anti-stealth assassin that ignores the Washing Machine Decoy,
         // shadow-dashes toward Pavel, and hurls stealth-piercing glowing crimson shurikens!
@@ -12045,6 +12759,9 @@ export class EnemySystem {
       }
 
       s.setFlipX(false);
+      if (e.kind === "seagal" && e.seagalDefeated) {
+        return;
+      }
       if (e.kind === "vladimir" && e.vladimirEscaping) {
         s.setRotation(Math.sin(timeSurvived * 30) * 0.22);
       } else if (e.kind === "vladimir" && (e.vladimirStunT ?? 0) > 0) {
@@ -12127,7 +12844,10 @@ export class EnemySystem {
       const loot = s.getData("loot") as Phaser.GameObjects.Sprite | undefined;
       const showPanic = (e.panicT ?? 0) > 0;
       const showLoot = !showPanic && lure && canEnemyChaseLoot(e.kind);
-      const showSniff = !showPanic && (e.kind === "dog" || e.kind === "ninja") && isStealth;
+      const showSniff =
+        !showPanic &&
+        (e.kind === "dog" || e.kind === "ninja" || e.kind === "kunoichi") &&
+        isStealth;
       if (showPanic || showLoot || showSniff) {
         const baseKey = showPanic ? "panic" : showSniff ? "sniff" : "loot";
         const key = `${baseKey}_${getLocale()}`;
@@ -13593,6 +14313,60 @@ export class EnemySystem {
         hudGfx.strokeCircle(sx, sy, HISTORIAN_SPOTLIGHT_RADIUS);
       }
     }
+    if (this.kunoichiSmokes.length > 0) {
+      for (let i = 0; i < this.kunoichiSmokes.length; i++) {
+        const sm = this.kunoichiSmokes[i]!;
+        const a = Math.min(0.45, sm.life * 0.14);
+        shadowGfx.fillStyle(0xbe123c, a);
+        shadowGfx.fillCircle(sm.x, sm.y, sm.radius);
+        hudGfx.lineStyle(2, 0xfb7185, a * 0.9);
+        hudGfx.strokeCircle(sm.x, sm.y, sm.radius);
+      }
+    }
+    if (this.seagalLasers.length > 0) {
+      for (let i = 0; i < this.seagalLasers.length; i++) {
+        const l = this.seagalLasers[i]!;
+        if (l.windup > 0) {
+          hudGfx.lineStyle(4, 0xfef08a, 0.65);
+          hudGfx.lineBetween(l.x1, l.y1, l.x2, l.y2);
+        } else {
+          hudGfx.lineStyle(18, 0xef4444, 0.38);
+          hudGfx.lineBetween(l.x1, l.y1, l.x2, l.y2);
+          hudGfx.lineStyle(6, 0xffffff, 0.92);
+          hudGfx.lineBetween(l.x1, l.y1, l.x2, l.y2);
+        }
+      }
+    }
+    if (this.seagalSprite?.active) {
+      const ss = this.seagalSprite;
+      const se = this.ed(ss);
+      if ((se.seagalWindup ?? 0) > 0) {
+        const ang = Math.atan2(se.seagalChargeVy ?? 0, se.seagalChargeVx ?? 1);
+        hudGfx.lineStyle(6, 0xfacc15, 0.78);
+        hudGfx.lineBetween(ss.x, ss.y, ss.x + Math.cos(ang) * 340, ss.y + Math.sin(ang) * 340);
+      }
+      if ((se.seagalCarrotT ?? 0) > 0) {
+        hudGfx.lineStyle(4, 0x22c55e, 0.85);
+        hudGfx.strokeCircle(ss.x, ss.y, 92 + Math.sin(vNow * 14) * 8);
+      }
+      const orbCount = se.seagalPassportOrbs ?? 0;
+      if (orbCount > 0) {
+        for (let oi = 0; oi < orbCount; oi++) {
+          const p = computePassportOrbPos(
+            ss.x,
+            ss.y,
+            se.seagalPassportAng ?? 0,
+            oi,
+            orbCount,
+            SEAGAL_PASSPORT_ORBIT_RADIUS,
+          );
+          hudGfx.fillStyle(0xdc2626, 0.92);
+          hudGfx.fillRect(p.x - 11, p.y - 14, 22, 28);
+          hudGfx.lineStyle(2, 0xfacc15, 0.95);
+          hudGfx.strokeRect(p.x - 11, p.y - 14, 22, 28);
+        }
+      }
+    }
     if (this.vladimirSprite?.active) {
       const vs = this.vladimirSprite;
       const ve = this.ed(vs);
@@ -13949,7 +14723,7 @@ export class EnemySystem {
     if (e.hitCd > 0) return;
     if ((e.entranceGraceT ?? 0) > 0 || (e.phaseGateInvulnT ?? 0) > 0) return;
 
-    if (e.kind === "dog" || e.kind === "ninja") {
+    if (e.kind === "dog" || e.kind === "ninja" || e.kind === "kunoichi") {
       if (dashT > 0) return;
       if (isStealth && !canEnemyHarmInStealth(e.kind)) return;
       e.hitCd = 0.85;
@@ -13958,8 +14732,8 @@ export class EnemySystem {
       this.ctx.floater(
         this.ctx.player.x,
         this.ctx.player.y - 30,
-        e.kind === "ninja" ? "SLASH!" : "CHOMP",
-        e.kind === "ninja" ? "#ff4d6d" : "#ffd6a0",
+        e.kind === "kunoichi" ? "KUNAI!" : e.kind === "ninja" ? "SLASH!" : "CHOMP",
+        e.kind === "kunoichi" || e.kind === "ninja" ? "#ff4d6d" : "#ffd6a0",
       );
       return;
     }
@@ -14028,6 +14802,9 @@ export class EnemySystem {
     }
     if (e.kind === "balloon_tank") {
       this.applyBalloonTankHit(enemy, amount, false);
+      return;
+    }
+    if (e.kind === "seagal" && e.seagalDefeated) {
       return;
     }
     if (e.kind === "vladimir" && e.vladimirEscaping) {
@@ -14181,6 +14958,15 @@ export class EnemySystem {
       if (kEval.isWeakspotHit) {
         isCrit = true;
       }
+    } else if (e.kind === "seagal") {
+      const sMul = computeSeagalDamageMultiplier({
+        stunned: (e.seagalStaggerT ?? 0) > 0,
+        passportOrbsActive: e.seagalPassportOrbs ?? 0,
+      });
+      finalDmg *= sMul;
+      if ((e.seagalStaggerT ?? 0) > 0) {
+        isCrit = true;
+      }
     } else if (e.kind === "catherine") {
       const cPhase = e.catherinePhase ?? resolveCatherinePhase(e.hp, e.max);
       const gearsExposed = (e.catherineGearExposeT ?? 0) > 0;
@@ -14218,7 +15004,8 @@ export class EnemySystem {
         (e.catherineGearExposeT ?? 0) > 0 ||
         (e.kadyrovCybertruckTrappedT ?? 0) > 0 ||
         (e.kadyrovPradaSlipT ?? 0) > 0 ||
-        (e.vladimirStunT ?? 0) > 0;
+        (e.vladimirStunT ?? 0) > 0 ||
+        (e.seagalStaggerT ?? 0) > 0;
       finalDmg = applyBossBurstDampening({
         rawDamage: finalDmg,
         maxHp: e.max,
@@ -14278,6 +15065,7 @@ export class EnemySystem {
       e.kind !== "catherine" &&
       e.kind !== "kadyrov" &&
       e.kind !== "vladimir" &&
+      e.kind !== "seagal" &&
       body
     ) {
       const push =
@@ -14321,6 +15109,19 @@ export class EnemySystem {
         `${Math.round(finalDmg)}`,
         isPanicked ? "#ff70a6" : "#ffe66d",
       );
+    }
+
+    if (e.kind === "seagal") {
+      if (e.hp <= 0) {
+        this.startSeagalDefeat(enemy, e);
+        return;
+      }
+      if ((e.seagalPhase ?? 1) === 1 && e.hp <= e.max * SEAGAL_PHASE2_HP_RATIO) {
+        this.enterSeagalPhase2(enemy, e);
+      } else if ((e.seagalPhase ?? 1) === 2 && e.hp <= e.max * SEAGAL_PHASE3_HP_RATIO) {
+        this.enterSeagalPhase3(enemy, e);
+      }
+      return;
     }
 
     if (e.kind === "vladimir" && !e.vladimirClone) {

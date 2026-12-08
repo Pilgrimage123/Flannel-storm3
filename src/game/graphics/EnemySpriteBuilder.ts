@@ -50,7 +50,10 @@ export type EnemySpriteKey =
   | "historian_vlad"
   | "vladimir"
   | "vladimir_bear"
-  | "vladimir_bunker";
+  | "vladimir_bunker"
+  | "kunoichi"
+  | "seagal"
+  | "seagal_standing";
 
 export interface EnemyStencilMark {
   /** Logical X center in the base orientation ("r" for most, "l" for boss) */
@@ -2626,6 +2629,12 @@ export function buildEnemyRawGrid(key: EnemySpriteKey, frame: 0 | 1): EnemyGridB
       return buildBodyguardGrid(frame);
     case "historian_vlad":
       return buildHistorianVladGrid(frame);
+    case "kunoichi":
+      return buildKunoichiGrid(frame);
+    case "seagal":
+      return buildSeagalChairGrid(frame);
+    case "seagal_standing":
+      return buildSeagalStandingGrid(frame);
   }
 }
 
@@ -3105,6 +3114,265 @@ function buildBodyguardGrid(frame: 0 | 1): EnemyGridBuild {
       },
     ],
     headBounds: { x0: cx - 12, y0: 1, x1: cx + 12, y1: 20 },
+  };
+}
+
+/**
+ * 31. NORTH KOREAN KUNOICHI (`kunoichi` — 62x72 logical -> 124x144 physical)
+ * Beautiful, fast & dodgy crimson-and-black anti-stealth shinobi flanker with flowing ponytail,
+ * red star hairpin, silk face-veil, golden sash trim, and gleaming twin kunai fans.
+ */
+function buildKunoichiGrid(frame: 0 | 1): EnemyGridBuild {
+  const W = 62;
+  const H = 72;
+  const pen = new GridPen(W, H);
+  const cx = 31;
+  const stride = frame === 0 ? 5 : -5;
+  const bob = frame === 0 ? 0 : -2;
+
+  // Flowing long midnight ponytail streaming behind her
+  const tailY = 16 + bob + (frame === 0 ? 0 : 2);
+  pen.ellipse(cx - 14, tailY + 4, 8, 5, "#0f172a", ENEMY_INK);
+  pen.ellipse(cx - 19, tailY + 9, 6, 4, "#1e293b", ENEMY_INK);
+  pen.hSpan(cx - 17, cx - 11, tailY + 3, "#475569");
+
+  // Agile leaping ninja tabi boots & crimson leg wraps
+  pen.box(cx - 11 + stride, 56 + bob, 7, 12, "#0f172a", ENEMY_INK);
+  pen.box(cx + 4 - stride, 54 - bob, 7, 12, "#0f172a", ENEMY_INK);
+  pen.hSpan(cx - 10 + stride, cx - 5 + stride, 59 + bob, "#e11d48");
+  pen.hSpan(cx + 5 - stride, cx + 10 - stride, 57 - bob, "#e11d48");
+
+  // Sleek black-and-crimson shinobi-hanbok tunic + golden obi sash
+  pen.box(cx - 11, 30 + bob, 22, 26, "#18181b", ENEMY_INK);
+  pen.box(cx - 9, 32 + bob, 18, 20, "#27272a");
+  pen.box(cx - 12, 42 + bob, 24, 7, "#be123c", ENEMY_INK);
+  pen.hSpan(cx - 10, cx + 10, 44 + bob, "#facc15");
+  // Flowing crimson ribbon tails
+  pen.box(cx - 15 - (frame === 0 ? 2 : 0), 47 + bob, 6, 10, "#e11d48", ENEMY_INK);
+
+  // Expressive caricature head: warm porcelain skin, fierce eyes, crimson silk veil & gold hairpin
+  pen.ellipse(cx, 18 + bob, 12, 12, "#fde2d0", ENEMY_INK);
+  pen.ellipse(cx, 17 + bob, 10, 10, "#ffefe5");
+  // Glossy black bangs & crown
+  pen.ellipse(cx, 10 + bob, 12, 6, "#0f172a", ENEMY_INK);
+  pen.box(cx - 10, 8 + bob, 20, 5, "#1e293b");
+  pen.hSpan(cx - 7, cx + 6, 9 + bob, "#475569");
+  // Crimson star hairpin
+  pen.box(cx - 9, 8 + bob, 5, 5, "#e11d48", ENEMY_INK);
+  pen.px(cx - 7, 10 + bob, "#facc15");
+  // Fierce almond eyes with dramatic eyeliner & ruby glint
+  pen.box(cx - 7, 15 + bob, 5, 4, "#ffffff", ENEMY_INK);
+  pen.box(cx + 2, 15 + bob, 5, 4, "#ffffff", ENEMY_INK);
+  pen.box(cx - 5, 16 + bob, 3, 3, "#9f1239");
+  pen.box(cx + 4, 16 + bob, 3, 3, "#9f1239");
+  pen.px(cx - 5, 16 + bob, "#fef08a");
+  pen.px(cx + 4, 16 + bob, "#fef08a");
+  // Crimson silk face-veil over lower face
+  pen.box(cx - 10, 21 + bob, 20, 8, "#be123c", ENEMY_INK);
+  pen.hSpan(cx - 8, cx + 8, 22 + bob, "#fb7185");
+
+  // Extended arms brandishing gleaming kunai blades
+  const armOff = frame === 0 ? 0 : 3;
+  pen.box(cx + 9, 32 + bob - armOff, 10, 5, "#18181b", ENEMY_INK);
+  pen.line(cx + 18, 32 + bob - armOff, cx + 27, 25 + bob - armOff, "#e2e8f0", 2);
+  pen.line(cx + 18, 35 + bob - armOff, cx + 27, 36 + bob - armOff, "#f43f5e", 2);
+  pen.box(cx - 18, 33 + bob + armOff, 8, 5, "#18181b", ENEMY_INK);
+  pen.line(cx - 18, 34 + bob + armOff, cx - 26, 28 + bob + armOff, "#cbd5e1", 2);
+
+  pen.addOutline(ENEMY_INK);
+
+  return {
+    key: "kunoichi",
+    width: W,
+    height: H,
+    baseFacing: "r",
+    pixels: pen.pixels,
+    stencils: [
+      {
+        x: cx,
+        y: 44 + bob,
+        kind: "text",
+        text: "NK",
+        size: "xs",
+        color: "#fef08a",
+        outline: ENEMY_INK,
+      },
+    ],
+    headBounds: { x0: cx - 14, y0: 4, x1: cx + 14, y1: 30 },
+  };
+}
+
+/**
+ * 32. GRANDMASTER STEVEN SEAGAL — PHASE 1/2 SEATED CHAIR-FU (`seagal` — 148x152 logical -> 296x304 physical)
+ * Rolling black leather executive swivel chair with spinning chrome casters, portly black kimono/trenchcoat,
+ * yellow-tinted sunglasses, slicked ponytail & goatee, Lukashenko carrot, and Russian passport badge.
+ */
+function buildSeagalChairGrid(frame: 0 | 1): EnemyGridBuild {
+  const W = 148;
+  const H = 152;
+  const pen = new GridPen(W, H);
+  const cx = 74;
+  const bob = frame === 0 ? 0 : 2;
+  const wheelShift = frame === 0 ? -3 : 3;
+
+  // 5-spoke chrome executive chair caster base & spinning wheels
+  pen.box(cx - 6, 114, 12, 18, "#475569", ENEMY_INK);
+  pen.line(cx, 128, cx - 36, 138, "#94a3b8", 4);
+  pen.line(cx, 128, cx + 36, 138, "#94a3b8", 4);
+  pen.line(cx, 128, cx - 14, 141, "#cbd5e1", 4);
+  pen.line(cx, 128, cx + 14, 141, "#cbd5e1", 4);
+  for (const wx of [cx - 36, cx - 14, cx + 14, cx + 36]) {
+    pen.ellipse(wx + wheelShift, 142, 7, 6, "#18181b", ENEMY_INK);
+    pen.ellipse(wx + wheelShift, 142, 3, 3, "#cbd5e1");
+  }
+
+  // Plush high-back black leather executive chair backrest
+  pen.box(cx - 42, 34 + bob, 84, 76, "#18181b", ENEMY_INK);
+  pen.box(cx - 38, 38 + bob, 76, 68, "#27272a");
+  pen.hSpan(cx - 34, cx + 34, 44 + bob, "#3f3f46");
+  pen.box(cx - 46, 86 + bob, 92, 22, "#18181b", ENEMY_INK);
+  pen.box(cx - 42, 90 + bob, 84, 14, "#3f3f46");
+
+  // Portly black Aikido kimono / tactical trenchcoat + gold trim + crimson passport pocket
+  pen.ellipse(cx, 78 + bob, 36, 30, "#09090b", ENEMY_INK);
+  pen.ellipse(cx, 78 + bob, 31, 26, "#18181b");
+  pen.line(cx - 14, 52 + bob, cx + 12, 92 + bob, "#eab308", 3);
+  pen.line(cx + 14, 52 + bob, cx - 8, 86 + bob, "#eab308", 2);
+  // Black belt sash
+  pen.box(cx - 34, 88 + bob, 68, 9, "#020617", ENEMY_INK);
+  pen.box(cx - 8, 86 + bob, 16, 13, "#facc15", ENEMY_INK);
+  // Glowing red Russian passport clipped to chest
+  pen.box(cx - 24, 62 + bob, 16, 20, "#991b1b", ENEMY_INK);
+  pen.box(cx - 22, 64 + bob, 12, 16, "#dc2626");
+  pen.box(cx - 18, 68 + bob, 5, 5, "#facc15");
+
+  // Big caricature head: slicked-back black hair, ponytail, goatee & yellow-tinted sunglasses!
+  pen.ellipse(cx - 20, 38 + bob, 8, 5, "#09090b", ENEMY_INK); // ponytail
+  pen.ellipse(cx, 34 + bob, 22, 22, "#e0ac8c", ENEMY_INK);
+  pen.ellipse(cx, 34 + bob, 19, 19, "#f5cba7");
+  // Widow's peak slicked black hair
+  pen.ellipse(cx, 17 + bob, 21, 9, "#09090b", ENEMY_INK);
+  pen.box(cx - 19, 14 + bob, 38, 7, "#18181b");
+  pen.hSpan(cx - 12, cx + 10, 15 + bob, "#3f3f46");
+  // Signature yellow-tinted sunglasses
+  pen.box(cx - 16, 27 + bob, 14, 9, "#facc15", ENEMY_INK);
+  pen.box(cx + 2, 27 + bob, 14, 9, "#facc15", ENEMY_INK);
+  pen.box(cx - 2, 29 + bob, 4, 3, "#18181b");
+  pen.hSpan(cx - 14, cx - 6, 29 + bob, "#fef9c3");
+  pen.hSpan(cx + 4, cx + 12, 29 + bob, "#fef9c3");
+  // Sculpted dark goatee & deadpan mouth
+  pen.box(cx - 8, 43 + bob, 16, 11, "#09090b", ENEMY_INK);
+  pen.hSpan(cx - 5, cx + 5, 47 + bob, "#fca5a5");
+
+  // Left arm: lazy no-touch Aikido palm wave; Right arm: Lukashenko orange carrot!
+  const waveY = frame === 0 ? 0 : -6;
+  pen.box(cx + 26, 62 + bob + waveY, 24, 12, "#09090b", ENEMY_INK);
+  pen.ellipse(cx + 52, 66 + bob + waveY, 9, 11, "#f5cba7", ENEMY_INK);
+  pen.ellipse(cx + 60, 66 + bob + waveY, 4, 8, "#38bdf8"); // chi wave glow
+  // Carrot hand
+  pen.box(cx - 48, 66 + bob, 22, 12, "#09090b", ENEMY_INK);
+  pen.ellipse(cx - 50, 72 + bob, 7, 7, "#f5cba7", ENEMY_INK);
+  pen.line(cx - 52, 70 + bob, cx - 64, 56 + bob, "#f97316", 6);
+  pen.line(cx - 64, 56 + bob, cx - 68, 50 + bob, "#22c55e", 4);
+
+  pen.addOutline(ENEMY_INK);
+
+  return {
+    key: "seagal",
+    width: W,
+    height: H,
+    baseFacing: "r",
+    pixels: pen.pixels,
+    stencils: [
+      {
+        x: cx - 16,
+        y: 72 + bob,
+        kind: "text",
+        text: "RUS",
+        size: "xs",
+        color: "#fef08a",
+        outline: ENEMY_INK,
+      },
+    ],
+    headBounds: { x0: cx - 24, y0: 10, x1: cx + 24, y1: 56 },
+  };
+}
+
+/**
+ * 33. GRANDMASTER STEVEN SEAGAL — PHASE 3 STANDING (`seagal_standing` — 132x156 logical -> 264x312 physical)
+ * "HE ACTUALLY STOOD UP!" — broken chair casters behind his boots, sweating forehead, crooked ponytail,
+ * cracked yellow shades, wide Aikido stance with prop katana & glowing Russian passport.
+ */
+function buildSeagalStandingGrid(frame: 0 | 1): EnemyGridBuild {
+  const W = 132;
+  const H = 156;
+  const pen = new GridPen(W, H);
+  const cx = 66;
+  const stride = frame === 0 ? 4 : -4;
+  const bob = frame === 0 ? 0 : 3;
+
+  // Broken executive chair caster lying on the floor behind him
+  pen.ellipse(cx - 34, 140, 10, 6, "#475569", ENEMY_INK);
+  pen.ellipse(cx - 24, 144, 5, 5, "#18181b", ENEMY_INK);
+
+  // Heavy black boots & wide hakama trousers
+  pen.box(cx - 26 + stride, 134, 18, 14, "#09090b", ENEMY_INK);
+  pen.box(cx + 8 - stride, 134, 18, 14, "#09090b", ENEMY_INK);
+  pen.box(cx - 28 + Math.round(stride * 0.5), 96 + bob, 24, 40, "#18181b", ENEMY_INK);
+  pen.box(cx + 4 - Math.round(stride * 0.5), 96 + bob, 24, 40, "#18181b", ENEMY_INK);
+
+  // Flowing black kimono & tactical coat with gold dragon trim
+  pen.ellipse(cx, 74 + bob, 34, 30, "#09090b", ENEMY_INK);
+  pen.ellipse(cx, 74 + bob, 29, 25, "#18181b");
+  pen.line(cx - 14, 48 + bob, cx + 14, 92 + bob, "#facc15", 3);
+  pen.box(cx - 32, 86 + bob, 64, 10, "#020617", ENEMY_INK);
+  pen.box(cx - 8, 84 + bob, 16, 14, "#eab308", ENEMY_INK);
+
+  // Sweating head, crooked ponytail, cracked yellow shades & outraged goatee
+  pen.ellipse(cx - 22, 24 + bob + (frame === 0 ? 0 : 3), 9, 5, "#09090b", ENEMY_INK);
+  pen.ellipse(cx, 30 + bob, 22, 21, "#e0ac8c", ENEMY_INK);
+  pen.ellipse(cx, 30 + bob, 19, 18, "#f5cba7");
+  pen.ellipse(cx, 14 + bob, 20, 8, "#09090b", ENEMY_INK);
+  // Sweat drops (standing up is exhausting!)
+  pen.ellipse(cx - 16, 20 + bob - frame * 2, 3, 5, "#38bdf8", ENEMY_INK);
+  pen.ellipse(cx + 17, 18 + bob + frame * 2, 3, 5, "#38bdf8", ENEMY_INK);
+  // Cracked yellow sunglasses
+  pen.box(cx - 16, 24 + bob, 14, 9, "#facc15", ENEMY_INK);
+  pen.box(cx + 2, 24 + bob, 14, 9, "#facc15", ENEMY_INK);
+  pen.line(cx + 4, 25 + bob, cx + 13, 32 + bob, ENEMY_INK, 1);
+  // Goatee & shouting mouth
+  pen.box(cx - 9, 39 + bob, 18, 12, "#09090b", ENEMY_INK);
+  pen.box(cx - 5, 42 + bob, 10, 5, "#ef4444", ENEMY_INK);
+
+  // Right arm holding gleaming prop katana; Left arm holding glowing Russian Passport aloft!
+  const swing = frame === 0 ? 0 : -6;
+  pen.box(cx + 26, 60 + bob + swing, 20, 11, "#09090b", ENEMY_INK);
+  pen.line(cx + 44, 62 + bob + swing, cx + 62, 24 + bob + swing, "#e2e8f0", 4);
+  pen.line(cx + 45, 62 + bob + swing, cx + 61, 26 + bob + swing, "#38bdf8", 2);
+  pen.box(cx - 46, 56 + bob - swing, 20, 11, "#09090b", ENEMY_INK);
+  pen.box(cx - 56, 42 + bob - swing, 16, 22, "#dc2626", ENEMY_INK);
+  pen.box(cx - 51, 48 + bob - swing, 6, 6, "#facc15");
+
+  pen.addOutline(ENEMY_INK);
+
+  return {
+    key: "seagal_standing",
+    width: W,
+    height: H,
+    baseFacing: "r",
+    pixels: pen.pixels,
+    stencils: [
+      {
+        x: cx - 48,
+        y: 52 + bob - swing,
+        kind: "text",
+        text: "RUS",
+        size: "xs",
+        color: "#fef08a",
+        outline: ENEMY_INK,
+      },
+    ],
+    headBounds: { x0: cx - 24, y0: 6, x1: cx + 24, y1: 52 },
   };
 }
 
@@ -6109,6 +6377,19 @@ export function buildEnemyDamagedGrid(
     pen.ellipse(cx + 14, cy - 6, frame === 0 ? 5 : 7, 6, "#ff5400", ENEMY_INK);
     pen.ellipse(cx + 14, cy - 6, 3, 3, "#fef08a");
     pen.ellipse(cx - 16, 12 - frame * 2, 3, 4, "#38bdf8", ENEMY_INK);
+  } else if (key === "seagal" || key === "seagal_standing") {
+    // Sparking executive chair wheels, snapped carrot chunks, blue isolenta & sweat!
+    pen.box(cx - 18, cy + 20, 22, 5, "#0088ff", ENEMY_INK);
+    pen.ellipse(cx + 24, cy + 44, frame === 0 ? 6 : 8, 6, "#ff5400", ENEMY_INK);
+    pen.ellipse(cx + 24, cy + 44, 3, 3, "#fef08a");
+    pen.line(cx - 28, cy + 40, cx - 42 - frame * 4, cy + 30, "#facc15", 2);
+    pen.ellipse(cx - 16, 22 - frame * 2, 3, 5, "#38bdf8", ENEMY_INK);
+    pen.ellipse(cx + 16, 22 + frame * 2, 3, 5, "#38bdf8", ENEMY_INK);
+  } else if (key === "kunoichi") {
+    // Crimson smoke puff & chipped kunai sparks
+    pen.ellipse(cx - 12, cy + 4, 6, 6, "#f43f5e", ENEMY_INK);
+    pen.ellipse(cx + 10, cy - 6, 5, 5, "#fef08a", ENEMY_INK);
+    pen.box(cx - 8, cy + 2, 14, 4, "#0088ff", ENEMY_INK);
   } else {
     // Riot shield crack / Prigozhin rage fire
     pen.ellipse(cx, cy - 6, frame === 0 ? 4 : 5, frame === 0 ? 5 : 6, "#ff5400", ENEMY_INK);

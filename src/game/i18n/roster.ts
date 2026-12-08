@@ -580,4 +580,47 @@ export const ENEMY_VISUAL_COPY: Record<Kind, Localized<LocalizedEnemyVisualCopy>
         "Трифазний фінальний бос Місії 11! Фаза 1 (100–60% HP): крутить Нескінченним білим столом за 3 щитами-пралками, зсуває Червоні лінії та пускає бульбашки ФЕЙК. Фаза 2 (60–30% HP): осідлує димлячого Меха-Ведмедя під таймером «ЛИШИЛОСЬ: 3 ДНІ» — заманіть його під Синьо-жовтий трактор! Фаза 3 (<30% HP): ділиться на 5 фігур біля Відчинених вікон — злови єдиного справжнього Володимира, що тікає в паніці!",
     },
   },
+  kunoichi: {
+    en: {
+      codeName: "North Korean Kunoichi",
+      parodyTitle: "Beautiful, Fast & Dodgy Crimson Shinobi Flanker with Kunai Fans & Smoke Bombs",
+      uniformSummary:
+        "Agile crimson-and-black anti-stealth bunker assassin who weaves around Pavel with quick evasive backflips, hurls 3-kunai fan spreads, and drops blinding crimson smoke-bomb puffs cleared cleanly by Article 5 Ambush.",
+    },
+    cs: {
+      codeName: "Severokorejská Kunoichi",
+      parodyTitle: "Krásná, rychlá a hbitá karmínová šinobi s vějíři kunai a kouřovými bombami",
+      uniformSummary:
+        "Hbitá karmínovo-černá protistealthová bojovnice v bunkru, která kličkuje salty vzad, vrhá vějíře tří kunai a shazuje rudé kouřové clony, jež čistí Přepad Článku 5.",
+    },
+    uk: {
+      codeName: "Північнокорейська Куноїчі",
+      parodyTitle: "Вродлива, швидка й вертка багряна куноїчі з віялами кунаїв та димом",
+      uniformSummary:
+        "Моторна багряно-чорна анти-стелс диверсантка бункера, що ухиляється сальто назад, кидає віяла з трьох кунаїв і ставить червоний дим, який розвіює Засідка Статті 5.",
+    },
+  },
+  seagal: {
+    en: {
+      codeName: "Grandmaster Steven Seagal",
+      parodyTitle:
+        "Real Final Boss of the Ural Presidential Bunker — Chair-Fu Master Guarding Cowering Putin",
+      uniformSummary:
+        "3-phase true campaign finale boss! Phase 1 (100–65% HP): refuses to stand up, gliding in his Rolling Executive Chair with No-Touch Aikido Waves, Chair-Fu Glide Charges, and Carrot Crunch heals. Phase 2 (65–30% HP): sparks chair wheels with prop katana, infinite-ammo pistol fans, Kunoichi summons, and Putin's Bunker Security Lasers. Phase 3 (<30% HP): chair collapses—he actually stands up with Aikido Palm Lunges and Russian Passport shields! Bait charges into a Washing Machine Decoy for BULLSHIDO SELF-THROW! or detonate Article 5 Ambush for CUT! SCENE OVER!",
+    },
+    cs: {
+      codeName: "Velmistr Steven Seagal",
+      parodyTitle:
+        "Skutečný finální boss Uralského bunkru — Mistr Židlo-Fu chránící krčícího se Putina",
+      uniformSummary:
+        "3fázový pravý finální boss kampaně! 1. fáze (100–65 % HP): odmítá vstát, jezdí v koženém křesle s bezdotykovými vlnami, Židlo-Fu výpady a Chroupáním mrkve. 2. fáze (65–30 % HP): jiskří kolečky, vytahuje rekvizitní katanu, pistoli, Kunoichi a Putinovy lasery. 3. fáze (<30 % HP): křeslo praskne — fakt vstane s ruskými pasy jako štíty! Nalákej výpad na pračku pro AIKIDO PŘES PRAČKU! nebo odpal Článek 5 pro STŘIH! SCÉNA KONČÍ!",
+    },
+    uk: {
+      codeName: "Грандмайстер Стівен Сігал",
+      parodyTitle:
+        "Справжній фінальний бос Уральського бункера — Майстер Стільце-Фу на варті Путіна",
+      uniformSummary:
+        "3-фазний справжній фінальний бос кампанії! Фаза 1 (100–65% HP): відмовляється вставати, ганяє на кріслі з безконтактними хвилями й Хрускотом моркви. Фаза 2 (65–30% HP): дістає бутафорську катану, пістолет, викликає Куноїчі та лазери Путіна. Фаза 3 (<30% HP): крісло ламається — він реально встає з паспортними щитами! Замань ривок на пралку для БУЛШИДО-КИДКА або бий Статтею 5 для ЗНЯТО! СЦЕНУ ЗАКРИТО!",
+    },
+  },
 };

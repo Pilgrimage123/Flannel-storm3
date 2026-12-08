@@ -106,6 +106,7 @@ export interface TerrainBlueprint {
   isParadeGround: boolean;
   isGoldenHall: boolean;
   isMediaTower: boolean;
+  isUralBunker: boolean;
   mediaTowerFloor: HistorianFloor;
   curbs: CurbStripSpec[];
   zones: TerrainZone[];
@@ -190,6 +191,7 @@ export function generateTerrainBlueprint(
   const isParadeGround = options?.sectorId === "parade_ground";
   const isGoldenHall = options?.sectorId === "golden_hall";
   const isMediaTower = options?.sectorId === "media_tower";
+  const isUralBunker = options?.sectorId === "ural_bunker";
   const curbs: CurbStripSpec[] = [];
 
   const locale = getLocale();
@@ -273,20 +275,35 @@ export function generateTerrainBlueprint(
                     radius: 960,
                   },
                 ]
-              : [
-                  {
-                    id: "crossroads",
-                    ...zoneCopy(
-                      "crossroads",
-                      "PAVEL'S FLANNEL CROSSROADS",
-                      "CENTRAL STEPPE MUSTER POINT",
-                    ),
-                    color: "#ffd60a",
-                    cx: center,
-                    cy: center,
-                    radius: 560,
-                  },
-                ]),
+              : isUralBunker
+                ? [
+                    {
+                      id: "ural_bunker",
+                      ...zoneCopy(
+                        "ural_bunker",
+                        "URAL PRESIDENTIAL BUNKER",
+                        "REINFORCED VAULT · OBSERVATION BOOTH · CHAIR-FU DOJO",
+                      ),
+                      color: "#ef4444",
+                      cx: center,
+                      cy: center,
+                      radius: 960,
+                    },
+                  ]
+                : [
+                    {
+                      id: "crossroads",
+                      ...zoneCopy(
+                        "crossroads",
+                        "PAVEL'S FLANNEL CROSSROADS",
+                        "CENTRAL STEPPE MUSTER POINT",
+                      ),
+                      color: "#ffd60a",
+                      cx: center,
+                      cy: center,
+                      radius: 560,
+                    },
+                  ]),
     ...(isBirchForest
       ? [
           {
@@ -482,7 +499,9 @@ export function generateTerrainBlueprint(
   ];
 
   const isInsideGoldenHall = (x: number, y: number, pad = 40): boolean =>
-    isGoldenHall && Math.abs(x - center) < 840 + pad && Math.abs(y - center) < 640 + pad;
+    (isGoldenHall || isUralBunker) &&
+    Math.abs(x - center) < 840 + pad &&
+    Math.abs(y - center) < 640 + pad;
 
   const isClearForProp = (x: number, y: number, minPad = 85): boolean => {
     // Keep spawn meadow around (spawnX, spawnY) clear
@@ -842,8 +861,8 @@ export function generateTerrainBlueprint(
     }
   }
 
-  if (isGoldenHall) {
-    // Symmetrical gilded palace sunflower planters inside the Golden Marble Hall (stealth cover for Pavel)
+  if (isGoldenHall || isUralBunker) {
+    // Symmetrical sunflower planters inside the arena (stealth cover for Pavel)
     const hallPlanters: Array<[number, number]> = [
       [spawnX - 520, spawnY - 380],
       [spawnX + 520, spawnY - 380],
@@ -933,6 +952,7 @@ export function generateTerrainBlueprint(
     isParadeGround,
     isGoldenHall,
     isMediaTower,
+    isUralBunker,
     mediaTowerFloor: 5,
     curbs,
     zones,
@@ -1674,9 +1694,132 @@ export function renderStaticTerrainArt(
     gfx.fillRect(bp.spawnX - 230, bp.spawnY - 418, 460, 26);
   }
 
-  // Golden Marble Hall (Zlatý mramorový sál — Mission 10 Final Boss Arena)
+  // Ural Presidential Bunker (Mission 12 True Finale: Reinforced Vault & North-Wall Observation Booth)
   const cx = bp.worldSize / 2;
   const cy = bp.worldSize / 2;
+  if (bp.isUralBunker) {
+    const bunkerHalfW = 840;
+    const bunkerHalfH = 640;
+    const left = cx - bunkerHalfW;
+    const top = cy - bunkerHalfH;
+
+    // Outer reinforced Soviet concrete blast-shell
+    gfx.fillStyle(0x111827, 0.98);
+    gfx.fillRect(left - 44, top - 44, bunkerHalfW * 2 + 88, bunkerHalfH * 2 + 88);
+    gfx.lineStyle(6, 0x374151, 0.95);
+    gfx.strokeRect(left - 34, top - 34, bunkerHalfW * 2 + 68, bunkerHalfH * 2 + 68);
+
+    // Brutalist concrete floor slabs with subtle steel expansion seams
+    const tile = 80;
+    for (let gx = left; gx < cx + bunkerHalfW; gx += tile) {
+      const col = Math.floor((gx - left) / tile);
+      for (let gy = top; gy < cy + bunkerHalfH; gy += tile) {
+        const row = Math.floor((gy - top) / tile);
+        const alt = (col + row) % 2 === 0;
+        gfx.fillStyle(alt ? 0x2a313c : 0x232933, 0.98);
+        gfx.fillRect(gx, gy, tile, tile);
+        gfx.fillStyle(alt ? 0x323a47 : 0x28303b, 0.4);
+        gfx.fillRect(gx + 5, gy + 5, tile - 10, tile - 10);
+      }
+    }
+
+    // Steel grid seams & gold-trimmed oligarch bunker trim
+    gfx.lineStyle(1, 0x4b5563, 0.45);
+    for (let gx = left; gx <= cx + bunkerHalfW; gx += tile) {
+      gfx.lineBetween(gx, top, gx, cy + bunkerHalfH);
+    }
+    for (let gy = top; gy <= cy + bunkerHalfH; gy += tile) {
+      gfx.lineBetween(left, gy, cx + bunkerHalfW, gy);
+    }
+    gfx.lineStyle(8, 0xb45309, 0.88);
+    gfx.strokeRect(left, top, bunkerHalfW * 2, bunkerHalfH * 2);
+    gfx.lineStyle(2, 0xf59e0b, 0.72);
+    gfx.strokeRect(left + 14, top + 14, bunkerHalfW * 2 - 28, bunkerHalfH * 2 - 28);
+
+    // Emergency red-amber warning chevron strips along perimeter
+    for (let sx = left + 40; sx < cx + bunkerHalfW - 40; sx += 96) {
+      gfx.fillStyle(0xef4444, 0.55);
+      gfx.fillRect(sx, top + 18, 44, 8);
+      gfx.fillRect(sx, cy + bunkerHalfH - 26, 44, 8);
+      gfx.fillStyle(0xf59e0b, 0.55);
+      gfx.fillRect(sx + 44, top + 18, 36, 8);
+      gfx.fillRect(sx + 44, cy + bunkerHalfH - 26, 36, 8);
+    }
+
+    // Plush royal red VIP carpet leading north toward the Bunker Observation Booth
+    gfx.fillStyle(0x7f1d1d, 0.92);
+    gfx.fillRect(cx - 88, top + 110, 176, bunkerHalfH * 2 - 140);
+    gfx.lineStyle(4, 0xfacc15, 0.82);
+    gfx.strokeRect(cx - 80, top + 116, 160, bunkerHalfH * 2 - 152);
+
+    // Central Dojo Tatami Mat (Seagal's Chair-Fu Arena)
+    gfx.fillStyle(0x3f4e35, 0.9);
+    gfx.fillCircle(cx, cy + 40, 215);
+    gfx.lineStyle(5, 0xd97706, 0.88);
+    gfx.strokeCircle(cx, cy + 40, 215);
+    gfx.lineStyle(2, 0xfef08a, 0.52);
+    gfx.strokeCircle(cx, cy + 40, 165);
+
+    // North-Wall Reinforced Glass Bunker Observation Booth with Cowering Putin!
+    const boothW = 300;
+    const boothH = 92;
+    const boothX = cx - boothW / 2;
+    const boothY = top + 20;
+    // Armored steel booth housing
+    gfx.fillStyle(0x1f2937, 0.98);
+    gfx.fillRect(boothX - 10, boothY - 6, boothW + 20, boothH + 16);
+    gfx.lineStyle(4, 0x9ca3af, 0.95);
+    gfx.strokeRect(boothX - 10, boothY - 6, boothW + 20, boothH + 16);
+    // Warm interior control room glow
+    gfx.fillStyle(0x312e81, 0.92);
+    gfx.fillRect(boothX, boothY, boothW, boothH);
+    // Panic-button console & glowing red buttons
+    gfx.fillStyle(0x111827, 0.98);
+    gfx.fillRect(boothX + 24, boothY + 54, boothW - 48, 28);
+    for (let bx = boothX + 44; bx < boothX + boothW - 44; bx += 38) {
+      gfx.fillStyle(0xef4444, 0.95);
+      gfx.fillCircle(bx, boothY + 66, 7);
+      gfx.fillStyle(0xfef08a, 0.7);
+      gfx.fillCircle(bx - 2, boothY + 64, 2);
+    }
+    // Cowering pixel Putin silhouette peeking behind the console!
+    const px = cx;
+    const py = boothY + 38;
+    gfx.fillStyle(0x0f172a, 1); // dark suit shoulders
+    gfx.fillRect(px - 20, py + 8, 40, 18);
+    gfx.fillStyle(0xef4444, 1); // red tie
+    gfx.fillRect(px - 3, py + 12, 6, 12);
+    gfx.fillStyle(0xf5d0b5, 1); // pale bald head
+    gfx.fillCircle(px, py, 14);
+    gfx.fillStyle(0x111827, 1); // panicked wide eyes
+    gfx.fillRect(px - 6, py - 3, 4, 4);
+    gfx.fillRect(px + 2, py - 3, 4, 4);
+    gfx.fillStyle(0x38bdf8, 0.9); // sweat drop
+    gfx.fillRect(px + 12, py - 8, 4, 7);
+    // Cyan-tinted reinforced bulletproof glass pane over the booth
+    gfx.fillStyle(0x38bdf8, 0.22);
+    gfx.fillRect(boothX, boothY, boothW, boothH);
+    gfx.lineStyle(3, 0x7dd3fc, 0.72);
+    gfx.strokeRect(boothX, boothY, boothW, boothH);
+    gfx.lineStyle(2, 0xe0f2fe, 0.4);
+    gfx.lineBetween(boothX + 18, boothY + 8, boothX + 64, boothY + boothH - 10);
+    gfx.lineBetween(boothX + boothW - 80, boothY + 12, boothX + boothW - 30, boothY + boothH - 8);
+
+    // Heavy Blast Doors on West, East, and South walls
+    const blastDoors = [
+      { x: left + 6, y: cy - 64, w: 22, h: 128 },
+      { x: cx + bunkerHalfW - 28, y: cy - 64, w: 22, h: 128 },
+      { x: cx - 72, y: cy + bunkerHalfH - 28, w: 144, h: 22 },
+    ];
+    for (const d of blastDoors) {
+      gfx.fillStyle(0x475569, 0.98);
+      gfx.fillRect(d.x, d.y, d.w, d.h);
+      gfx.lineStyle(3, 0xf59e0b, 0.9);
+      gfx.strokeRect(d.x, d.y, d.w, d.h);
+    }
+  }
+
+  // Golden Marble Hall (Zlatý mramorový sál — Mission 10 Final Boss Arena)
   if (bp.isGoldenHall) {
     const hallHalfW = 840;
     const hallHalfH = 640;
@@ -1959,7 +2102,8 @@ export function renderStaticTerrainArt(
     !bp.isTikTokSuburb &&
     !bp.isParadeGround &&
     !bp.isGoldenHall &&
-    !bp.isMediaTower
+    !bp.isMediaTower &&
+    !bp.isUralBunker
   ) {
     gfx.fillStyle(0x6e5d3e, 0.26);
     gfx.fillCircle(cx, cy, 170);
@@ -1978,7 +2122,7 @@ export function renderStaticTerrainArt(
   // 2. Organic Multi-Lobed Rasputitsa Mud Bogs (dark glossy bog clusters with water sheen & reed tufts)
   for (const mud of bp.mudHazards) {
     if (
-      (bp.isGoldenHall || bp.isMediaTower) &&
+      (bp.isGoldenHall || bp.isMediaTower || bp.isUralBunker) &&
       Math.abs(mud.x - cx) < 900 &&
       Math.abs(mud.y - cy) < 700
     ) {
@@ -2072,7 +2216,7 @@ export function renderStaticTerrainArt(
     }
   };
 
-  if (!bp.isTikTokSuburb && !bp.isGoldenHall) {
+  if (!bp.isTikTokSuburb && !bp.isGoldenHall && !bp.isUralBunker) {
     drawRoadPolyline(bp.ewRoad, 64);
     drawRoadPolyline(bp.nsRoad, 56);
 

@@ -29,7 +29,7 @@ describe("devLabCatalog", () => {
 
     const counts = getDevLabCounts();
     expect(counts.hero).toBeGreaterThanOrEqual(9);
-    expect(counts.enemy).toBe(34);
+    expect(counts.enemy).toBe(37);
     expect(counts.item).toBeGreaterThanOrEqual(39);
     expect(counts.all).toBe(counts.hero + counts.enemy + counts.item);
   });

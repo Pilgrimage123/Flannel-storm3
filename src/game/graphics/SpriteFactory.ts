@@ -1215,6 +1215,9 @@ export function installUpgradedGraphics(scene: Phaser.Scene) {
   registerEnemy("vladimir", true);
   registerEnemy("vladimir_bear", true);
   registerEnemy("vladimir_bunker", true);
+  registerEnemy("kunoichi", false);
+  registerEnemy("seagal", true);
+  registerEnemy("seagal_standing", true);
 
   // Conscript K9 Recon Hound (Caricature Big-Head Shepherd builder)
   const k9f0 = buildK9DirectionalPair(0);

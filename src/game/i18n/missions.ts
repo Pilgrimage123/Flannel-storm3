@@ -771,9 +771,9 @@ export const MISSION_COPY: Record<MissionId, Localized<LocalizedMissionCopy>> = 
       objectiveLabel: "VLADIMIR",
       targetNames: ["VLADIMIR, LORD OF THE LONG TABLE"],
       deployBanner: "MISSION 11: GOLDEN MARBLE HALL! FINAL BOSS VLADIMIR, LORD OF THE LONG TABLE!",
-      victoryTitle: "GRAND CAMPAIGN VICTORY!",
+      victoryTitle: "MISSION 11 COMPLETE!",
       victoryNote:
-        "Successful repositioning to more favorable positions! Vladimir rocketed straight through the Kremlin roof and dropped a Golden Chest containing the Red Button (No Batteries) — ALL LIBERATION SECTORS ARE FREE!",
+        "Successful repositioning to more favorable positions! Vladimir rocketed straight through the Kremlin roof and dropped a Golden Chest containing the Red Button (No Batteries) — WAIT! Radar just tracked his rocket straight to the Ural Presidential Bunker! One final guard remains!",
       threatTier: "FINAL TIER XI",
       tacticalTwist: "MULTI-PHASE GOLDEN HALL FINALE",
       newlyDeployedUnits: ["LONG TABLE", "MECHA-BEAR", "DOUBLES & WINDOWS"],
@@ -797,9 +797,9 @@ export const MISSION_COPY: Record<MissionId, Localized<LocalizedMissionCopy>> = 
       objectiveLabel: "VLADIMÍR",
       targetNames: ["VLADIMÍR, PÁN DLOUHÉHO STOLU"],
       deployBanner: "MISE 11: ZLATÝ MRAMOROVÝ SÁL! FINÁLNÍ BOSS VLADIMÍR, PÁN DLOUHÉHO STOLU!",
-      victoryTitle: "VELKÉ VÍTĚZSTVÍ KAMPANĚ!",
+      victoryTitle: "MISE 11 SPLNĚNA!",
       victoryNote:
-        "Úspěšný přesun na výhodnější pozice! Vladimír vyletěl raketou skrz střechu Kremlu a zanechal Zlatou truhlu s Červeným tlačítkem (bez baterek) — VŠECHNY SEKTORY JSOU OSVOBOZENY!",
+        "Úspěšný přesun na výhodnější pozice! Vladimír vyletěl raketou skrz střechu Kremlu a zanechal Zlatou truhlu s Červeným tlačítkem (bez baterek) — POZOR! Radar vystopoval jeho raketu až k Uralskému bunkru! Čeká poslední strážce!",
       threatTier: "FINÁLE STUPEŇ XI",
       tacticalTwist: "VÍCEFÁZOVÉ FINÁLE ZLATÉHO SÁLU",
       newlyDeployedUnits: ["DLOUHÝ STŮL", "MECHA-MEDVĚD", "DVOJNÍCI A OKNA"],
@@ -824,9 +824,9 @@ export const MISSION_COPY: Record<MissionId, Localized<LocalizedMissionCopy>> = 
       targetNames: ["ВОЛОДИМИР, ВОЛОДАР ДОВГОГО СТОЛУ"],
       deployBanner:
         "МІСІЯ 11: ЗОЛОТА МАРМУРОВА ЗАЛА! ФІНАЛЬНИЙ БОС ВОЛОДИМИР, ВОЛОДАР ДОВГОГО СТОЛУ!",
-      victoryTitle: "ВЕЛИКА ПЕРЕМОГА КАМПАНІЇ!",
+      victoryTitle: "МІСІЯ 11 ВИКОНАНА!",
       victoryNote:
-        "Успішний відступ на вигідніші позиції! Володимир вилетів ракетою крізь дах Кремля, лишивши Золоту скриню з Червоною кнопкою (без батарейок) — УСІ СЕКТОРИ ЗВІЛЬНЕНО!",
+        "Успішний відступ на вигідніші позиції! Володимир вилетів ракетою крізь дах Кремля, лишивши Золоту скриню з Червоною кнопкою (без батарейок) — УВАГА! Радар засік його ракету в Уральському бункері! Лишився останній охоронець!",
       threatTier: "ФІНАЛ РІВЕНЬ XI",
       tacticalTwist: "БАГАТОФАЗНИЙ ФІНАЛ У ЗОЛОТІЙ ЗАЛІ",
       newlyDeployedUnits: ["ДОВГИЙ СТІЛ", "МЕХА-ВЕДМІДЬ", "ДВІЙНИКИ І ВІКНА"],
@@ -841,6 +841,89 @@ export const MISSION_COPY: Record<MissionId, Localized<LocalizedMissionCopy>> = 
         },
       ],
       sectorName: "ЗОЛОТА МАРМУРОВА ЗАЛА · КРЕМЛЬ",
+    },
+  },
+  12: {
+    en: {
+      title: "UNDER SIEGE: BUNKER FINALE",
+      shortObjective: "DEFEAT GRANDMASTER STEVEN SEAGAL",
+      description:
+        "Infiltrate the deep Ural Presidential Bunker solo where the real Putin cowers behind reinforced observation glass! Dodge agile North Korean Kunoichi flankers and confront his final protector: Grandmaster Steven Seagal in his rolling executive chair. Bait his Chair-Fu Glide Charge into a Washing Machine Decoy for BULLSHIDO SELF-THROW, and detonate Article 5 Ambush to interrupt his Carrot Crunch, clear bunker security lasers, and shatter his Russian Passport shields!",
+      objectiveLabel: "SEAGAL",
+      targetNames: ["GRANDMASTER STEVEN SEAGAL"],
+      deployBanner:
+        "MISSION 12: URAL PRESIDENTIAL BUNKER! REAL FINAL BOSS GRANDMASTER STEVEN SEAGAL!",
+      victoryTitle: "TRUE CAMPAIGN VICTORY!",
+      victoryNote:
+        "Grandmaster Steven Seagal's back finally gave out and Putin panicked into Tactical Bathroom Redeployment! Pavel claimed Seagal's Signed Russian Passport & Half-Eaten Carrot — THE BUNKER HAS FALLEN!",
+      threatTier: "TRUE FINALE XII",
+      tacticalTwist: "CHAIR-FU BUNKER SHOWDOWN",
+      newlyDeployedUnits: ["NK KUNOICHI", "BUNKER LASERS", "GRANDMASTER SEAGAL"],
+      vanguardSquads: [
+        {
+          name: "BUNKER KUNOICHI DETAIL",
+          banner: "[!] VANGUARD SQUAD: NORTH KOREAN KUNOICHI DETAIL!",
+        },
+        {
+          name: "VAULT FSO PRAETORIANS",
+          banner: "[!] VANGUARD SQUAD: BUNKER VAULT FSO PRAETORIANS!",
+        },
+      ],
+      sectorName: "URAL PRESIDENTIAL BUNKER",
+    },
+    cs: {
+      title: "PŘEPADENÍ V BUNKRU",
+      shortObjective: "PORAZ VELMISTRA STEVENA SEAGALA",
+      description:
+        "Pronikni sólo do hlubokého Uralského prezidentského bunkru, kde se pravý Putin krčí za pancéřovým sklem! Uhýbej hbitým severokorejským Kunoichi a postav se jeho poslednímu strážci: Velmistru Stevenu Seagalovi v pojízdném křesle. Nalákej jeho Židlo-Fu výpad na Pračkovou návnadu pro AIKIDO PŘES PRAČKU a odpal Článek 5 k přerušení Chroupání mrkve, vyčištění laserů a rozbití pasových štítů!",
+      objectiveLabel: "SEAGAL",
+      targetNames: ["VELMISTR STEVEN SEAGAL"],
+      deployBanner:
+        "MISE 12: URALSKÝ PREZIDENTSKÝ BUNKR! SKUTEČNÝ FINÁLNÍ BOSS VELMISTR STEVEN SEAGAL!",
+      victoryTitle: "SKUTEČNÉ VÍTĚZSTVÍ KAMPANĚ!",
+      victoryNote:
+        "Velmistru Stevenu Seagalovi ruplo v zádech a Putin panicky provedl Taktický přesun na záchod! Pavel získal Seagalův podepsaný ruský pas a nakousnutou mrkev — BUNKR PADL!",
+      threatTier: "PRAVÉ FINÁLE XII",
+      tacticalTwist: "ŽIDLO-FU FINÁLE V BUNKRU",
+      newlyDeployedUnits: ["KLDR KUNOICHI", "BUNKROVÉ LASERY", "VELMISTR SEAGAL"],
+      vanguardSquads: [
+        {
+          name: "BUNKROVÉ KOMANDO KUNOICHI",
+          banner: "[!] PŘEDVOJ: SEVEROKOREJSKÉ KOMANDO KUNOICHI!",
+        },
+        {
+          name: "TREZOROVÁ OCHRANKA FSO",
+          banner: "[!] PŘEDVOJ: TREZOROVÁ OCHRANKA FSO!",
+        },
+      ],
+      sectorName: "URALSKÝ PREZIDENTSKÝ BUNKR",
+    },
+    uk: {
+      title: "ОБЛОГА БУНКЕРА",
+      shortObjective: "ЗДОЛАЙ ГРАНДМАЙСТРА СТІВЕНА СІГАЛА",
+      description:
+        "Прорвися соло в глибокий Уральський президентський бункер, де справжній Путін ховається за броньованим склом! Ухиляйся від швидких північнокорейських Куноїчі та зійдися з його останнім охоронцем: Грандмайстром Стівеном Сігалом у кріслі на коліщатах. Замань його ривок на Пралку-приманку для БУЛШИДО-КИДКА і підірви Засідку Статті 5, щоб перервати Хрускіт моркви, прибрати лазери й розбити паспортні щити!",
+      objectiveLabel: "СІГАЛ",
+      targetNames: ["ГРАНДМАЙСТЕР СТІВЕН СІГАЛ"],
+      deployBanner:
+        "МІСІЯ 12: УРАЛЬСЬКИЙ ПРЕЗИДЕНТСЬКИЙ БУНКЕР! СПРАВЖНІЙ ФІНАЛЬНИЙ БОС СТІВЕН СІГАЛ!",
+      victoryTitle: "СПРАВЖНЯ ПЕРЕМОГА КАМПАНІЇ!",
+      victoryNote:
+        "У Грандмайстра Стівена Сігала схопило спину, а Путін панічно замкнувся у бункерному туалеті! Павел забрав Підписаний паспорт Сігала й надкушену моркву — БУНКЕР ВПАВ!",
+      threatTier: "СПРАВЖНІЙ ФІНАЛ XII",
+      tacticalTwist: "СТІЛЬЦЕ-ФУ РОЗПРАВА В БУНКЕРІ",
+      newlyDeployedUnits: ["КНДР КУНОЇЧІ", "БУНКЕРНІ ЛАЗЕРИ", "ГРАНДМАЙСТЕР СІГАЛ"],
+      vanguardSquads: [
+        {
+          name: "БУНКЕРНИЙ ЗАГІН КУНОЇЧІ",
+          banner: "[!] АВАНГАРД: ПІВНІЧНОКОРЕЙСЬКИЙ ЗАГІН КУНОЇЧІ!",
+        },
+        {
+          name: "ПРЕТОРІАНЦІ ФСО СХОВИЩА",
+          banner: "[!] АВАНГАРД: ПРЕТОРІАНЦІ ФСО БУНКЕРА!",
+        },
+      ],
+      sectorName: "УРАЛЬСЬКИЙ ПРЕЗИДЕНТСЬКИЙ БУНКЕР",
     },
   },
 };
@@ -862,4 +945,5 @@ export const HUD_OBJECTIVE_CUE_LABELS: Record<MissionObjectiveKind, Localized> =
   balloon_tank: { en: "TSAR-TANK", cs: "CAR-TANK", uk: "ЦАР-ТАНК" },
   historian_vlad: { en: "HISTORIAN VLAD", cs: "HISTORIK VLAD", uk: "ІСТОРИК ВЛАД" },
   vladimir: { en: "VLADIMIR", cs: "VLADIMÍR", uk: "ВОЛОДИМИР" },
+  seagal: { en: "SEAGAL", cs: "SEAGAL", uk: "СІГАЛ" },
 };

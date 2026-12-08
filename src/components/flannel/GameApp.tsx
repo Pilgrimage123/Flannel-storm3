@@ -742,6 +742,7 @@ function Menu({
   const balloonTankPreview = useMemo(() => buildEnemyPreviewDataUrl("balloon_tank"), []);
   const historianPreview = useMemo(() => buildEnemyPreviewDataUrl("historian_vlad"), []);
   const vladimirPreview = useMemo(() => buildEnemyPreviewDataUrl("vladimir"), []);
+  const seagalPreview = useMemo(() => buildEnemyPreviewDataUrl("seagal"), []);
 
   return (
     <div className="menu">
@@ -988,6 +989,23 @@ function Menu({
                 <div className="mission-boss-tags">
                   <span>{pick(APP_UI_COPY.spotlights.vladimirTag1, locale)}</span>
                   <span>{pick(APP_UI_COPY.spotlights.vladimirTag2, locale)}</span>
+                </div>
+              </div>
+            ) : activeMission.objectiveKind === "seagal" ? (
+              <div
+                className="mission-boss-spotlight vladimir-spotlight"
+                data-testid="seagal-spotlight"
+              >
+                {seagalPreview ? (
+                  <img
+                    src={seagalPreview}
+                    alt={pick(APP_UI_COPY.spotlights.seagalAlt, locale)}
+                    className="mission-boss-thumb"
+                  />
+                ) : null}
+                <div className="mission-boss-tags">
+                  <span>{pick(APP_UI_COPY.spotlights.seagalTag1, locale)}</span>
+                  <span>{pick(APP_UI_COPY.spotlights.seagalTag2, locale)}</span>
                 </div>
               </div>
             ) : null}
@@ -1247,6 +1265,8 @@ const ACT_TWO_INTEL_KINDS = new Set<string>([
   "bodyguard",
   "historian_vlad",
   "vladimir",
+  "kunoichi",
+  "seagal",
 ]);
 
 function Arsenal({
@@ -1784,7 +1804,9 @@ function PlayChrome({
                                     ? pick(APP_UI_COPY.hudBossActive.historian_vlad, locale)
                                     : stats.activeBoss.kind === "vladimir"
                                       ? pick(APP_UI_COPY.hudBossActive.vladimir, locale)
-                                      : pick(APP_UI_COPY.hudBossActive.default, locale)}
+                                      : stats.activeBoss.kind === "seagal"
+                                        ? pick(APP_UI_COPY.hudBossActive.seagal, locale)
+                                        : pick(APP_UI_COPY.hudBossActive.default, locale)}
                   </>
                 ) : stats?.nextBoss !== null && stats?.nextBoss !== undefined ? (
                   <>
@@ -2111,6 +2133,10 @@ function PlayChrome({
               <div className="vladimir-ornate-crest" aria-hidden="true">
                 {pick(APP_UI_COPY.bossCrestVladimir, locale)}
               </div>
+            ) : stats.activeBoss.kind === "seagal" ? (
+              <div className="vladimir-ornate-crest" aria-hidden="true">
+                {pick(APP_UI_COPY.bossCrestSeagal, locale)}
+              </div>
             ) : null}
             <div className="boss-title">
               <span className="boss-title-ident">
@@ -2173,6 +2199,14 @@ function PlayChrome({
                           : "vladimir",
                     )}
                     alt="Vladimír, Pán Dlouhého Stolu"
+                    className="boss-bar-avatar vladimir-avatar"
+                  />
+                ) : stats.activeBoss.kind === "seagal" ? (
+                  <img
+                    src={buildEnemyPreviewDataUrl(
+                      stats.activeBoss.seagalStanding ? "seagal_standing" : "seagal",
+                    )}
+                    alt="Grandmaster Steven Seagal"
                     className="boss-bar-avatar vladimir-avatar"
                   />
                 ) : stats.activeBoss.kind === "general" ||

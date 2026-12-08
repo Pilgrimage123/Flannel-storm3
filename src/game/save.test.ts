@@ -242,7 +242,7 @@ describe("save system", () => {
       }),
     );
     const loaded = loadSave();
-    expect(loaded.unlockedMission).toBe(11);
+    expect(loaded.unlockedMission).toBe(12);
     expect(loaded.completedMissions).toEqual([1, 2, 7, 9, 11]);
     expect(loaded.eliteCompletedMissions).toEqual([]);
   });
@@ -363,7 +363,7 @@ describe("save system", () => {
     expect(migrated.version).toBe(4);
     expect(migrated.completedMissions).toEqual([1, 4, 9, 11]);
     expect(migrated.eliteCompletedMissions).toEqual([11]);
-    expect(migrated.unlockedMission).toBe(11);
+    expect(migrated.unlockedMission).toBe(12);
 
     const persisted = JSON.parse(localStorage.getItem("flannel-storm-v1")!) as SaveData;
     expect(persisted.version).toBe(4);

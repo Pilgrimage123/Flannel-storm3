@@ -62,7 +62,7 @@ describe("campaign missions", () => {
     expect(m1.spawnIntervalSec).toBe(60);
     expect(m1.spawnTimesSec).toEqual([60, 120, 180]);
     expect(m1.targetNames).toHaveLength(3);
-    expect(MISSIONS).toHaveLength(11);
+    expect(MISSIONS).toHaveLength(12);
   });
 
   it("defines Act I (M1-M4 ending with Tsar-Tank Apocalypse prank) and Act II (M5-M11 ending with Vladimír)", () => {
@@ -360,7 +360,7 @@ describe("campaign missions", () => {
     expect(getDueVanguardSquad(m7, 2, 230)).toBeNull();
   });
 
-  it("rotates Endless Patrol across all 9 major bosses", () => {
+  it("rotates Endless Patrol across all 10 major bosses", () => {
     expect(ENDLESS_BOSS_ROTATION).toEqual([
       "boss",
       "prigozhin",
@@ -371,6 +371,7 @@ describe("campaign missions", () => {
       "kadyrov",
       "historian_vlad",
       "vladimir",
+      "seagal",
     ]);
     expect(pickEndlessBossKind(0)).toBe("boss");
     expect(pickEndlessBossKind(1)).toBe("prigozhin");
@@ -381,7 +382,8 @@ describe("campaign missions", () => {
     expect(pickEndlessBossKind(6)).toBe("kadyrov");
     expect(pickEndlessBossKind(7)).toBe("historian_vlad");
     expect(pickEndlessBossKind(8)).toBe("vladimir");
-    expect(pickEndlessBossKind(9)).toBe("boss");
+    expect(pickEndlessBossKind(9)).toBe("seagal");
+    expect(pickEndlessBossKind(10)).toBe("boss");
   });
 
   it("schedules generals one after another every 60 seconds in Mission 1", () => {
@@ -561,34 +563,48 @@ describe("campaign missions", () => {
       visibleCompleted: 0,
       visibleTotal: 4,
       hiddenUnlocked: false,
+      bunkerUnlocked: false,
       campaignCleared: false,
     });
     expect(getVisibleCampaignSummary([1, 2, 3, 1])).toEqual({
       visibleCompleted: 3,
       visibleTotal: 4,
       hiddenUnlocked: false,
+      bunkerUnlocked: false,
       campaignCleared: false,
     });
     expect(getVisibleCampaignSummary([4])).toEqual({
       visibleCompleted: 1,
       visibleTotal: 11,
       hiddenUnlocked: true,
+      bunkerUnlocked: false,
       campaignCleared: false,
     });
     expect(getVisibleCampaignSummary([1, 2, 3, 4])).toEqual({
       visibleCompleted: 4,
       visibleTotal: 11,
       hiddenUnlocked: true,
+      bunkerUnlocked: false,
       campaignCleared: false,
     });
     expect(getVisibleCampaignSummary([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toEqual({
       visibleCompleted: 11,
-      visibleTotal: 11,
+      visibleTotal: 12,
       hiddenUnlocked: true,
+      bunkerUnlocked: true,
+      campaignCleared: false,
+    });
+    expect(getVisibleCampaignSummary([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])).toEqual({
+      visibleCompleted: 12,
+      visibleTotal: 12,
+      hiddenUnlocked: true,
+      bunkerUnlocked: true,
       campaignCleared: true,
     });
 
-    expect(clampVisibleMissionId(11, [])).toBe(4);
+    expect(clampVisibleMissionId(12, [])).toBe(4);
+    expect(clampVisibleMissionId(12, [4])).toBe(11);
+    expect(clampVisibleMissionId(12, [4, 11])).toBe(12);
     expect(clampVisibleMissionId(5, [1, 2, 3])).toBe(4);
     expect(clampVisibleMissionId(2, [])).toBe(2);
     expect(clampVisibleMissionId(11, [4])).toBe(11);
@@ -601,7 +617,8 @@ describe("campaign missions", () => {
     expect(computeUnlockedMissionAfterRun(3, 3, true, [1, 2])).toBe(4);
     expect(computeUnlockedMissionAfterRun(4, 4, true, [1, 2, 3])).toBe(5);
     expect(computeUnlockedMissionAfterRun(5, 4, false, [4])).toBe(5);
-    expect(computeUnlockedMissionAfterRun(11, 11, true, [4, 11])).toBe(11);
+    expect(computeUnlockedMissionAfterRun(11, 11, true, [4, 11])).toBe(12);
+    expect(computeUnlockedMissionAfterRun(12, 12, true, [4, 11, 12])).toBe(12);
 
     // Endless Patrol respects unlockedHostiles when provided
     const m1 = getMissionDef(1);
@@ -664,8 +681,9 @@ describe("campaign missions", () => {
     expect(getCompletedMissionCount([])).toBe(0);
     expect(getCompletedMissionCount([1, 1, 99, -2])).toBe(1);
     expect(isCampaignComplete([1, 2, 3, 4, 5, 6, 7, 8, 9])).toBe(false);
-    expect(isCampaignComplete([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toBe(true);
-    expect(getCompletedMissionCount([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 11])).toBe(11);
+    expect(isCampaignComplete([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])).toBe(false);
+    expect(isCampaignComplete([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])).toBe(true);
+    expect(getCompletedMissionCount([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12])).toBe(12);
   });
 
   it("deploys North Korean Ninjas in M3..M10 and Endless Patrol while keeping M1 and M2 clear", () => {

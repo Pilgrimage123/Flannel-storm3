@@ -2,6 +2,7 @@ import type { BabaYagaAttackKind } from "../babaYagaBoss";
 import type { CatherineAttackKind, CatherinePhase } from "../catherineBoss";
 import type { KadyrovAttackKind, KadyrovPhase } from "../kadyrovBoss";
 import type { VladimirPhase } from "../vladimirBoss";
+import type { SeagalPhase } from "../seagalBoss";
 import type { Localized } from "./types";
 
 // ============================================================================
@@ -877,4 +878,152 @@ export const VLADIMIR_COPY = {
       ],
     },
   } satisfies Record<VladimirPhase, Localized<readonly string[]>>,
+} as const;
+
+export const SEAGAL_COPY = {
+  defeatBanner: {
+    en: "MY BACK! CALL MY AGENT! · PUTIN: TACTICAL BATHROOM REDEPLOYMENT!",
+    cs: "MOJE ZÁDA! ZAVOLEJTE AGENTA! · PUTIN: TAKTICKÝ PŘESUN NA ZÁCHOD!",
+    uk: "МОЯ СПИНА! КЛИЧТЕ АГЕНТА! · ПУТІН: ТАКТИЧНЕ ПЕРЕГРУПУВАННЯ В ТУАЛЕТ!",
+  },
+  chestItemName: {
+    en: "SEAGAL'S PASSPORT & HALF-EATEN CARROT",
+    cs: "SEAGALŮV PAS A NAKOUSNUTÁ MRKEV",
+    uk: "ПАСПОРТ СІГАЛА Й НАДКУШЕНА МОРКВА",
+  },
+  chestItemEffect: {
+    en: "+100% BULLSHIDO IMMUNITY · 0% COMBAT EFFECT",
+    cs: "+100 % IMUNITA PROTI BULLSHIDU · 0 % VLIV NA BOJ",
+    uk: "+100% ІМУНІТЕТ ДО БУЛШИДО · 0% ВПЛИВУ НА БІЙ",
+  },
+  chestFullLore: {
+    en: "Seagal's Signed Russian Passport & Half-Eaten Carrot — +100% Bullshido immunity, 0% combat effect",
+    cs: "Seagalův podepsaný ruský pas a nakousnutá mrkev — +100 % imunita proti Bullshidu, 0 % vliv na boj",
+    uk: "Підписаний російський паспорт Сігала й надкушена морква — +100% імунітет до Булшидо, 0% впливу на бій",
+  },
+  barTitles: {
+    defeated: {
+      en: "GRANDMASTER SEAGAL · BACK OUT!",
+      cs: "VELMISTR SEAGAL · ZÁDA V HÁJI!",
+      uk: "ГРАНДМАЙСТЕР СІГАЛ · СПИНА!",
+    },
+    phase3: {
+      en: "SEAGAL · HE ACTUALLY STOOD UP!",
+      cs: "SEAGAL · ON FAKT VSTAL!",
+      uk: "СІГАЛ · ВІН РЕАЛЬНО ВСТАВ!",
+    },
+    phase2: {
+      en: "SEAGAL · DIRECT-TO-DVD ACTION",
+      cs: "SEAGAL · AKČNÍ HVĚZDA NA DVD",
+      uk: "СІГАЛ · ЗІРКА DIRECT-TO-DVD",
+    },
+    phase1: {
+      en: "GRANDMASTER STEVEN SEAGAL",
+      cs: "VELMISTR STEVEN SEAGAL",
+      uk: "ГРАНДМАЙСТЕР СТІВЕН СІГАЛ",
+    },
+  },
+  phaseLabels: {
+    1: {
+      en: "PHASE I · CHAIR-FU DOJO",
+      cs: "FÁZE I · ŽIDLO-FU DÓDŽÓ",
+      uk: "ФАЗА I · СТІЛЬЦЕ-ФУ ДОДЗЬО",
+    },
+    2: {
+      en: "PHASE II · DIRECT-TO-DVD ACTION STAR",
+      cs: "FÁZE II · AKČNÍ HVĚZDA NA DVD",
+      uk: "ФАЗА II · ЗІРКА DIRECT-TO-DVD",
+    },
+    3: {
+      en: "PHASE III · FULL BULLSHIDO OVERDRIVE",
+      cs: "FÁZE III · PLNÝ BULLSHIDO OVERDRIVE",
+      uk: "ФАЗА III · ПОВНИЙ БУЛШИДО ОВЕРДРАЙВ",
+    },
+  } satisfies Record<SeagalPhase, Localized>,
+  phaseTransitions: {
+    2: {
+      en: "PHASE II: CHAIR WHEELS SPARKING! PROP KATANA & KUNOICHI SQUAD DEPLOYED!",
+      cs: "FÁZE II: KOLEČKA ŽIDLE JISKŘÍ! REKVIZITNÍ KATANA A KUNOICHI V AKCI!",
+      uk: "ФАЗА II: КОЛІЩАТА ІСКРЯТЬ! БУТАФОРСЬКА КАТАНА ТА КУНОЇЧІ В БОЮ!",
+    },
+    3: {
+      en: "PHASE III: CHAIR COLLAPSED! HE ACTUALLY STOOD UP!! FULL BULLSHIDO OVERDRIVE!",
+      cs: "FÁZE III: ŽIDLE SE ROZPADLA! ON FAKT VSTAL!! PLNÝ BULLSHIDO OVERDRIVE!",
+      uk: "ФАЗА III: КРІСЛО ЗЛАМАЛОСЬ! ВІН РЕАЛЬНО ВСТАВ!! ПОВНИЙ БУЛШИДО ОВЕРДРАЙВ!",
+    },
+  },
+  staggerBanners: {
+    decoy: {
+      en: "BULLSHIDO SELF-THROW! CHAIR TIPPED — 3s STUN (+60% DMG)!",
+      cs: "AIKIDO PŘES PRAČKU! ŽIDLE PŘEVRÁCENA — OMRÁČEN 3s (+60 % DMG)!",
+      uk: "БУЛШИДО-КИДОК ОБ ПРАЛКУ! КРІСЛО ПЕРЕКИНУТО — 3с СТАН (+60% ШКОДИ)!",
+    },
+    ambush: {
+      en: "CUT! SCENE OVER! SHIELDS & LASERS SHATTERED!",
+      cs: "STŘIH! SCÉNA KONČÍ! ŠTÍTY A LASERY ZNIČENY!",
+      uk: "ЗНЯТО! СЦЕНУ ЗАКРИТО! ЩИТИ Й ЛАЗЕРИ ЗНИЩЕНО!",
+    },
+  },
+  quotes: {
+    1: {
+      en: [
+        "I HAVE BEEN DOING AIKIDO FOR 87 YEARS!",
+        "WHY STAND UP WHEN THIS CHAIR HAS WHEELS?",
+        "LUKASHENKO GAVE ME THIS CARROT HIMSELF!",
+        "FEEL MY NO-TOUCH CHI WAVE!",
+      ],
+      cs: [
+        "AIKIDO DĚLÁM UŽ 87 LET!",
+        "PROČ VSTÁVAT, KDYŽ MÁ ŽIDLE KOLEČKA?",
+        "TUHLE MRKEV MI DAL OSOBNĚ LUKAŠENKO!",
+        "POZNEJ MOU BEZDOTYKOVOU ČCHI VLNU!",
+      ],
+      uk: [
+        "Я ЗАЙМАЮСЬ АЙКІДО ВЖЕ 87 РОКІВ!",
+        "НАВІЩО ВСТАВАТИ, ЯКЩО В КРІСЛА Є КОЛІЩАТА?",
+        "ЦЮ МОРКВУ МЕНІ ОСОБИСТО ДАВ ЛУКАШЕНКО!",
+        "ВІДЧУЙ МОЮ БЕЗКОНТАКТНУ ХВИЛЮ ЦІ!",
+      ],
+    },
+    2: {
+      en: [
+        "THAT WAS A STUNT DOUBLE! ROLL CAMERAS!",
+        "KUNOICHI! MAKE ME LOOK COOL ON CAMERA!",
+        "BOSS! STOP MASHING THE LASER BUTTONS!",
+        "INFINITE AMMO PROP PISTOL — PURE CINEMA!",
+      ],
+      cs: [
+        "TO BYL KASKADÉR! KAMERY JEDOU!",
+        "KUNOICHI! AŤ NA KAMEŘE VYPADÁM DRSDNĚ!",
+        "ŠÉFE! PŘESTAŇ MAČKAT TY LASEROVÉ ČUDLÍKY!",
+        "REKVIZITNÍ PISTOLE S NEKONEČNEM NÁBOJŮ!",
+      ],
+      uk: [
+        "ТО БУВ КАСКАДЕР! КАМЕРИ, МОТОР!",
+        "КУНОЇЧІ! ЗРОБІТЬ ТАК, ЩОБ Я ВИГЛЯДАВ КРУТО!",
+        "ШЕФЕ! ПРИПИНИ ТИСНУТИ КНОПКИ ЛАЗЕРІВ!",
+        "БУТАФОРСЬКИЙ ПІСТОЛЕТ ІЗ НЕСКІНЧЕННИМИ НАБОЯМИ!",
+      ],
+    },
+    3: {
+      en: [
+        "YOU BROKE MY LEATHER CHAIR!! NOW I STAND!!",
+        "DIPLOMATIC IMMUNITY! BEHOLD MY RUSSIAN PASSPORT!",
+        "MY KNEES HURT! STAY IN SLOW MOTION!",
+        "PUTIN! LOCK THE BUNKER! DON'T LEAVE ME HERE!",
+      ],
+      cs: [
+        "ROZBIL JSI MI KOŽENOU ŽIDLI!! TEĎ VSTÁVÁM!!",
+        "DIPLOMATICKÁ IMUNITA! HLEĎ NA MŮJ RUSKÝ PAS!",
+        "BOLÍ MĚ KOLENA! ZŮSTAŇ VE ZPOMALENÉM ZÁBĚRU!",
+        "PUTINE! ZAMKNI BUNKR! NENECHÁVEJ MĚ TU!",
+      ],
+      uk: [
+        "ТИ ЗЛАМАВ МОЄ ШКІРЯНЕ КРІСЛО!! ТЕПЕР Я ВСТАЮ!!",
+        "ДИПЛОМАТИЧНИЙ ІМУНІТЕТ! ОСЬ МІЙ РОСІЙСЬКИЙ ПАСПОРТ!",
+        "МОЇ КОЛІНА БОЛЯТЬ! ЗАЛИШАЙСЯ В СЛОУ-МО!",
+        "ПУТІНЕ! ЗАЧИНЯЙ БУНКЕР! НЕ КИДАЙ МЕНЕ ТУТ!",
+      ],
+    },
+  } satisfies Record<SeagalPhase, Localized<readonly string[]>>,
 } as const;

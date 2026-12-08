@@ -163,6 +163,7 @@ export const REGULAR_ENEMY_TACTICAL_ROLES: Record<
   matryoshka_mini: "velocity_flanker",
   dog: "anti_stealth_hunter",
   ninja: "anti_stealth_hunter",
+  kunoichi: "anti_stealth_hunter",
 };
 
 export function getEnemyTacticalRole(kind: Kind): EnemyTacticalRole | "boss_command" {
@@ -309,6 +310,7 @@ export const SQUAD_RUSH_FORMATIONS: Record<SquadRushKind, SquadFormationShape> =
   cossack_matryoshka_charge: "v_wedge",
   dog_pack: "pincer_flank",
   sapling_ambush: "pincer_flank",
+  kunoichi_ambush: "pincer_flank",
   shock_column: "armored_column",
   mtlb_column: "armored_column",
   turtle_squadron: "armored_column",

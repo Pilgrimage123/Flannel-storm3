@@ -75,3 +75,38 @@ Originally drafted for M7, deferred when M7 shipped as Imperial Petrograd. M10 i
 - Reusing Baba Yaga's `LivingTreeMaze` for the ring would be cheap but breaks the sports-lab fantasy; a dedicated pure module (as with `mechBoss.ts`) keeps ring geometry and stagger rules unit-testable.
 - Optional extras: a new regular hostile (`sparring`, "Vatnik Boxer") and a 30-second "Round Timer Bell" surge modifier.
 - Placement: new post-campaign finale/bonus bout vs. Endless Patrol boss only.
+
+---
+
+## Part 3 — Unbuilt Elite Enemy Archetypes (`Elitní nepřátelé` Expansion)
+
+Source brief: `public/assets/aistudio/Elitn__nep__tel__fb891f5b.md` · Full architecture & file-by-file blueprint: [elite-enemies-plan.md](./elite-enemies-plan.md). Nothing is implemented yet.
+
+**Goal.** Introduce 4 distinctive Act II / Vanguard / Elite Mode mini-boss archetypes (preserving the 12-mission campaign structure and `M4` Act II spoiler guard) backed by a pure module `src/game/eliteEnemies.ts`, `CrowdAttackTokenPool` gating, zero-allocation hazard pools, and mandatory Flannel Stealth / Article 5 Ambush counterplay:
+
+1. **Žoldák na falešnou smlouvu (`mercenary`)** — Chaotic pyromancer in flip-flops, oversized winter parka, and old carpet with a crumpled contract and propane-tank flamethrower. Moves in deterministic `dt`-driven shiver steps; drops destructible **Burning Barrels** that damage Pavel and speed up thawed hostiles. Breaking barrels, triggering **Article 5 Ambush**, or hitting with wet/cold kit (`vortex`, `kegs`, `pickle_jar`, river ford) triggers a `2.8 s` `REKLAMACE!` contract-waving freeze.
+2. **Sovětský terminátor „Elektronika T-84“ (`elektronika`)** — Blocky ZIL-fridge & tractor-tread retro-cyborg (`bossDurability.ts` armored) with glowing shoulder vacuum tubes and a red stove-LED eye. Cast-iron frontal armor deflects weak frontal shots (bypassed by Covert Weapons/flanks) and fires spark-bolt rings; every 2nd salvo vents steam and triggers a `3.0 s` coughing-Zhiguli **reboot** (`2.0×` damage, armor down; Ambush/Decoy accelerates heat).
+3. **Nemrtvá rota „Možem povtorit“ (`povtorit_grunt` ×5 + `povtorit_politruk` ×1)** — Parade-line squad rush (`parade_line` formation) with a rear Politruk blowing a whistle for synchronized `"URÁÁÁ!"` bayonet lunges. Fallen riflemen claw back up (`0` extra XP/dog-tag farming) until the Politruk is sniped (ideal for Flannel Stealth + Covert Weapons), collapsing the entire company in museum dust & mothballs.
+4. **Díva z Prvního kanálu (`diva` + linked `teleprompter`)** — Viewport-clamped edge-kiting glass cannon floating on a red carpet unrolled by two panicked mini-assistants beneath a studio ring-light halo. Alternates screen-wide **Breaking News** crimson laser-ticker walls (`>= 100 px` safe gap, `Press Start 2P`-safe localized headlines) and magnetically pulling **Toxic Charm** studio kisses (mitigated by `sandals` hazard resistance). Destroying her hovering **Teleprompter** (or Ambush) drops her TV-filter shield and stuns her in stammering confusion (`1.75×` damage).
+
+### Implementation order
+
+1. Pure logic & tests (`src/game/eliteEnemies.ts`, `.test.ts`, `enemyTactics.ts`, `bossDurability.ts`, `rules.ts`).
+2. Procedural 16-bit sprites & DevLab (`EnemySpriteBuilder.ts`, `parodyPalettes.ts`, `SpriteFactory.ts`, `devLabCatalog.ts`, `enemySprites.test.ts`).
+3. Pre-allocated hazard/company pools, `WeaponSystem.ts` cold/wet hooks, Web Audio SFX, and `window.__flannel` probes (`EnemySystem.ts`, `GameScene.ts`, `audio.ts`).
+4. Act II `missions.ts` rosters/vanguards, `en`/`cs`/`uk` `i18n`, Playwright smoke pass, and full gate (`npm test && npm run typecheck && npm run lint && npx prettier --check . && npm run build`).
+
+---
+
+## Part 4 — Unbuilt Encounter: Čeburaška in an Orange Crate (`Čeburaška v bedně`)
+
+Source brief: `public/assets/aistudio/Encounter_-__ebura_ka_1baa8255.md` · Full architecture & file-by-file blueprint: [cheburashka-encounter-plan.md](./cheburashka-encounter-plan.md). Nothing is implemented yet.
+
+**Goal.** A seamless 5–10 second live mini-encounter in Mission 2 (`Radar Boneyard`), Mission 5 (`Siverskyi Ford`), and Endless Patrol/Elite Mode that parodies Russian frontline propaganda co-opting Čeburaška as a combat mascot:
+
+- **Encounter:** A wooden fruit crate stamped `"POMERANČE"` with big fuzzy ears and an oversized SSh-68 helmet poking through cracks vibrates with muffled knocks (`110 * pressure` HP). Shattering it (or triggering an Article 5 Ambush) pops the crate into wood splinters and **5 rolling Tactical Oranges**. Čeburaška leaps out, sheds his helmet, waves, delivers a grateful comic quote, and sprints/hops westward offscreen to the West. Nearby mobiks panic in disbelief (`ČEBURAŠKA ZDRHÁ NA ZÁPAD?!`, 280px Flannel Fear rout).
+- **Multi-Tiered Rewards:**
+  1. **Immediate In-Run Juice:** 5 rolling Tactical Oranges (`+18 HP` heal and `+1.0s` stealth battery each) grant an 8-second **"Vitaminová diplomacie" (Vitamin C Rush)** buff (`+15%` speed, `+25%` magnet radius, citrus stride dust).
+  2. **Tactical Arena Drop Unlock:** Rescuing him unlocks **`bedna_pomerancu` (Oranžová bedna záchrany / Crate of Tactical Oranges)** as a rare ongoing drop in `arenaPickups.ts`.
+  3. **Permanent Vanity Trophy:** Unlocks **`"Zahozená helma z bedny od pomerančů"`** (`+100 % DĚTSKÁ NOSTALGIE · +50 % VITAMÍN C · 0 % BOJOVÝ EFEKT`) exhibited in the Post-Mission Dog Tag Audit debrief.
+

@@ -4,6 +4,8 @@ status: accepted
 
 # 0009: Hybrid Bespoke 16-Bit Arcade Cutscene Plates & Caricature Escalation for the Introductory Movie
 
+> **Art Direction Update ([ADR-0016](./0016-arcade-comic-palette-and-art-direction.md))**: Newly created plates and the upcoming full-movie refresh refine this direction into a crisp 16-bit / Neo Geo _Metal Slug_ pixel-comic hybrid with bold `#0c101c` ink outlines, cel/cluster shading, high-altitude electric-cobalt daylight in Act 1 (replacing purple-magenta sunset), and a High-Contrast Industrial Comic Bunker palette in Act 2 (replacing neon-noir magenta synthwave).
+
 ## Context
 
 While [ADR-0008](./0008-intro-movie-cinematography.md) established the deterministic virtual camera rig and pre-baked sprite bank for the 95-second Introductory Movie, drawing characters and cabin architecture solely from procedural `fillRect` / `fillPixelEllipse` primitives still yielded stiff, flat "dollhouse" geometry that fell short of authentic 16-bit Sega Genesis / _Streets of Rage 2_ cutscene art. Meanwhile, the game's HUD portraits (`src/assets/images/pavel_hud_*.jpg`) already demonstrated the punchy pixel-art craft achievable with bundled bespoke artwork.
